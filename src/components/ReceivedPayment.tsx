@@ -94,9 +94,11 @@ export function ReceivedPayment() {
 
           {balance ? (
             <View style={styles.balanceRow}>
-              <Text style={styles.balanceLabel}>Saldo disponible</Text>
+              <Text style={styles.balanceLabel}>
+                {balance.recoverable > 0 ? 'Saldo total' : 'Saldo disponible'}
+              </Text>
               <Text style={styles.balanceValue}>
-                {formatSats(balance.available)} sats
+                {formatSats(balance.available + balance.recoverable)} sats
               </Text>
             </View>
           ) : null}

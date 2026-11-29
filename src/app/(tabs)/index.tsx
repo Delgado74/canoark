@@ -57,6 +57,14 @@ export default function WalletScreen() {
     walletMode,
   } = useWallet();
   const { bitcoinParts, formatFiatValue, preferences } = usePreferences();
+  /*
+   * El subdust recibido no es gastable suelto (`available`), pero sí es dinero
+   * de la wallet: se muestra sumado en el total y se discrimina en el desglose.
+   */
+  const displayBalance = balance
+    ? balance.available + balance.recoverable
+    : 0;
+  const hasRecoverable = (balance?.recoverable ?? 0) > 0;
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
@@ -74,7 +82,9 @@ export default function WalletScreen() {
 
       <Card>
         <View style={styles.balanceHead}>
-          <Text style={styles.eyebrow}>Saldo disponible</Text>
+          <Text style={styles.eyebrow}>
+            {hasRecoverable ? 'Saldo total' : 'Saldo disponible'}
+          </Text>
           {refreshing ? (
             <View style={styles.syncing}>
               <ActivityIndicator size="small" color={colors.primary} />
@@ -91,21 +101,29 @@ export default function WalletScreen() {
                 adjustsFontSizeToFit
                 minimumFontScale={0.6}
               >
-                {bitcoinParts(balance.available).value}
+                {bitcoinParts(displayBalance).value}
               </Text>
-              {bitcoinParts(balance.available).unit ? (
+              {bitcoinParts(displayBalance).unit ? (
                 <Text style={styles.balanceUnit}>
-                  {bitcoinParts(balance.available).unit}
+                  {bitcoinParts(displayBalance).unit}
                 </Text>
               ) : null}
             </View>
             {preferences.currency !== 'BTC' ? (
               <Text style={styles.fiat}>
-                ≈ {formatFiatValue(balance.available)}
+                ≈ {formatFiatValue(displayBalance)}
               </Text>
             ) : null}
 
             <View style={styles.breakdown}>
+              {hasRecoverable ? (
+                <View style={styles.breakdownItem}>
+                  <Text style={styles.breakdownLabel}>Gastable</Text>
+                  <Text style={styles.breakdownValue}>
+                    {formatSats(balance.available)} sats
+                  </Text>
+                </View>
+              ) : null}
               <View style={styles.breakdownItem}>
                 <Text style={styles.breakdownLabel}>Liquidado</Text>
                 <Text style={styles.breakdownValue}>
