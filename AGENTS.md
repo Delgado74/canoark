@@ -63,7 +63,7 @@ En textos visibles, comentarios y docs se usa el término actual. En código se 
 - `wipeStorageDatabases()`: cerrar conexiones + `SQLite.deleteDatabaseAsync()`. Ejecutar tras cerrar sesión SDK.
 
 ## Pagos
-- Arkade: `wallet.send({ recipients:[{address, amount:sats}] })`. Instantáneo, sin solver.
+- Arkade: `wallet.send({ recipients:[{address, amount:sats}] })`. Instantáneo, sin solver. La app exige un mínimo de `cashDustSats` (dust del operador): por debajo, la salida virtual del destinatario es subdust, queda como `recoverable` y no suma a su saldo disponible.
 - Lightning (BOLT11): `swaps.pay(invoice, { maxFee:{amount:BigInt(max), asset:btcOn('arkade', swapNetwork)} })`. Sin `amount`: lo lleva la factura.
 - Lightning Address (`usuario@dominio`): `resolveLightningAddress(address, sats)` (`src/lib/arkade/lnurl-pay.ts`) pide la factura por LNURL-pay y luego `swaps.pay(invoice, {maxFee})`.
 - Onchain (salida del operador, sin solver): enviar mediante `sendCollaborativeExit(wallet, dest, sats, maxFee)` en `src/lib/arkade/offboard.ts` → `wallet.settle({inputs, outputs})`. El operador participa en la liquidación y la commitment transaction paga la dirección de destino. El destino puede ser cualquier dirección Bitcoin; no está limitado a una wallet propia. Recibir mediante depósito a la dirección de boarding; al liquidarse, los fondos pasan al saldo Arkade.
@@ -152,7 +152,7 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 | Lightning Address no emite facturas | Sin SSE activa. Mantener Recibir abierta o usar dirección Arkade offline. |
 
 ## Avisos de pago recibido
-- `useWallet` compara el saldo de cada sincronización (`available + boarding`) con el anterior; si sube, publica `receivedPayment` (sats y activos nuevos).
+- `useWallet` compara el saldo de cada sincronización (`available + boarding + recoverable`) con el anterior; si sube, publica `receivedPayment` (sats y activos nuevos). `recoverable` cubre salidas virtuales por debajo del dust o barridas, que no suman a `available` pero sí son dinero recibido; el aviso indica que se liquidan en un batch.
 - `src/components/ReceivedPayment.tsx`, montado en `app/_layout.tsx`, muestra el aviso sobre cualquier pantalla; `dismissReceivedPayment()` lo cierra.
 - Sólo la sincronización más reciente mueve la línea base (`connectSeqRef`) para no contar dos veces el mismo pago; dos recepciones seguidas se acumulan en el mismo aviso.
 - La línea base se conserva al bloquear, así que un pago que llega con la app bloqueada avisa al desbloquear. Se reinicia al crear/restaurar o borrar la wallet.

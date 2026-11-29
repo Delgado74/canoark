@@ -57,8 +57,12 @@ const FEE_SOURCES = [
 type FeeCacheEntry = { rate: number | undefined; at: number };
 const feeCache = new Map<string, FeeCacheEntry>();
 
+/**
+ * Un 0 no sirve (no paga el claim), pero 1 sat/vB sí: es la tarifa mínima que
+ * publican los Esplora de pruebas. Exigir `> 1` dejaba Mutinynet sin tarifa.
+ */
 const usableRate = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value) && value > MIN_CLAIM_FEE_RATE;
+  typeof value === 'number' && Number.isFinite(value) && value >= MIN_CLAIM_FEE_RATE;
 
 /** `undefined` = la ruta no contestó con la forma esperada (404, HTML…). */
 async function readFeeSource(

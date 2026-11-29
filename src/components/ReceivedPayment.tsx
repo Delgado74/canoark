@@ -25,7 +25,7 @@ export function ReceivedPayment() {
 
   if (!receivedPayment) return null;
 
-  const { sats, assets } = receivedPayment;
+  const { sats, assets, recoverableSats } = receivedPayment;
   const hasAssets = assets.length > 0;
   const title = hasAssets ? 'Pago con activo recibido' : 'Pago recibido';
 
@@ -85,7 +85,11 @@ export function ReceivedPayment() {
           <Text style={styles.text}>
             {hasAssets
               ? `El activo ya está en tu dirección Arkade de ${network.label}, junto a los sats de portador.`
-              : 'Los sats ya están en tu saldo. No hace falta hacer nada más.'}
+              : recoverableSats > 0
+                ? `${formatSats(
+                    recoverableSats
+                  )} sats llegaron por debajo del dust del operador: figuran como recuperables y se liquidan en un batch desde Configuración → Avanzado → Salidas virtuales.`
+                : 'Los sats ya están en tu saldo. No hace falta hacer nada más.'}
           </Text>
 
           {balance ? (

@@ -82,6 +82,22 @@ describe('tarifa del claim L1', () => {
     ).resolves.toBeUndefined();
   });
 
+  it('acepta 1 sat/vB: es la tarifa que publica Mutinynet', async () => {
+    const fetchImpl = jest.fn(async () =>
+      jsonResponse({
+        fastestFee: 1,
+        halfHourFee: 1,
+        hourFee: 1,
+        economyFee: 1,
+        minimumFee: 1,
+      })
+    );
+
+    await expect(
+      claimFeeRateSatVb(ESPLORA, fetchImpl as unknown as typeof fetch)
+    ).resolves.toBe(1);
+  });
+
   it('nunca baja de 1 sat/vB', async () => {
     const fetchImpl = jest.fn(async () =>
       jsonResponse({ fastestFee: 0, halfHourFee: 0 })

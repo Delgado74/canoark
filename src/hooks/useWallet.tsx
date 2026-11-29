@@ -102,6 +102,8 @@ export type ReceivedAssetLine = { assetId: string; amount: bigint };
 export type ReceivedPayment = {
   /** Sats netos que entraron (BTC); 0 si el pago fue sólo de activos. */
   sats: number;
+  /** Parte de `sats` que llegó por debajo del dust o barrida (recuperable). */
+  recoverableSats: number;
   assets: ReceivedAssetLine[];
   /** Momento de la detección, en ms. */
   at: number;
@@ -422,6 +424,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
    */
   const baselineRef = useRef<{
     total: number;
+    recoverable: number;
     assets: Map<string, bigint>;
   } | null>(null);
 
@@ -497,25 +500,34 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const observeBalance = useCallback((next: BalanceView) => {
     // `boarding` se suma porque un depósito onchain entra ahí antes de
     // liquidarse como saldo Arkade; si sólo mirásemos `available` no avisaría.
-    const total = next.available + next.boarding;
+    // `recoverable` cubre las salidas virtuales por debajo del dust o barridas:
+    // no son gastables y no suman a `available`, pero son dinero recibido.
+    const total = next.available + next.boarding + next.recoverable;
     const assets = new Map(
       next.assets.map(asset => [asset.assetId, asset.amount] as const)
     );
     const previous = baselineRef.current;
-    baselineRef.current = { total, assets };
+    baselineRef.current = { total, recoverable: next.recoverable, assets };
     if (!previous) return;
 
     const deltaSats = total - previous.total;
+    const deltaRecoverable = Math.max(
+      0,
+      next.recoverable - previous.recoverable
+    );
     const incomingAssets: ReceivedAssetLine[] = [];
     for (const [assetId, amount] of assets) {
       const before = previous.assets.get(assetId) ?? 0n;
       if (amount > before) incomingAssets.push({ assetId, amount: amount - before });
     }
 
-    if (deltaSats <= 0 && incomingAssets.length === 0) return;
+    if (deltaSats <= 0 && deltaRecoverable <= 0 && incomingAssets.length === 0)
+      return;
 
     setReceivedPayment(current => ({
       sats: (current?.sats ?? 0) + Math.max(0, deltaSats),
+      recoverableSats:
+        (current?.recoverableSats ?? 0) + deltaRecoverable,
       assets: current
         ? mergeReceivedAssets(current.assets, incomingAssets)
         : incomingAssets,

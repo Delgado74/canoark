@@ -118,6 +118,14 @@ export default function WalletScreen() {
                   {formatSats(balance.preconfirmed)} sats
                 </Text>
               </View>
+              {balance.recoverable > 0 ? (
+                <View style={styles.breakdownItem}>
+                  <Text style={styles.breakdownLabel}>Recuperable</Text>
+                  <Text style={styles.breakdownValue}>
+                    {formatSats(balance.recoverable)} sats
+                  </Text>
+                </View>
+              ) : null}
               {balance.boarding > 0 ? (
                 <View style={styles.breakdownItem}>
                   <Text style={styles.breakdownLabel}>Boarding</Text>
@@ -141,6 +149,15 @@ export default function WalletScreen() {
                   Al confirmarse se convierten en saldo Arkade automáticamente.
                 </Text>
               </View>
+            ) : null}
+
+            {balance.recoverable > 0 ? (
+              <Text style={styles.recoverableText}>
+                {formatSats(balance.recoverable)} sats están en salidas
+                virtuales por debajo del dust del operador o ya barridas: se
+                pueden recuperar desde Configuración → Avanzado → Salidas
+                virtuales.
+              </Text>
             ) : null}
           </>
         ) : (
@@ -304,6 +321,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   boardingText: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  recoverableText: {
     color: colors.textMuted,
     fontSize: 12,
     lineHeight: 17,

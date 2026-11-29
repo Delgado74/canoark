@@ -974,7 +974,9 @@ export default function SwapScreen() {
                   setOnchainError(null);
                   setActionError(null);
                 }}
-                placeholder="bc1… / bc1p…"
+                placeholder={
+                  network.isMainnet ? 'bc1… / bc1p…' : 'tb1… / tb1p…'
+                }
                 autoCapitalize="none"
                 autoCorrect={false}
               />
