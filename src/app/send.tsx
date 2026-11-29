@@ -97,7 +97,6 @@ export default function SendScreen() {
     quoteOnchainSend,
     watchOutcome,
     balance,
-    cashDustSats,
     refresh,
     network,
   } = useWallet();
@@ -225,16 +224,6 @@ export default function SendScreen() {
     }
     if (needsAmount && amountSats <= 0) {
       return 'Indica cuántos sats quieres enviar.';
-    }
-    /*
-     * Por debajo del dust del operador la salida virtual del destinatario no se
-     * puede gastar offchain: queda como recuperable y su saldo no sube. Se
-     * bloquea aquí en vez de crear polvo difícil de reclamar.
-     */
-    if (isArkade && amountSats > 0 && amountSats < cashDustSats) {
-      return `El mínimo para una dirección Arkade es ${formatSats(
-        cashDustSats
-      )} sats (dust del operador). Por debajo de esa cantidad la salida virtual del destinatario no se puede gastar.`;
     }
     if (!isArkade && feeSats <= 0) {
       return 'Indica una comisión máxima en sats.';
@@ -747,19 +736,11 @@ export default function SendScreen() {
                   : 'La factura no lleva importe: indica cuántos sats pagar.'
                 : kind === 'lnurl'
                   ? 'Obligatorio: se pedirá una factura a la dirección por este importe.'
-                  : isArkade
-                    ? `Mínimo ${formatSats(
-                        cashDustSats
-                      )} sats (dust del operador). ${
+                  : parsed.amountSats
+                    ? `Importe detectado en el BIP21: ${formatSats(
                         parsed.amountSats
-                          ? `Importe detectado en el BIP21: ${formatSats(parsed.amountSats)} sats.`
-                          : ''
-                      }`
-                    : parsed.amountSats
-                      ? `Importe detectado en el BIP21: ${formatSats(
-                          parsed.amountSats
-                        )} sats.`
-                      : 'Obligatorio para direcciones onchain y Arkade.'
+                      )} sats.`
+                    : 'Obligatorio para direcciones onchain y Arkade.'
           }
         />
 

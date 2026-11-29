@@ -63,7 +63,7 @@ En textos visibles, comentarios y docs se usa el término actual. En código se 
 - `wipeStorageDatabases()`: cerrar conexiones + `SQLite.deleteDatabaseAsync()`. Ejecutar tras cerrar sesión SDK.
 
 ## Pagos
-- Arkade: `wallet.send({ recipients:[{address, amount:sats}] })`. Instantáneo, sin solver. La app exige un mínimo de `cashDustSats` (dust del operador): por debajo, la salida virtual del destinatario es subdust, queda como `recoverable` y no suma a su saldo disponible.
+- Arkade: `wallet.send({ recipients:[{address, amount:sats}] })`. Instantáneo, sin solver. Un importe por debajo del dust del operador es válido: la salida virtual del destinatario es subdust, no se puede gastar offchain suelta y entra en `recoverable` hasta el siguiente batch; el aviso de recibido lo explica.
 - Lightning (BOLT11): `swaps.pay(invoice, { maxFee:{amount:BigInt(max), asset:btcOn('arkade', swapNetwork)} })`. Sin `amount`: lo lleva la factura.
 - Lightning Address (`usuario@dominio`): `resolveLightningAddress(address, sats)` (`src/lib/arkade/lnurl-pay.ts`) pide la factura por LNURL-pay y luego `swaps.pay(invoice, {maxFee})`.
 - Onchain (salida del operador, sin solver): enviar mediante `sendCollaborativeExit(wallet, dest, sats, maxFee)` en `src/lib/arkade/offboard.ts` → `wallet.settle({inputs, outputs})`. El operador participa en la liquidación y la commitment transaction paga la dirección de destino. El destino puede ser cualquier dirección Bitcoin; no está limitado a una wallet propia. Recibir mediante depósito a la dirección de boarding; al liquidarse, los fondos pasan al saldo Arkade.
