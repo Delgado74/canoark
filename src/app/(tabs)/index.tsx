@@ -1,6 +1,5 @@
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -165,16 +164,7 @@ export default function WalletScreen() {
         <QuickAction
           icon="⇄"
           label="Swap"
-          onPress={() => {
-            if (network.name === 'mutinynet') {
-              router.push('/swap');
-              return;
-            }
-            Alert.alert(
-              'Swap BTC / USD',
-              'Estamos trabajando para llevarlo a mainnet. Pronto estará disponible; por ahora sólo funciona en Mutinynet.'
-            );
-          }}
+          onPress={() => router.push('/swap')}
         />
         <QuickAction
           icon="↑"

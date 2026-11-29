@@ -7,6 +7,7 @@ import {
 } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -31,6 +32,7 @@ import {
   Segmented,
   Title,
 } from '../components/ui';
+import { ChoiceRow } from '../components/SettingsScreen';
 import { colors, spacing } from '../constants/theme';
 import { usePreferences } from '../hooks/usePreferences';
 import { useWallet } from '../hooks/useWallet';
@@ -49,12 +51,27 @@ import {
   type BtcUsdMarket,
   type SwapDirection,
 } from '../lib/arkade/assets';
-import { getArkadeSession } from '../lib/arkade/client';
+import { getArkadeSession, onchainSwapClaimTxid } from '../lib/arkade/client';
+import {
+  claimFeeRateSatVb,
+  quoteOnchainSwap,
+  sendOnchainSwap,
+  type OnchainSwapQuote,
+} from '../lib/arkade/onchainSend';
+import { onchainExplorerTxUrl } from '../lib/arkade/explorer';
 import { swapErrorMessage } from '../lib/arkade/lightning';
-import { formatSats } from '../lib/format';
+import { parseDestination } from '../lib/bip21';
+import { formatSats, shorten } from '../lib/format';
 import { fetchBtcRates, type BtcRates } from '../lib/rates';
 
 type Stage = 'form' | 'confirm' | 'sending' | 'result';
+
+/**
+ * Dirección de la operación. Las dos primeras intercambian BTC por un activo
+ * USD en Mutinynet; `arkade-to-onchain` usa el corredor del solver para pagar
+ * una dirección Bitcoin y funciona en ambas redes.
+ */
+type SwapMode = SwapDirection | 'arkade-to-onchain';
 
 function outcomeLabel(outcome: string): string {
   switch (outcome) {
@@ -105,7 +122,14 @@ const clockOf = (timestamp: number): string => {
 };
 
 export default function SwapScreen() {
-  const { status, balance, refresh, cashDustSats, watchOutcome } = useWallet();
+  const {
+    status,
+    balance,
+    refresh,
+    cashDustSats,
+    watchOutcome,
+    network,
+  } = useWallet();
   const { formatBitcoin } = usePreferences();
   const params = useLocalSearchParams<{ direction?: string }>();
 
@@ -114,11 +138,29 @@ export default function SwapScreen() {
   const [loadingMarkets, setLoadingMarkets] = useState(() => swapsAvailable());
   const [marketsError, setMarketsError] = useState<string | null>(null);
 
-  const [direction, setDirection] = useState<SwapDirection>(
-    params.direction === 'usd-to-btc' ? 'usd-to-btc' : 'btc-to-usd'
-  );
+  const [mode, setMode] = useState<SwapMode>(() => {
+    const requested = params.direction;
+    if (requested === 'arkade-to-onchain') return requested;
+    if (requested === 'usd-to-btc' || requested === 'btc-to-usd') {
+      // Sin mercado BTC/USD en esta red, el corredor onchain es la única vía.
+      return swapsAvailable() ? requested : 'arkade-to-onchain';
+    }
+    return swapsAvailable() ? 'btc-to-usd' : 'arkade-to-onchain';
+  });
+  const onchainMode = mode === 'arkade-to-onchain';
+  const direction: SwapDirection = mode === 'usd-to-btc' ? 'usd-to-btc' : 'btc-to-usd';
+
   const [amountText, setAmountText] = useState('');
   const [usdBalance, setUsdBalance] = useState<bigint>(0n);
+
+  const [onchainAddress, setOnchainAddress] = useState('');
+  const [onchainQuote, setOnchainQuote] = useState<OnchainSwapQuote | null>(
+    null
+  );
+  const [onchainLoading, setOnchainLoading] = useState(false);
+  const [onchainError, setOnchainError] = useState<string | null>(null);
+  const [onchainNonce, setOnchainNonce] = useState(0);
+  const [claimTxid, setClaimTxid] = useState<string | null>(null);
 
   const [rates, setRates] = useState<BtcRates | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -226,7 +268,7 @@ export default function SwapScreen() {
    * dirección el importe va en unidades atómicas del token, con sus decimales.
    */
   const amountAtomic = useMemo(() => {
-    if (direction === 'btc-to-usd') {
+    if (mode !== 'usd-to-btc') {
       const digits = amountText.trim();
       if (!/^\d+$/.test(digits)) return null;
       try {
@@ -236,12 +278,12 @@ export default function SwapScreen() {
       }
     }
     return parseUnits(amountText, market?.usdDecimals ?? 2);
-  }, [amountText, direction, market]);
+  }, [amountText, mode, market]);
 
   const giveBalance =
-    direction === 'btc-to-usd'
-      ? BigInt(Math.max(0, Math.floor(balance?.available ?? 0)))
-      : usdBalance;
+    mode === 'usd-to-btc'
+      ? usdBalance
+      : BigInt(Math.max(0, Math.floor(balance?.available ?? 0)));
 
   const exceedsBalance =
     amountAtomic !== null && amountAtomic > giveBalance;
@@ -261,7 +303,13 @@ export default function SwapScreen() {
     (balance?.available ?? 0) < cashDustSats * 2;
 
   useEffect(() => {
-    if (!market || amountAtomic === null || amountAtomic <= 0n || exceedsBalance) {
+    if (
+      onchainMode ||
+      !market ||
+      amountAtomic === null ||
+      amountAtomic <= 0n ||
+      exceedsBalance
+    ) {
       setQuote(null);
       setQuoteLoading(false);
       setQuoteError(null);
@@ -294,11 +342,90 @@ export default function SwapScreen() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [market, direction, amountAtomic, exceedsBalance, quoteNonce]);
+  }, [market, direction, amountAtomic, exceedsBalance, quoteNonce, onchainMode]);
+
+  const onchainTarget =
+    parseDestination(onchainAddress).kind === 'onchain'
+      ? parseDestination(onchainAddress).raw
+      : '';
+
+  /*
+   * El corredor onchain paga una dirección Bitcoin: el importe que se le pide
+   * al solver es el destinatario más la comisión del claim L1, que la app suma
+   * antes de cotizar (ver `onchainSend.ts`).
+   */
+  useEffect(() => {
+    if (
+      !onchainMode ||
+      !onchainTarget ||
+      amountAtomic === null ||
+      amountAtomic <= 0n ||
+      exceedsBalance
+    ) {
+      setOnchainQuote(null);
+      setOnchainLoading(false);
+      setOnchainError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setOnchainQuote(null);
+    setOnchainLoading(true);
+    setOnchainError(null);
+
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const { swaps } = getArkadeSession();
+          const rate = await claimFeeRateSatVb();
+          if (rate === undefined) {
+            throw new Error(
+              'No hay una tarifa L1 disponible en esta red: sin ella no se puede calcular la comisión del claim.'
+            );
+          }
+          const next = await quoteOnchainSwap({
+            swaps,
+            address: onchainTarget,
+            amountSats: Number(amountAtomic),
+            claimFeeRateSatVb: rate,
+          });
+          if (cancelled) return;
+          if (!next) {
+            setOnchainQuote(null);
+            setOnchainError(
+              'El solver no publica el corredor onchain ahora mismo. Vuelve a intentarlo más tarde o usa Enviar (salida del operador).'
+            );
+          } else {
+            setOnchainQuote(next);
+            setOnchainError(null);
+          }
+        } catch (error) {
+          if (cancelled) return;
+          setOnchainQuote(null);
+          setOnchainError(
+            error instanceof Error ? error.message : String(error)
+          );
+        } finally {
+          if (!cancelled) setOnchainLoading(false);
+        }
+      })();
+    }, 500);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [onchainMode, onchainTarget, amountAtomic, exceedsBalance, onchainNonce]);
 
   const info = quote && market ? quoteInfo(quote, market, direction) : null;
   const expiresIn = quote ? Math.max(0, quote.expiresAt - now) : 0;
   const quoteExpired = quote !== null && expiresIn <= 0;
+
+  const onchainExpiresIn = onchainQuote
+    ? Math.max(0, onchainQuote.quote.expiresAt - now)
+    : 0;
+  const onchainQuoteExpired =
+    onchainQuote !== null && onchainExpiresIn <= 0;
 
   const solverBtcPrice = info ? btcPriceInUsd(info, direction) : 0;
   const referenceRate = rates?.usd ?? 0;
@@ -339,14 +466,17 @@ export default function SwapScreen() {
         }
       : null;
 
-  const changeDirection = (next: SwapDirection) => {
-    if (next === direction) return;
-    setDirection(next);
+  const changeMode = (next: SwapMode) => {
+    if (next === mode) return;
+    setMode(next);
     setAmountText('');
     setQuote(null);
     setQuoteError(null);
+    setOnchainQuote(null);
+    setOnchainError(null);
     setActionError(null);
     setQuoteNonce(value => value + 1);
+    setOnchainNonce(value => value + 1);
   };
 
   const changeMarket = (indexText: string) => {
@@ -364,7 +494,9 @@ export default function SwapScreen() {
     setActionError(null);
     setQuote(null);
     setQuoteError(null);
-    if (direction === 'btc-to-usd') {
+    setOnchainQuote(null);
+    setOnchainError(null);
+    if (mode !== 'usd-to-btc') {
       const sats = Math.max(0, Math.floor(balance?.available ?? 0));
       setAmountText(sats > 0 ? String(sats) : '');
       return;
@@ -375,7 +507,71 @@ export default function SwapScreen() {
     );
   };
 
+  /*
+   * El swap ya está aceptado y persistido: un fallo al suscribirse a las
+   * actualizaciones no puede presentarse como un fallo del swap.
+   */
+  const follow = useCallback(
+    (accepted: Swap) => {
+      setSwap(accepted);
+      setOutcome(accepted.outcome);
+      setStage('result');
+
+      const readClaimTxid = () => {
+        if (!onchainMode) return;
+        void onchainSwapClaimTxid(accepted.id).then(txid => {
+          if (txid) setClaimTxid(txid);
+        });
+      };
+
+      try {
+        unsubscribeRef.current?.();
+        unsubscribeRef.current = watchOutcome(accepted.id, next => {
+          setOutcome(next);
+          if (isTerminalSwapOutcome(next)) {
+            void refresh();
+            void loadUsdBalance();
+            readClaimTxid();
+          }
+        });
+      } catch {
+        // El drive sigue trabajando aunque la UI no reciba el stream.
+      }
+
+      readClaimTxid();
+    },
+    [onchainMode, refresh, loadUsdBalance, watchOutcome]
+  );
+
   const confirm = async () => {
+    if (onchainMode) {
+      if (!onchainQuote || onchainQuoteExpired) return;
+      setStage('sending');
+      setActionError(null);
+      setClaimTxid(null);
+      setResult({
+        pair: 'BTC → onchain',
+        give: `${formatSats(onchainQuote.totalSats)} sats`,
+        take: `${formatSats(onchainQuote.amountSats)} sats`,
+      });
+
+      let accepted: Swap;
+      try {
+        const { swaps } = getArkadeSession();
+        accepted = await sendOnchainSwap(swaps, onchainQuote);
+      } catch (error) {
+        setActionError(
+          error instanceof Error ? error.message : String(error)
+        );
+        setStage('confirm');
+        return;
+      }
+
+      follow(accepted);
+      void refresh();
+      return;
+    }
+
     if (!quote || !market || !quoteTexts || quoteExpired) return;
     setStage('sending');
     setActionError(null);
@@ -394,27 +590,7 @@ export default function SwapScreen() {
       return;
     }
 
-    setSwap(accepted);
-    setOutcome(accepted.outcome);
-    setStage('result');
-
-    /*
-     * El swap ya está aceptado y persistido: un fallo al suscribirse a las
-     * actualizaciones no puede presentarse como un fallo del swap.
-     */
-    try {
-      unsubscribeRef.current?.();
-      unsubscribeRef.current = watchOutcome(accepted.id, next => {
-        setOutcome(next);
-        if (isTerminalSwapOutcome(next)) {
-          void refresh();
-          void loadUsdBalance();
-        }
-      });
-    } catch {
-      // El drive sigue trabajando aunque la UI no reciba el stream.
-    }
-
+    follow(accepted);
     void refresh();
     void loadUsdBalance();
   };
@@ -426,11 +602,16 @@ export default function SwapScreen() {
     setOutcome('accepted');
     setQuote(null);
     setQuoteError(null);
+    setOnchainQuote(null);
+    setOnchainError(null);
+    setOnchainAddress('');
+    setClaimTxid(null);
     setActionError(null);
     setResult(null);
     setAmountText('');
     setStage('form');
     setQuoteNonce(value => value + 1);
+    setOnchainNonce(value => value + 1);
     void refresh();
     void loadUsdBalance();
   };
@@ -508,7 +689,7 @@ export default function SwapScreen() {
               <Row label="Mercado" value={result.pair} />
               <Row label="Entregado" value={result.give} />
               <Row label="Recibido" value={result.take} />
-              {success && direction === 'btc-to-usd' ? (
+              {success && !onchainMode && direction === 'btc-to-usd' ? (
                 <Row
                   label="Portador BTC"
                   value={`${formatSats(Number(ASSET_CARRIER_SATS))} sats`}
@@ -520,7 +701,28 @@ export default function SwapScreen() {
 
         <CopyField label="ID del swap" value={swap.id} />
 
-        {success && direction === 'btc-to-usd' ? (
+        {onchainMode ? (
+          claimTxid ? (
+            <>
+              <CopyField label="TXID del claim" value={claimTxid} />
+              <Button
+                title="Ver el claim en el explorador onchain"
+                variant="secondary"
+                onPress={() => {
+                  void Linking.openURL(onchainExplorerTxUrl(claimTxid, network));
+                }}
+              />
+            </>
+          ) : success ? (
+            <Notice tone="info">
+              El destinatario recibe el pago en la transacción que difunde el
+              solver. El TXID del claim aparecerá aquí en cuanto el cliente lo
+              lea del registro del swap.
+            </Notice>
+          ) : null
+        ) : null}
+
+        {success && !onchainMode && direction === 'btc-to-usd' ? (
           <Notice tone="info">
             El {market?.usdTicker ?? 'activo'} recibido viaja en una salida
             virtual con {formatSats(Number(ASSET_CARRIER_SATS))} sats de
@@ -531,8 +733,9 @@ export default function SwapScreen() {
 
         {!done ? (
           <Notice tone="info">
-            El swap sigue en curso. Mantén la app abierta hasta que llegue a un
-            estado final; el cliente reclama o reembolsa solo.
+            {onchainMode
+              ? 'Mantén la app abierta hasta que el HTLC se reclame: la preimagen se revela al reclamar y financia la dirección de destino.'
+              : 'El swap sigue en curso. Mantén la app abierta hasta que llegue a un estado final; el cliente reclama o reembolsa solo.'}
           </Notice>
         ) : null}
         {needsRecovery ? (
@@ -566,54 +769,120 @@ export default function SwapScreen() {
 
         <View style={styles.header}>
           <Title>Confirmar swap</Title>
-          {market ? (
+          {onchainMode ? (
+            <Badge label="Onchain" tone="primary" />
+          ) : market ? (
             <Badge label={market.usdTicker} tone="primary" />
           ) : null}
         </View>
 
         {actionError ? <ErrorBanner message={actionError} /> : null}
 
-        {quoteTexts ? (
-          <Card title="Resumen">
-            <Row label="Mercado" value={quoteTexts.pair} />
-            <Row
-              label={direction === 'btc-to-usd' ? 'Entregas BTC' : 'Entregas'}
-              value={quoteTexts.give}
-            />
-            <Row
-              label={direction === 'btc-to-usd' ? 'Recibes' : 'Recibes BTC'}
-              value={quoteTexts.take}
-            />
-            <Row label="Tasa del solver" value={quoteTexts.rate} />
-            <Row label="Comisión del solver" value={quoteTexts.fee} />
-            <Row label="Expira en" value={`${expiresIn} s`} />
-            {quotedCard || market ? (
+        {onchainMode && onchainQuote ? (
+          <>
+            <Card title="Resumen">
+              <Row label="Mercado" value="BTC → onchain" />
               <Row
-                label="Solver"
+                label="Dirección de destino"
+                value={`${onchainQuote.address.slice(0, 10)}…${onchainQuote.address.slice(-6)}`}
+              />
+              <Row
+                label="Recibe el destinatario"
+                value={`${formatSats(onchainQuote.amountSats)} sats`}
+              />
+              <Row
+                label="Comisión del solver"
+                value={`${formatSats(onchainQuote.solverFeeSats)} sats`}
+              />
+              <Row
+                label="Comisión del claim L1"
+                value={`${formatSats(onchainQuote.claimFeeSats)} sats`}
+              />
+              <Row
+                label="Total que sale del saldo"
+                value={`${formatSats(onchainQuote.totalSats)} sats`}
+              />
+              <Row
+                label="Expira en"
                 value={
-                  quotedCard?.solver ?? market?.market.solver ?? '—'
+                  onchainQuoteExpired ? 'Expirada' : `${onchainExpiresIn} s`
                 }
               />
+            </Card>
+
+            <Notice tone="warning">
+              El solver bloquea BTC en un HTLC onchain y este dispositivo lo
+              reclama con la preimagen, pagando la dirección de destino. Mantén
+              la app abierta hasta que el claim termine; si se cierra, se
+              reanuda al desbloquear.
+            </Notice>
+
+            <Button
+              title="Confirmar swap"
+              onPress={() => void confirm()}
+              disabled={onchainQuoteExpired}
+            />
+            {onchainQuoteExpired ? (
+              <>
+                <Notice tone="danger">
+                  La cotización expiró. Actualízala antes de confirmar.
+                </Notice>
+                <Button
+                  title="Actualizar cotización"
+                  variant="secondary"
+                  onPress={() => {
+                    setOnchainNonce(value => value + 1);
+                    setStage('form');
+                  }}
+                />
+              </>
             ) : null}
-          </Card>
+          </>
         ) : null}
 
-        <Notice tone="warning">
-          El swap se fondea con tus salidas virtuales dentro de Arkade. Mantén la
-          app abierta hasta que termine: el cliente reclama el activo recibido o
-          reembolsa el entregado.
-        </Notice>
+        {!onchainMode && quoteTexts ? (
+          <>
+            <Card title="Resumen">
+              <Row label="Mercado" value={quoteTexts.pair} />
+              <Row
+                label={direction === 'btc-to-usd' ? 'Entregas BTC' : 'Entregas'}
+                value={quoteTexts.give}
+              />
+              <Row
+                label={direction === 'btc-to-usd' ? 'Recibes' : 'Recibes BTC'}
+                value={quoteTexts.take}
+              />
+              <Row label="Tasa del solver" value={quoteTexts.rate} />
+              <Row label="Comisión del solver" value={quoteTexts.fee} />
+              <Row label="Expira en" value={`${expiresIn} s`} />
+              {quotedCard || market ? (
+                <Row
+                  label="Solver"
+                  value={quotedCard?.solver ?? market?.market.solver ?? '—'}
+                />
+              ) : null}
+            </Card>
 
-        <Button
-          title="Confirmar swap"
-          onPress={() => void confirm()}
-          disabled={quoteExpired}
-        />
-        {quoteExpired ? (
-          <Notice tone="danger">
-            La cotización expiró. Vuelve atrás y actualízala antes de confirmar.
-          </Notice>
+            <Notice tone="warning">
+              El swap se fondea con tus salidas virtuales dentro de Arkade.
+              Mantén la app abierta hasta que termine: el cliente reclama el
+              activo recibido o reembolsa el entregado.
+            </Notice>
+
+            <Button
+              title="Confirmar swap"
+              onPress={() => void confirm()}
+              disabled={quoteExpired}
+            />
+            {quoteExpired ? (
+              <Notice tone="danger">
+                La cotización expiró. Vuelve atrás y actualízala antes de
+                confirmar.
+              </Notice>
+            ) : null}
+          </>
         ) : null}
+
         <Button
           title="Cancelar"
           variant="secondary"
@@ -629,35 +898,31 @@ export default function SwapScreen() {
 
   const shownError =
     actionError ??
-    quoteError ??
-    (amountUnparsable
-      ? direction === 'btc-to-usd'
-        ? 'Escribe un número entero de sats.'
-        : `Escribe un importe válido en ${market?.usdTicker ?? 'USD'} (máximo ${market?.usdDecimals ?? 2} decimales).`
-      : exceedsBalance
-        ? 'Saldo insuficiente para esa cantidad.'
-        : null);
+    (onchainMode
+      ? (amountUnparsable ? 'Escribe un número entero de sats.' : onchainError)
+      : (quoteError ??
+        (amountUnparsable
+          ? direction === 'btc-to-usd'
+            ? 'Escribe un número entero de sats.'
+            : `Escribe un importe válido en ${market?.usdTicker ?? 'USD'} (máximo ${market?.usdDecimals ?? 2} decimales).`
+          : null))) ??
+    (exceedsBalance ? 'Saldo insuficiente para esa cantidad.' : null);
+
+  const networkLabel = network.name === 'mutinynet' ? 'Mutinynet' : 'Mainnet';
 
   return (
     <Screen>
       <BackButton />
 
       <View style={styles.header}>
-        <Title>Cambiar BTC / USD</Title>
+        <Title>Swap</Title>
         <View style={styles.badges}>
           <Badge label="Arkade Intents · preview" tone="neutral" />
-          <Badge label="Mutinynet" tone="primary" />
+          <Badge label={networkLabel} tone="primary" />
         </View>
       </View>
 
-      {!available ? (
-        <Notice tone="danger">
-          Los swaps BTC/USD sólo están disponibles en Mutinynet. En mainnet
-          todavía no hay un mercado publicado.
-        </Notice>
-      ) : null}
-
-      {available && status !== 'unlocked' ? (
+      {status !== 'unlocked' ? (
         <Notice tone="warning">
           {status === 'empty'
             ? 'Crea o restaura una billetera para cotizar y ejecutar swaps.'
@@ -665,87 +930,74 @@ export default function SwapScreen() {
         </Notice>
       ) : null}
 
-      {available && status === 'unlocked' ? (
+      {status === 'unlocked' ? (
         <>
-          {loadingMarkets ? (
-            <Card>
-              <View style={styles.center}>
-                <ActivityIndicator color={colors.primary} />
-                <Text style={styles.muted}>
-                  Buscando mercados BTC/USD en el registro de solvers…
-                </Text>
-              </View>
-            </Card>
-          ) : null}
+          <SectionLabel>Operación</SectionLabel>
+          <Card>
+            {available ? (
+              <>
+                <ChoiceRow
+                  label={`BTC → ${market?.usdTicker ?? 'USD'}`}
+                  hint="Cambia sats por el activo USD del mercado."
+                  selected={mode === 'btc-to-usd'}
+                  onPress={() => changeMode('btc-to-usd')}
+                />
+                <ChoiceRow
+                  label={`${market?.usdTicker ?? 'USD'} → BTC`}
+                  hint="Cambia el activo USD de vuelta a sats."
+                  selected={mode === 'usd-to-btc'}
+                  onPress={() => changeMode('usd-to-btc')}
+                />
+              </>
+            ) : (
+              <Paragraph muted>
+                Los mercados BTC/USD sólo se publican en Mutinynet. En esta red
+                puedes pagar una dirección Bitcoin con el corredor del solver.
+              </Paragraph>
+            )}
+            <ChoiceRow
+              label="BTC → onchain"
+              hint="Paga una dirección Bitcoin con el corredor del solver."
+              selected={onchainMode}
+              onPress={() => changeMode('arkade-to-onchain')}
+            />
+          </Card>
 
-          {marketsError ? (
+          {onchainMode ? (
             <>
-              <ErrorBanner message={marketsError} />
-              <Button
-                title="Reintentar"
-                variant="secondary"
-                onPress={() => void loadMarkets()}
+              <Field
+                label="Dirección Bitcoin de destino"
+                value={onchainAddress}
+                onChangeText={value => {
+                  setOnchainAddress(value);
+                  setOnchainQuote(null);
+                  setOnchainError(null);
+                  setActionError(null);
+                }}
+                placeholder="bc1… / bc1p…"
+                autoCapitalize="none"
+                autoCorrect={false}
               />
-            </>
-          ) : null}
 
-          {market ? (
-            <>
-              {markets.length > 1 ? (
-                <>
-                  <SectionLabel>Mercado</SectionLabel>
-                  <Segmented
-                    options={markets.map((item, index) => ({
-                      value: String(index),
-                      label: item.usdTicker,
-                    }))}
-                    value={String(marketIndex)}
-                    onChange={changeMarket}
-                  />
-                </>
-              ) : (
-                <Card title="Mercado">
-                  <Row label="Par" value={market.market.pair} />
-                  <Row label="Solver" value={market.market.solver} />
-                  <Row
-                    label="Tipo"
-                    value={
-                      market.market.backend === 'feed'
-                        ? 'Precio de mercado'
-                        : 'RFQ con el solver'
-                    }
-                  />
-                </Card>
-              )}
-
-              <SectionLabel>Dirección</SectionLabel>
-              <Segmented
-                options={[
-                  { value: 'btc-to-usd', label: `BTC → ${market.usdTicker}` },
-                  { value: 'usd-to-btc', label: `${market.usdTicker} → BTC` },
-                ]}
-                value={direction}
-                onChange={changeDirection}
-              />
+              {onchainAddress.trim() !== '' && onchainTarget === '' ? (
+                <Notice tone="warning">
+                  Pega una dirección Bitcoin válida (o un BIP21 con dirección).
+                  Las direcciones Arkade y las facturas Lightning no sirven aquí.
+                </Notice>
+              ) : null}
 
               <Field
-                label={
-                  direction === 'btc-to-usd'
-                    ? 'Cantidad a entregar (sats)'
-                    : `Cantidad a entregar (${market.usdTicker})`
-                }
+                label="Cantidad a enviar (sats)"
                 value={amountText}
                 onChangeText={value => {
                   setAmountText(value);
-                  setQuote(null);
-                  setQuoteError(null);
+                  setOnchainQuote(null);
+                  setOnchainError(null);
                   setActionError(null);
                 }}
                 placeholder="0"
-                keyboardType={
-                  direction === 'btc-to-usd' ? 'number-pad' : 'decimal-pad'
-                }
-                hint={`Disponible: ${giveBalanceText}`}
+                keyboardType="number-pad"
+                hint={`Disponible: ${formatSats(Number(giveBalance))} sats`}
               />
 
               <View style={styles.maxRow}>
@@ -762,95 +1014,56 @@ export default function SwapScreen() {
               </View>
 
               {shownError ? <ErrorBanner message={shownError} /> : null}
-              {lacksAssetChangeCarrier ? (
-                <Notice tone="warning">
-                  Un cambio parcial de {market.usdTicker} necesita una salida
-                  virtual de BTC adicional para llevar el cambio del token. Deja
-                  al menos {formatSats(cashDustSats * 2)} sats libres o entrega
-                  el saldo completo de {market.usdTicker}.
-                </Notice>
-              ) : null}
 
-              {quoteLoading ? (
+              {onchainLoading ? (
                 <Card>
                   <View style={styles.quoteLoading}>
                     <ActivityIndicator size="small" color={colors.primary} />
-                    <Text style={styles.muted}>
-                      Cotizando con el solver…
-                    </Text>
+                    <Text style={styles.muted}>Cotizando con el solver…</Text>
                   </View>
                 </Card>
               ) : null}
 
-              {quoteTexts && quote ? (
+              {onchainQuote ? (
                 <>
                   <Card title="Cotización del solver">
                     <Row
-                      label={
-                        direction === 'btc-to-usd'
-                          ? 'Entregas BTC'
-                          : `Entregas ${market.usdTicker}`
-                      }
-                      value={quoteTexts.give}
+                      label="Recibe el destinatario"
+                      value={`${formatSats(onchainQuote.amountSats)} sats`}
                     />
                     <Row
-                      label={
-                        direction === 'btc-to-usd'
-                          ? `Recibes ${market.usdTicker}`
-                          : 'Recibes BTC'
-                      }
-                      value={quoteTexts.take}
+                      label="Comisión del solver"
+                      value={`${formatSats(onchainQuote.solverFeeSats)} sats`}
                     />
-                    <Row label="Tasa del solver" value={quoteTexts.rate} />
-                    <Row label="Comisión del solver" value={quoteTexts.fee} />
+                    <Row
+                      label="Comisión del claim L1"
+                      value={`${formatSats(onchainQuote.claimFeeSats)} sats`}
+                    />
+                    <Row
+                      label="Total que sale del saldo"
+                      value={`${formatSats(onchainQuote.totalSats)} sats`}
+                    />
                     <Row
                       label="Expira en"
-                      value={quoteExpired ? 'Expirada' : `${expiresIn} s`}
-                    />
-                  </Card>
-
-                  <Card title="Referencia de mercado">
-                    <Row
-                      label="BTC en USD (referencia)"
                       value={
-                        referenceRate > 0
-                          ? `${formatUnits(
-                              BigInt(Math.round(referenceRate * 100)),
-                              2
-                            )} USD/BTC`
-                          : 'Sin datos'
+                        onchainQuoteExpired
+                          ? 'Expirada'
+                          : `${onchainExpiresIn} s`
                       }
                     />
-                    <Row
-                      label="Diferencia del solver"
-                      value={
-                        spreadPct === null ? '—' : signedPercent(spreadPct)
-                      }
-                    />
-                    {rates ? (
-                      <Text style={styles.source}>
-                        Referencia de{' '}
-                        {rates.source === 'yadio'
-                          ? 'YADIO'
-                          : rates.source === 'blockchain.info'
-                            ? 'blockchain.info'
-                            : 'caché local'}{' '}
-                        · {clockOf(rates.fetchedAt)}
-                      </Text>
-                    ) : null}
                   </Card>
 
                   <Notice tone="info">
-                    La tasa que se ejecuta es la que fija el solver en esta
-                    cotización. La referencia de mercado es sólo informativa: no
-                    se usa para fondear ni para calcular el swap.
+                    El importe que recibe el destinatario es exacto: la comisión
+                    del claim L1 se suma a lo que se pide al solver y la paga el
+                    claim, no el destinatario.
                   </Notice>
 
-                  {quoteExpired ? (
+                  {onchainQuoteExpired ? (
                     <Button
                       title="Actualizar cotización"
                       variant="secondary"
-                      onPress={() => setQuoteNonce(value => value + 1)}
+                      onPress={() => setOnchainNonce(value => value + 1)}
                     />
                   ) : (
                     <Button
@@ -864,21 +1077,232 @@ export default function SwapScreen() {
                 </>
               ) : null}
 
-              {!quote && !quoteLoading && !shownError && amountText === '' ? (
+              {!onchainQuote &&
+              !onchainLoading &&
+              !shownError &&
+              amountText === '' ? (
                 <Paragraph muted>
-                  Indica cuánto quieres cambiar. La cotización se pide al solver
-                  y caduca en segundos; confírmala sólo si el importe y la tasa
-                  te cuadran.
+                  Indica la dirección de destino y cuántos sats quieres enviar.
+                  La app pide la cotización al solver y añade la comisión del
+                  claim L1.
                 </Paragraph>
               ) : null}
             </>
-          ) : null}
+          ) : (
+            <>
+              {loadingMarkets ? (
+                <Card>
+                  <View style={styles.center}>
+                    <ActivityIndicator color={colors.primary} />
+                    <Text style={styles.muted}>
+                      Buscando mercados BTC/USD en el registro de solvers…
+                    </Text>
+                  </View>
+                </Card>
+              ) : null}
 
-          {!loadingMarkets && !marketsError && !market ? (
-            <Notice tone="warning">
-              No hay un mercado BTC/USD disponible ahora mismo.
-            </Notice>
-          ) : null}
+              {marketsError ? (
+                <>
+                  <ErrorBanner message={marketsError} />
+                  <Button
+                    title="Reintentar"
+                    variant="secondary"
+                    onPress={() => void loadMarkets()}
+                  />
+                </>
+              ) : null}
+
+              {market ? (
+                <>
+                  {markets.length > 1 ? (
+                    <>
+                      <SectionLabel>Mercado</SectionLabel>
+                      <Segmented
+                        options={markets.map((item, index) => ({
+                          value: String(index),
+                          label: item.usdTicker,
+                        }))}
+                        value={String(marketIndex)}
+                        onChange={changeMarket}
+                      />
+                    </>
+                  ) : (
+                    <Card title="Mercado">
+                      <Row label="Par" value={market.market.pair} />
+                      <Row label="Solver" value={market.market.solver} />
+                      <Row
+                        label="Tipo"
+                        value={
+                          market.market.backend === 'feed'
+                            ? 'Precio de mercado'
+                            : 'RFQ con el solver'
+                        }
+                      />
+                    </Card>
+                  )}
+
+                  <Field
+                    label={
+                      direction === 'btc-to-usd'
+                        ? 'Cantidad a entregar (sats)'
+                        : `Cantidad a entregar (${market.usdTicker})`
+                    }
+                    value={amountText}
+                    onChangeText={value => {
+                      setAmountText(value);
+                      setQuote(null);
+                      setQuoteError(null);
+                      setActionError(null);
+                    }}
+                    placeholder="0"
+                    keyboardType={
+                      direction === 'btc-to-usd' ? 'number-pad' : 'decimal-pad'
+                    }
+                    hint={`Disponible: ${giveBalanceText}`}
+                  />
+
+                  <View style={styles.maxRow}>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={useMax}
+                      style={({ pressed }) => [
+                        styles.maxButton,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Text style={styles.maxText}>Usar todo</Text>
+                    </Pressable>
+                  </View>
+
+                  {shownError ? <ErrorBanner message={shownError} /> : null}
+                  {lacksAssetChangeCarrier ? (
+                    <Notice tone="warning">
+                      Un cambio parcial de {market.usdTicker} necesita una salida
+                      virtual de BTC adicional para llevar el cambio del token.
+                      Deja al menos {formatSats(cashDustSats * 2)} sats libres o
+                      entrega el saldo completo de {market.usdTicker}.
+                    </Notice>
+                  ) : null}
+
+                  {quoteLoading ? (
+                    <Card>
+                      <View style={styles.quoteLoading}>
+                        <ActivityIndicator
+                          size="small"
+                          color={colors.primary}
+                        />
+                        <Text style={styles.muted}>
+                          Cotizando con el solver…
+                        </Text>
+                      </View>
+                    </Card>
+                  ) : null}
+
+                  {quoteTexts && quote ? (
+                    <>
+                      <Card title="Cotización del solver">
+                        <Row
+                          label={
+                            direction === 'btc-to-usd'
+                              ? 'Entregas BTC'
+                              : `Entregas ${market.usdTicker}`
+                          }
+                          value={quoteTexts.give}
+                        />
+                        <Row
+                          label={
+                            direction === 'btc-to-usd'
+                              ? `Recibes ${market.usdTicker}`
+                              : 'Recibes BTC'
+                          }
+                          value={quoteTexts.take}
+                        />
+                        <Row label="Tasa del solver" value={quoteTexts.rate} />
+                        <Row
+                          label="Comisión del solver"
+                          value={quoteTexts.fee}
+                        />
+                        <Row
+                          label="Expira en"
+                          value={quoteExpired ? 'Expirada' : `${expiresIn} s`}
+                        />
+                      </Card>
+
+                      <Card title="Referencia de mercado">
+                        <Row
+                          label="BTC en USD (referencia)"
+                          value={
+                            referenceRate > 0
+                              ? `${formatUnits(
+                                  BigInt(Math.round(referenceRate * 100)),
+                                  2
+                                )} USD/BTC`
+                              : 'Sin datos'
+                          }
+                        />
+                        <Row
+                          label="Diferencia del solver"
+                          value={
+                            spreadPct === null ? '—' : signedPercent(spreadPct)
+                          }
+                        />
+                        {rates ? (
+                          <Text style={styles.source}>
+                            Referencia de{' '}
+                            {rates.source === 'yadio'
+                              ? 'YADIO'
+                              : rates.source === 'blockchain.info'
+                                ? 'blockchain.info'
+                                : 'caché local'}{' '}
+                            · {clockOf(rates.fetchedAt)}
+                          </Text>
+                        ) : null}
+                      </Card>
+
+                      <Notice tone="info">
+                        La tasa que se ejecuta es la que fija el solver en esta
+                        cotización. La referencia de mercado es sólo informativa:
+                        no se usa para fondear ni para calcular el swap.
+                      </Notice>
+
+                      {quoteExpired ? (
+                        <Button
+                          title="Actualizar cotización"
+                          variant="secondary"
+                          onPress={() => setQuoteNonce(value => value + 1)}
+                        />
+                      ) : (
+                        <Button
+                          title="Continuar"
+                          onPress={() => {
+                            setActionError(null);
+                            setStage('confirm');
+                          }}
+                        />
+                      )}
+                    </>
+                  ) : null}
+
+                  {!quote &&
+                  !quoteLoading &&
+                  !shownError &&
+                  amountText === '' ? (
+                    <Paragraph muted>
+                      Indica cuánto quieres cambiar. La cotización se pide al
+                      solver y caduca en segundos; confírmala sólo si el importe
+                      y la tasa te cuadran.
+                    </Paragraph>
+                  ) : null}
+                </>
+              ) : null}
+
+              {!loadingMarkets && !marketsError && !market ? (
+                <Notice tone="warning">
+                  No hay un mercado BTC/USD disponible ahora mismo.
+                </Notice>
+              ) : null}
+            </>
+          )}
         </>
       ) : null}
     </Screen>

@@ -205,7 +205,7 @@ describe('cotización del swap onchain', () => {
         totalSats: 54_720,
         quote: fakeQuote({ take: 51_520, solverFee: 3_200 }),
       })
-    ).resolves.toEqual({ id: 'swap-9', outcome: 'accepted' });
+    ).resolves.toMatchObject({ id: 'swap-9', outcome: 'accepted' });
   });
 });
 

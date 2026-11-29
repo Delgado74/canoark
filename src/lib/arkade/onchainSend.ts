@@ -1,6 +1,7 @@
 import {
   claimFeeSats,
   type Quote,
+  type Swap,
   type SwapClient,
 } from '@arkade-os/swap';
 import { ONCHAIN_DUST_SATS } from '@arkade-os/swap/protocol';
@@ -237,9 +238,8 @@ export async function quoteOnchainSwap({
 export async function sendOnchainSwap(
   swaps: AcceptClient,
   quote: OnchainSwapQuote
-): Promise<{ id: string; outcome: string }> {
-  const swap = await swaps.accept(quote.quote);
-  return { id: swap.id, outcome: swap.outcome };
+): Promise<Swap> {
+  return swaps.accept(quote.quote);
 }
 
 /** Valida el techo de comisión antes de aceptar nada. */
