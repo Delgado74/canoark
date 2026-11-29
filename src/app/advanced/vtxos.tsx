@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import {
   Badge,
@@ -55,8 +55,10 @@ export default function VtxosScreen() {
     quoteVtxoConsolidation,
     consolidateVtxos,
     recoverVtxos,
+    quoteVtxoRecovery,
     status,
     balance,
+    cashDustSats,
     boardingAddress,
     network,
   } = useWallet();
@@ -68,7 +70,21 @@ export default function VtxosScreen() {
   const [recovering, setRecovering] = useState(false);
   const [consolidation, setConsolidation] =
     useState<ConsolidationPlan | null>(null);
+  const [recovery, setRecovery] = useState<{
+    recoverable: bigint;
+    subdust: bigint;
+    vtxoCount: number;
+    includesSubdust: boolean;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const loadRecovery = useCallback(async () => {
+    try {
+      setRecovery(await quoteVtxoRecovery());
+    } catch {
+      setRecovery(null);
+    }
+  }, [quoteVtxoRecovery]);
 
   useEffect(() => {
     if (status !== 'unlocked' || coinsLoaded) return;
@@ -85,11 +101,17 @@ export default function VtxosScreen() {
     };
   }, [status, coinsLoaded, loadCoins]);
 
+  useEffect(() => {
+    if (status !== 'unlocked') return;
+    void loadRecovery();
+  }, [status, loadRecovery]);
+
   const refresh = async () => {
     setBusy(true);
     setError(null);
     try {
       await loadCoins();
+      await loadRecovery();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -112,6 +134,16 @@ export default function VtxosScreen() {
   const confirmedBoarding = boarding.filter(
     coin => coin.status === 'settled'
   );
+  /*
+   * `WalletBalance.recoverable` es el bruto; el batch solo devuelve lo que
+   * sobrevive a sus comisiones. Con poco polvo el neto baja a 0 y no hay nada
+   * que liquidar todavía.
+   */
+  const recoverableBruto = balance?.recoverable ?? 0;
+  const recoveryEmpty =
+    recovery !== null &&
+    recovery.recoverable <= 0n &&
+    recovery.subdust <= 0n;
 
   const settle = async () => {
     setSettling(true);
@@ -170,6 +202,7 @@ export default function VtxosScreen() {
     try {
       const result = await recoverVtxos();
       await loadCoins();
+      await loadRecovery();
       Alert.alert(
         'Saldo recuperado',
         `Se liquidaron ${result.vtxoCount} salidas virtuales recuperables${
@@ -214,6 +247,12 @@ export default function VtxosScreen() {
         label="Recuperable / polvo"
         value={balance ? formatBitcoin(balance.recoverable) : '—'}
       />
+      {recovery ? (
+        <Row
+          label="Neto tras comisiones"
+          value={formatBitcoin(Number(recovery.recoverable))}
+        />
+      ) : null}
       <Row label="Dirección onchain" value={boardingAddress ?? '—'} mono />
       <Row label="Esplora" value={network.esploraUrl} mono />
 
@@ -264,8 +303,31 @@ export default function VtxosScreen() {
         variant="secondary"
         onPress={() => void recover()}
         loading={recovering}
-        disabled={recovering}
+        disabled={recovering || recoveryEmpty}
       />
+      {recoveryEmpty && recoverableBruto > 0 ? (
+        <Notice tone="warning">
+          {recoverableBruto < cashDustSats
+            ? `Tienes ${formatSats(
+                recoverableBruto
+              )} sats en polvo, por debajo del mínimo del operador (${formatSats(
+                cashDustSats
+              )} sats). El polvo solo entra en un intercambio por lotes cuando el total recuperable alcanza ese mínimo: faltan ${formatSats(
+                cashDustSats - recoverableBruto
+              )} sats. Sigue recibiendo en esta misma billetera.`
+            : `Tienes ${formatSats(
+                recoverableBruto
+              )} sats recuperables, pero las comisiones del intercambio por lotes se los comen: el neto que devolvería hoy es 0. Sigue acumulando sats en esta billetera.`}
+        </Notice>
+      ) : null}
+      {recovery && recovery.recoverable > 0n ? (
+        <Notice tone="info">
+          El batch devolvería {formatSats(Number(recovery.recoverable))} sats
+          netos de {recovery.vtxoCount} salida
+          {recovery.vtxoCount === 1 ? '' : 's'} virtual
+          {recovery.vtxoCount === 1 ? '' : 'es'}.
+        </Notice>
+      ) : null}
       <Notice tone="info">
         Consolidar reduce el número de inputs y acorta la rama de salida
         unilateral, pero cuesta un intercambio por lotes. Hazlo mientras el

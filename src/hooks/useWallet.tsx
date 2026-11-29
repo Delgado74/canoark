@@ -78,7 +78,7 @@ import {
   saveWalletMode,
   type WalletMode,
 } from '../lib/arkade/walletMode';
-import { errorMessage } from '../lib/format';
+import { errorMessage, formatSats } from '../lib/format';
 
 export type WalletStatus = 'loading' | 'empty' | 'locked' | 'unlocked';
 
@@ -234,6 +234,17 @@ type WalletContextValue = {
     recoverableSats: bigint;
     subdustSats: bigint;
     vtxoCount: number;
+  }>;
+  /**
+   * Lo que devolvería hoy un batch de recuperación, ya descontadas las
+   * comisiones del operador. `0` con saldo recuperable significa que el polvo
+   * todavía no cubre el intercambio.
+   */
+  quoteVtxoRecovery: () => Promise<{
+    recoverable: bigint;
+    subdust: bigint;
+    vtxoCount: number;
+    includesSubdust: boolean;
   }>;
   /** Último pago entrante detectado, o `null` si no hay aviso pendiente. */
   receivedPayment: ReceivedPayment | null;
@@ -1049,10 +1060,32 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return result;
   }, [ensureSession, refresh]);
 
+  const quoteVtxoRecovery = useCallback(async () => {
+    const session = await ensureSession();
+    return session.vtxoManager.getRecoverableBalance();
+  }, [ensureSession]);
+
   const recoverVtxos = useCallback(async () => {
     const session = await ensureSession();
     const before = await session.vtxoManager.getRecoverableBalance();
     if (before.recoverable <= 0n && before.subdust <= 0n) {
+      const raw = await session.wallet.getBalance();
+      if (raw.recoverable > 0) {
+        const dust = Number(session.wallet.dustAmount);
+        throw new Error(
+          raw.recoverable < dust
+            ? `Tienes ${formatSats(
+                raw.recoverable
+              )} sats en polvo, por debajo del mínimo del operador (${formatSats(
+                dust
+              )} sats). El polvo solo entra en un intercambio por lotes cuando el total recuperable alcanza ese mínimo: faltan ${formatSats(
+                dust - raw.recoverable
+              )} sats.`
+            : `Tienes ${formatSats(
+                raw.recoverable
+              )} sats recuperables, pero las comisiones del intercambio por lotes se los comen: el neto que devolvería hoy es 0.`
+        );
+      }
       throw new Error('No hay salidas virtuales recuperables ni polvo que liquidar.');
     }
     const txid = await session.vtxoManager.recoverVtxos();
@@ -1226,6 +1259,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     quoteVtxoConsolidation,
     consolidateVtxos,
     recoverVtxos,
+    quoteVtxoRecovery,
     changePassphrase,
     receivedPayment,
     dismissReceivedPayment: () => setReceivedPayment(null),

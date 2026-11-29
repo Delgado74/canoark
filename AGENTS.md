@@ -106,6 +106,11 @@ En textos visibles, comentarios y docs se usa el término actual. En código se 
 - Al volver de background: sincronizar + dejar app abierta unos segundos.
 - Bloqueo automático (2/5/10 min, por defecto 5) cierra sesión y detiene renovación (trade-off seguridad/desatendido).
 
+## Recuperar polvo
+- `WalletBalance.recoverable` es el bruto «en principio» (subdust + barridas + lockups); `VtxoManager.getRecoverableBalance()` es lo que un lote devolvería **hoy**, ya sin comisiones. Pueden discrepar y no es un bug.
+- El SDK solo mete el subdust en el lote si el total recuperable ≥ `dust` del operador (330 sats en Mutinynet). Con 106 sats recuperables el neto es 0 y no hay nada que liquidar.
+- `advanced/vtxos.tsx` muestra «Recuperable / polvo» (bruto) y «Neto tras comisiones» (`recoverable`), desactiva el botón cuando el neto es 0 y explica cuánto falta para el mínimo.
+
 ## Build local (sin EAS)
 npm install
 cp .env.example .env.local
