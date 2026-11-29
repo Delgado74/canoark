@@ -160,7 +160,7 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 ## Pantallas
 - `welcome` (nueva/restaurar), `create` (seed+confirm+biometría+passphrase), `restore`, `unlock` (passphrase+biometría).
 - Tabs: Billetera (saldo, Recibir/Enviar), Historial (`wallet.getTransactionHistory()`), Configuración (General/Seguridad/Avanzado, filas expandibles).
-- Stack: `receive` (tabs Arkade/Lightning/Onchain, QR, Copiar/Compartir), `send`.
+- Stack: `receive` (tabs Arkade/Lightning/Onchain, QR, Copiar/Compartir), `send` (salida del operador), `swap` (BTC/USD en Mutinynet y BTC → onchain con el solver en ambas redes).
 
 ## Notas y explorador
 - `send` y la factura Lightning aceptan una nota opcional; se guarda en `canoark-app.db` con `saveTransactionNote({key,note,direction,amount,createdAt})`.
