@@ -29,9 +29,14 @@ describe('manifiestos de dependencias Arkade', () => {
     }
   });
 
-  it('respeta el peer exacto de nostr-tools que exige @arkade-os/swap', () => {
-    expect(swap.peerDependencies['nostr-tools']).toBe(nostr.version);
-    expect(app.dependencies['nostr-tools']).toBe(swap.peerDependencies['nostr-tools']);
+  it('fija en la app el nostr-tools exacto que declara @arkade-os/swap', () => {
+    // 0.1.16 y anteriores lo exigían como peer exacto; 0.1.17 lo movió a
+    // dependencies con la misma versión fija. En ambos casos debe coincidir.
+    const declared =
+      swap.peerDependencies?.['nostr-tools'] ??
+      swap.dependencies?.['nostr-tools'];
+    expect(declared).toBe(nostr.version);
+    expect(app.dependencies['nostr-tools']).toBe(declared);
   });
 
   it('mantiene sdk y swap en la versión que el paquete swap declara', () => {
