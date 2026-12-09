@@ -3,7 +3,7 @@
 Fuentes: APIs/términos Arkade → skill + MCP `arkade-docs`. Este archivo → decisiones del proyecto. Conflicto de API: gana doc oficial. Conflicto de decisión: gana este archivo.
 
 ## Versiones (no cambiar sin verificar peer)
-- Expo 58 (`expo@~58.1.0`, `expo-router@~58.0.33`), RN 0.88.1, React 19.3.1
+- Expo 58 (`expo@~58.1.2`, `expo-router@~58.0.35`, `react-native-screens~4.31.0`), RN 0.88.1, React 19.3.1 (pin intencional; `expo install --check` pedirá 19.3.0)
 - `@arkade-os/sdk` 0.5.15, `@arkade-os/swap` 0.1.17, `@arkade-os/lnurl-client` 0.9.4
 - `@arkade-os/sdk`/`swap` se quedan en 0.5.15/0.1.17 hasta que un solver sirva `unified-htlc-v1` para Bitcoin. Verificado el 2026-12-09 en Mutinynet y mainnet: 0.5.18+ hace que el solver rechace la cotización `arkade → onchain` con `contract_version_unsupported`, dejando sin servicio ese corredor, y el claim covenant no tiene helper público (el claim propio no puede reclamarlo). Dependabot ignora sus minor/major; los parches sí llegan. Seguimiento: issue #33.
 - `nostr-tools` **exacto `2.24.1`** (swap lo fija como dependency desde 0.1.17; antes era peer exacto). No `^2.26.0`. No `--legacy-peer-deps`.
