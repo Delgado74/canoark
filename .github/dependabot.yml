@@ -18,6 +18,18 @@ updates:
       # Peer exacto de @arkade-os/swap: cualquier otra versión rompe npm ci con
       # ERESOLVE. Se actualiza solo cuando swap publique un peer nuevo.
       - dependency-name: nostr-tools
+      # 0.5.18+ introduce el HTLC unificado y los solvers todavía no cotizan
+      # `arkade -> onchain` con `unified-htlc-v1`; subir dejaría ese corredor sin
+      # servicio y el claim covenant aún no tiene helper público. Se retoma a
+      # mano cuando lo publiquen (issue #33); los parches 0.5.x siguen llegando.
+      - dependency-name: '@arkade-os/sdk'
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+      - dependency-name: '@arkade-os/swap'
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
       # Saltos major que el stack Expo 58 todavía no soporta.
       - dependency-name: typescript
         update-types:
