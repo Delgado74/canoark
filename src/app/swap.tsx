@@ -922,6 +922,14 @@ export default function SwapScreen() {
         </View>
       </View>
 
+      {available ? (
+        <Paragraph muted>
+          Elige qué quieres entregar y recibir. CanoArk pedirá una cotización al
+          solver; antes de confirmar, revisa el importe, la tasa y la comisión.
+          La cotización vence en segundos.
+        </Paragraph>
+      ) : null}
+
       {status !== 'unlocked' ? (
         <Notice tone="warning">
           {status === 'empty'
