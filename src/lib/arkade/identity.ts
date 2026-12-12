@@ -130,40 +130,62 @@ function encryptPhrase(
   };
 }
 
+const MAX_KDF_ITERATIONS = 2_000_000;
+
 async function readVault(): Promise<VaultBlob | null> {
+  let raw: string | null;
   try {
-    const raw = await SecureStore.getItemAsync(VAULT_KEY, secureOptions);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as VaultBlob;
-    if (
-      parsed?.v !== 1 ||
-      parsed.kdf !== 'pbkdf2-sha256' ||
-      typeof parsed.salt !== 'string' ||
-      typeof parsed.nonce !== 'string' ||
-      typeof parsed.ciphertext !== 'string'
-    ) {
-      return null;
-    }
-    return parsed;
+    raw = await SecureStore.getItemAsync(VAULT_KEY, secureOptions);
   } catch {
-    return null;
+    throw new Error(
+      'No se pudo leer el almacenamiento seguro del dispositivo. Vuelve a intentarlo.'
+    );
   }
+  if (!raw) return null;
+
+  let parsed: VaultBlob;
+  try {
+    parsed = JSON.parse(raw) as VaultBlob;
+  } catch {
+    throw new Error(
+      'La bóveda guardada está dañada. Restaura tu billetera con la frase de recuperación.'
+    );
+  }
+
+  const validIter =
+    Number.isInteger(parsed?.iter) &&
+    parsed.iter >= KDF_ITERATIONS &&
+    parsed.iter <= MAX_KDF_ITERATIONS;
+  if (
+    parsed?.v !== 1 ||
+    parsed.kdf !== 'pbkdf2-sha256' ||
+    !validIter ||
+    typeof parsed.salt !== 'string' ||
+    typeof parsed.nonce !== 'string' ||
+    typeof parsed.ciphertext !== 'string'
+  ) {
+    throw new Error(
+      'La bóveda guardada tiene un formato no válido. Restaura tu billetera con la frase de recuperación.'
+    );
+  }
+  return parsed;
 }
 
 function decryptVault(blob: VaultBlob, passphrase: string): string {
   let phrase: string;
+  let key: Uint8Array | null = null;
+  let plaintext: Uint8Array | null = null;
   try {
-    const key = deriveKey(
-      passphrase,
-      hexToBytes(blob.salt),
-      blob.iter || KDF_ITERATIONS
-    );
-    const plaintext = xchacha20poly1305(key, hexToBytes(blob.nonce)).decrypt(
+    key = deriveKey(passphrase, hexToBytes(blob.salt), blob.iter);
+    plaintext = xchacha20poly1305(key, hexToBytes(blob.nonce)).decrypt(
       hexToBytes(blob.ciphertext)
     );
     phrase = decodePhrase(plaintext);
   } catch {
     throw new Error('Passphrase incorrecta. Inténtalo de nuevo.');
+  } finally {
+    key?.fill(0);
+    plaintext?.fill(0);
   }
 
   if (!isValidMnemonic(phrase)) {
@@ -210,7 +232,9 @@ export async function hasStoredWallet(): Promise<boolean> {
   try {
     return (await SecureStore.getItemAsync(MARKER_KEY)) === '1';
   } catch {
-    return false;
+    throw new Error(
+      'No se pudo acceder al almacenamiento seguro del dispositivo.'
+    );
   }
 }
 

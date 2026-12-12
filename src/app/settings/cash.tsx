@@ -172,23 +172,37 @@ export default function CashSettingsScreen() {
     try {
       const cash = await createCash(amountSats);
       setCreated(cash);
-      await saveCashToken({
-        token: cash,
-        amount: amountSats,
-        note: createNote,
-      }).catch(() => undefined);
-      await loadSaved();
+      try {
+        await saveCashToken({
+          token: cash,
+          amount: amountSats,
+          note: createNote,
+        });
+        await loadSaved();
+      } catch {
+        setCreateWarning(
+          'El Arkade Cash se creó, pero no se pudo guardar en «Guardados». Cópialo o compártelo antes de salir para no perder los sats.'
+        );
+      }
     } catch (error) {
       if (error instanceof ArkadeCashCreateError) {
         setPendingCash(error.cash);
-        await saveCashToken({
-          token: error.cash,
-          amount: amountSats,
-          note: createNote,
-        }).catch(() => undefined);
-        await loadSaved();
+        let savedLocally = false;
+        try {
+          await saveCashToken({
+            token: error.cash,
+            amount: amountSats,
+            note: createNote,
+          });
+          await loadSaved();
+          savedLocally = true;
+        } catch {
+          savedLocally = false;
+        }
         setCreateWarning(
-          'El envío pudo completarse pero falló la confirmación. Conserva este token: puedes reclamarlo tú mismo o entregarlo. Ya está guardado en «Guardados».'
+          savedLocally
+            ? 'El envío pudo completarse pero falló la confirmación. Conserva este token: puedes reclamarlo tú mismo o entregarlo. Ya está guardado en «Guardados».'
+            : 'El envío pudo completarse pero falló la confirmación y tampoco se pudo guardar en «Guardados». Copia o comparte este token antes de salir para no perder los sats.'
         );
       } else {
         setCreateError(errorMessage(error));
@@ -285,8 +299,13 @@ export default function CashSettingsScreen() {
       const result = await claimCash(token);
       setClaimResult(result);
       setCashInput('');
-      await markCashClaimed(token).catch(() => undefined);
-      await loadSaved();
+      const hasRetryableUnclaimed = result.unclaimed.vtxos.some(
+        entry => entry.reason !== 'already-spent'
+      );
+      if (result.unclaimed.amount === 0 || !hasRetryableUnclaimed) {
+        await markCashClaimed(token).catch(() => undefined);
+        await loadSaved();
+      }
     } catch (error) {
       if (error instanceof ArkadeCashOperatorMismatchError) {
         setClaimError(

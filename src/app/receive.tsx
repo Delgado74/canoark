@@ -155,8 +155,6 @@ export default function ReceiveScreen() {
     invoiceUnsubscribeRef.current = null;
   }, [status]);
 
-  if (status === 'empty') return <Redirect href="/welcome" />;
-
   const requestInvoice = useCallback(async () => {
     const sats = satsFromInput(amount);
     setLocalError(null);
@@ -249,9 +247,15 @@ export default function ReceiveScreen() {
   }, [network, watchedOnchainAddresses]);
 
   useEffect(() => {
-    if (tab !== 'onchain' || watchedOnchainAddresses.length === 0) return;
+    if (
+      status !== 'unlocked' ||
+      tab !== 'onchain' ||
+      watchedOnchainAddresses.length === 0
+    ) {
+      return;
+    }
     void checkDeposits();
-  }, [tab, watchedOnchainAddresses.length, checkDeposits]);
+  }, [status, tab, watchedOnchainAddresses.length, checkDeposits]);
 
   const activeValue =
     tab === 'arkade'
@@ -288,6 +292,8 @@ export default function ReceiveScreen() {
       : tab === 'onchain'
         ? 'Generando dirección onchain…'
         : 'Genera una factura para recibir por Lightning.';
+
+  if (status === 'empty') return <Redirect href="/welcome" />;
 
   return (
     <Screen>

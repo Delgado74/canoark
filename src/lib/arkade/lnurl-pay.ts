@@ -1,3 +1,4 @@
+import { decode as decodeBolt11 } from 'light-bolt11-decoder';
 import { formatSats } from '../format';
 
 /**
@@ -161,9 +162,9 @@ export async function resolveLightningAddress(
   }
 
   // Se construye la URL a mano: el polyfill de `URL` de React Native no
-  // siempre refleja `searchParams` en `toString()`.
-  if (!/^https?:\/\//i.test(payRequest.callback)) {
-    throw new Error('El servidor LNURL devolvió un callback no válido.');
+  // siempre refleja `searchParams` en `toString()`. Solo aceptamos HTTPS.
+  if (!/^https:\/\//i.test(payRequest.callback)) {
+    throw new Error('El servidor LNURL devolvió un callback no seguro o no válido.');
   }
   const separator = payRequest.callback.includes('?') ? '&' : '?';
   const callbackUrl = `${payRequest.callback}${separator}amount=${msat}`;
@@ -180,5 +181,25 @@ export async function resolveLightningAddress(
   if (!pr) {
     throw new Error('El servidor LNURL no devolvió una factura BOLT11.');
   }
+
+  // LUD-06: verificar que la factura devuelta cobra exactamente los milisats pedidos.
+  let invoiceMsat: string | undefined;
+  try {
+    const decoded = decodeBolt11(pr.replace(/^lightning:/i, ''));
+    const amountSection = decoded.sections.find(
+      section => section.name === 'amount'
+    );
+    if (typeof amountSection?.value === 'string') {
+      invoiceMsat = amountSection.value;
+    }
+  } catch {
+    throw new Error('El servidor LNURL devolvió una factura BOLT11 no válida.');
+  }
+  if (!invoiceMsat || !/^\d+$/.test(invoiceMsat) || BigInt(invoiceMsat) !== BigInt(msat)) {
+    throw new Error(
+      'El servidor LNURL devolvió una factura por un importe distinto al solicitado.'
+    );
+  }
+
   return pr;
 }

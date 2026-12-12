@@ -172,7 +172,10 @@ async function buildCollaborativeExit(
     script: outputScript,
   }).satoshis;
 
+  // Las salidas virtuales que portan activos no se gastan en una salida onchain
+  // porque los outputs L1 de `wallet.settle` solo llevan BTC y perderían los activos.
   const candidates = vtxos
+    .filter(vtxo => !vtxo.assets?.length)
     .map(vtxo => ({
       vtxo,
       inputFee: estimator.evalOffchainInput({
@@ -186,8 +189,6 @@ async function buildCollaborativeExit(
     .filter(({ vtxo, inputFee }) => inputFee < vtxo.value)
     .sort(
       (a, b) =>
-        Number(Boolean(a.vtxo.assets?.length)) -
-          Number(Boolean(b.vtxo.assets?.length)) ||
         // Menor número de inputs = menor comisión. Los outputs con más valor
         // neto van primero; el vencimiento solo desempata para no dejar
         // expirar los que estaban a punto.
@@ -199,13 +200,11 @@ async function buildCollaborativeExit(
   const inputs: NormalizedExtendedVirtualCoin[] = [];
   let net = 0;
   let inputFees = 0;
-  let carriesAssets = false;
 
   for (const { vtxo, inputFee } of candidates) {
     inputs.push(vtxo);
     net += vtxo.value - inputFee;
     inputFees += inputFee;
-    carriesAssets ||= Boolean(vtxo.assets?.length);
     if (net < wanted) continue;
 
     const left = net - wanted;
@@ -224,7 +223,6 @@ async function buildCollaborativeExit(
         };
       }
     }
-    if (carriesAssets) continue;
 
     const feeSats = inputFees + exitFee + left;
     return {

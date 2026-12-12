@@ -1,8 +1,10 @@
+import * as SecureStore from 'expo-secure-store';
 import { MnemonicIdentity } from '@arkade-os/sdk';
 import {
   compressedPublicKeyHex,
   createWalletSecrets,
   generateWalletMnemonic,
+  hasStoredWallet,
   identityFromMnemonic,
   isValidMnemonic,
   loadWalletMnemonicWithPassphrase,
@@ -69,5 +71,38 @@ describe('identidad Arkade', () => {
     await expect(
       loadWalletMnemonicWithPassphrase('passphrase-equivocada')
     ).rejects.toThrow('Passphrase incorrecta');
+  });
+
+  it('distingue una bóveda dañada de la ausencia de billetera', async () => {
+    await SecureStore.setItemAsync('canoark.vault.v1', '{json-roto');
+    await expect(
+      loadWalletMnemonicWithPassphrase('passphrase-de-prueba')
+    ).rejects.toThrow('dañada');
+
+    await SecureStore.setItemAsync(
+      'canoark.vault.v1',
+      JSON.stringify({
+        v: 1,
+        kdf: 'pbkdf2-sha256',
+        iter: 1,
+        salt: '00',
+        nonce: '00',
+        ciphertext: '00',
+      })
+    );
+    await expect(
+      loadWalletMnemonicWithPassphrase('passphrase-de-prueba')
+    ).rejects.toThrow('formato no válido');
+  });
+
+  it('propaga errores del Keystore en hasStoredWallet en vez de devolver false', async () => {
+    const spy = jest
+      .spyOn(SecureStore, 'getItemAsync')
+      .mockRejectedValueOnce(new Error('keystore unavailable'));
+    try {
+      await expect(hasStoredWallet()).rejects.toThrow('almacenamiento seguro');
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

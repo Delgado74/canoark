@@ -287,6 +287,10 @@ export default function SwapScreen() {
 
   const exceedsBalance =
     amountAtomic !== null && amountAtomic > giveBalance;
+  const onchainExceedsBalance =
+    onchainMode &&
+    onchainQuote !== null &&
+    BigInt(onchainQuote.totalSats) > giveBalance;
   const amountUnparsable =
     amountText.trim() !== '' && amountAtomic === null;
 
@@ -507,6 +511,22 @@ export default function SwapScreen() {
     );
   };
 
+  const confirmInFlightRef = useRef(false);
+
+  const isSwapSuccess = useCallback(
+    (value: string) =>
+      onchainMode ? value === 'claimed' : isSuccessfulSwapOutcome(value),
+    [onchainMode]
+  );
+
+  const isSwapDone = useCallback(
+    (value: string) =>
+      onchainMode
+        ? isTerminalSwapOutcome(value) && value !== 'filled'
+        : isTerminalSwapOutcome(value),
+    [onchainMode]
+  );
+
   /*
    * El swap ya está aceptado y persistido: un fallo al suscribirse a las
    * actualizaciones no puede presentarse como un fallo del swap.
@@ -528,7 +548,9 @@ export default function SwapScreen() {
         unsubscribeRef.current?.();
         unsubscribeRef.current = watchOutcome(accepted.id, next => {
           setOutcome(next);
-          if (isTerminalSwapOutcome(next)) {
+          if (isSwapDone(next)) {
+            unsubscribeRef.current?.();
+            unsubscribeRef.current = null;
             void refresh();
             void loadUsdBalance();
             readClaimTxid();
@@ -540,12 +562,14 @@ export default function SwapScreen() {
 
       readClaimTxid();
     },
-    [onchainMode, refresh, loadUsdBalance, watchOutcome]
+    [onchainMode, isSwapDone, refresh, loadUsdBalance, watchOutcome]
   );
 
   const confirm = async () => {
+    if (confirmInFlightRef.current) return;
     if (onchainMode) {
-      if (!onchainQuote || onchainQuoteExpired) return;
+      if (!onchainQuote || onchainQuoteExpired || onchainExceedsBalance) return;
+      confirmInFlightRef.current = true;
       setStage('sending');
       setActionError(null);
       setClaimTxid(null);
@@ -560,11 +584,11 @@ export default function SwapScreen() {
         const { swaps } = getArkadeSession();
         accepted = await sendOnchainSwap(swaps, onchainQuote);
       } catch (error) {
-        setActionError(
-          error instanceof Error ? error.message : String(error)
-        );
+        setActionError(swapErrorMessage(error));
         setStage('confirm');
         return;
+      } finally {
+        confirmInFlightRef.current = false;
       }
 
       follow(accepted);
@@ -573,6 +597,7 @@ export default function SwapScreen() {
     }
 
     if (!quote || !market || !quoteTexts || quoteExpired) return;
+    confirmInFlightRef.current = true;
     setStage('sending');
     setActionError(null);
     setResult({
@@ -588,6 +613,8 @@ export default function SwapScreen() {
       setActionError(swapErrorMessage(error));
       setStage('confirm');
       return;
+    } finally {
+      confirmInFlightRef.current = false;
     }
 
     follow(accepted);
@@ -637,14 +664,14 @@ export default function SwapScreen() {
   }
 
   if (stage === 'result' && swap) {
-    const success = isSuccessfulSwapOutcome(outcome);
+    const success = isSwapSuccess(outcome);
     const failed =
       outcome === 'failed' ||
       outcome === 'refunded' ||
       outcome === 'cancelled' ||
       outcome === 'lapsed';
     const needsRecovery = outcome === 'needs_recovery';
-    const done = isTerminalSwapOutcome(outcome);
+    const done = isSwapDone(outcome);
 
     return (
       <Screen>
@@ -820,7 +847,7 @@ export default function SwapScreen() {
             <Button
               title="Confirmar swap"
               onPress={() => void confirm()}
-              disabled={onchainQuoteExpired}
+              disabled={onchainQuoteExpired || onchainExceedsBalance}
             />
             {onchainQuoteExpired ? (
               <>
@@ -1069,6 +1096,14 @@ export default function SwapScreen() {
                     claim, no el destinatario.
                   </Notice>
 
+                  {onchainExceedsBalance ? (
+                    <Notice tone="danger">
+                      Saldo insuficiente con comisiones: necesitas{' '}
+                      {formatSats(onchainQuote.totalSats)} sats y tienes{' '}
+                      {formatSats(Number(giveBalance))} sats disponibles.
+                    </Notice>
+                  ) : null}
+
                   {onchainQuoteExpired ? (
                     <Button
                       title="Actualizar cotización"
@@ -1078,6 +1113,7 @@ export default function SwapScreen() {
                   ) : (
                     <Button
                       title="Continuar"
+                      disabled={onchainExceedsBalance}
                       onPress={() => {
                         setActionError(null);
                         setStage('confirm');

@@ -8,6 +8,7 @@ import {
   type Swap,
 } from '@arkade-os/swap';
 import {
+  l1ScriptForAddress,
   preimageForSwapRecord,
   type SwapSecretsProjection,
 } from '@arkade-os/swap/protocol';
@@ -64,7 +65,34 @@ export function invoiceAmountSats(value: string): number | undefined {
 }
 
 export function isOnchainAddress(value: string): boolean {
-  return /^(bc1|tb1|bcrt1)[a-z0-9]{8,}$/i.test(value.trim());
+  const address = value.trim();
+  if (!address) return false;
+  const network = ACTIVE_NETWORK.isMainnet
+    ? 'bitcoin'
+    : address.toLowerCase().startsWith('bcrt1')
+      ? 'regtest'
+      : 'testnet';
+  try {
+    l1ScriptForAddress(address, network);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function assertInvoiceNetwork(invoice: string): void {
+  const lower = invoice.trim().replace(/^lightning:/i, '').toLowerCase();
+  const isMainnetInvoice = /^lnbc(\d|1)/.test(lower);
+  if (ACTIVE_NETWORK.isMainnet && !isMainnetInvoice) {
+    throw new Error(
+      `Esa factura Lightning no es de Bitcoin mainnet. CanoArk está conectado a ${ACTIVE_NETWORK.label}.`
+    );
+  }
+  if (!ACTIVE_NETWORK.isMainnet && isMainnetInvoice) {
+    throw new Error(
+      `Esa factura Lightning es de Bitcoin mainnet. CanoArk está conectado a ${ACTIVE_NETWORK.label}.`
+    );
+  }
 }
 
 /**
@@ -122,6 +150,7 @@ export async function payThroughSolver(
       'El solver sólo paga facturas Lightning en esta ruta. Para enviar onchain usa una dirección Bitcoin.'
     );
   }
+  assertInvoiceNetwork(invoice);
 
   // Con importe en la factura, el solver toma el importe de ahí y pasar otro
   // sería `AmountMismatch`. Sólo las facturas sin importe necesitan que se lo
@@ -349,8 +378,16 @@ async function getStoredToken(domain: string): Promise<string | null> {
   }
 }
 
+const SECURE_STORE_OPTIONS: SecureStore.SecureStoreOptions = {
+  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+};
+
 async function saveToken(domain: string, token: string): Promise<void> {
-  await SecureStore.setItemAsync(tokenStorageKey(domain), token);
+  await SecureStore.setItemAsync(
+    tokenStorageKey(domain),
+    token,
+    SECURE_STORE_OPTIONS
+  );
 }
 
 export async function loadLightningAddress(): Promise<string | null> {
@@ -371,7 +408,8 @@ async function saveLightningAddress(address: string): Promise<void> {
   if (!config) return;
   await SecureStore.setItemAsync(
     addressStorageKey(config.domain),
-    address
+    address,
+    SECURE_STORE_OPTIONS
   );
 }
 
@@ -551,6 +589,7 @@ export async function openLightningAddressSession(
   const client = createLnurlClient({ baseUrl: config.baseUrl });
   const token = await getOrCreateLnurlToken(config.domain);
   let session: LnurlSession | null = null;
+  const activeSubscriptions = new Set<() => void>();
 
   const opened = await client.openSession(
     { token, reconnect: { maxAttempts: 5, baseDelayMs: 1_500 } },
@@ -567,11 +606,19 @@ export async function openLightningAddressSession(
           await respond.answerInvoice(invoice.invoice);
           handlers.onInvoice?.({ ...invoice, sats });
 
-          const unsubscribe = watchSwap(invoice.id, outcome => {
+          let unsubscribe: (() => void) | null = null;
+          const cleanupSub = () => {
+            if (!unsubscribe) return;
+            const fn = unsubscribe;
+            unsubscribe = null;
+            activeSubscriptions.delete(fn);
+            fn();
+          };
+          unsubscribe = watchSwap(invoice.id, outcome => {
             handlers.onOutcome?.(invoice.id, outcome);
 
             if (outcome === 'claimed') {
-              unsubscribe();
+              cleanupSub();
               void (async () => {
                 try {
                   const preimage = await settlementPreimage(invoice.id);
@@ -590,9 +637,10 @@ export async function openLightningAddressSession(
               outcome === 'failed' ||
               outcome === 'needs_recovery'
             ) {
-              unsubscribe();
+              cleanupSub();
             }
           });
+          activeSubscriptions.add(unsubscribe);
         } catch (error) {
           await respond.rejectInvoice(
             swapErrorMessage(error).slice(0, 500)
@@ -605,5 +653,17 @@ export async function openLightningAddressSession(
   );
 
   session = opened;
+  const originalClose = opened.close.bind(opened);
+  opened.close = () => {
+    for (const unsub of activeSubscriptions) {
+      try {
+        unsub();
+      } catch {
+        // Ignorar errores al desuscribir en cierre.
+      }
+    }
+    activeSubscriptions.clear();
+    originalClose();
+  };
   return opened;
 }

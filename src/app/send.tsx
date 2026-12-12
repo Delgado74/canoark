@@ -228,7 +228,7 @@ export default function SendScreen() {
     if (!isArkade && feeSats <= 0) {
       return 'Indica una comisión máxima en sats.';
     }
-    if (balance && needsAmount && amountSats > balance.available) {
+    if (balance && amountSats > 0 && amountSats > balance.available) {
       return `Saldo insuficiente: tienes ${formatSats(
         balance.available
       )} sats disponibles.`;
@@ -289,7 +289,11 @@ export default function SendScreen() {
     }).catch(() => undefined);
   };
 
+  const sendInFlightRef = useRef(false);
+
   const send = async () => {
+    if (sendInFlightRef.current) return;
+    sendInFlightRef.current = true;
     setLocalError(null);
     setBusy(true);
     unsubscribeRef.current?.();
@@ -302,7 +306,7 @@ export default function SendScreen() {
           amount: assetAmountAtomic ?? 0n,
           address: parsed.raw || destination.trim(),
         });
-        persistNote(sent.txid, amountSats);
+        persistNote(sent.txid, 0);
         setResult({ kind: 'arkade', txid: sent.txid, assetText: assetAmountText });
         setStage('success');
         return;
@@ -359,6 +363,7 @@ export default function SendScreen() {
       setErrorDetails(describeError(error));
       setStage('form');
     } finally {
+      sendInFlightRef.current = false;
       setBusy(false);
     }
   };
@@ -822,7 +827,12 @@ export default function SendScreen() {
           hint="Se guarda en este dispositivo y aparece en el detalle del pago."
         />
 
-        <Button title="Revisar envío" onPress={review} />
+        <Button
+          title="Revisar envío"
+          onPress={review}
+          loading={quoting}
+          disabled={quoting}
+        />
       </Card>
 
       <Paragraph muted>

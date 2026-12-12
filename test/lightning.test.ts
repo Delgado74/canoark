@@ -26,6 +26,14 @@ describe('destinos y estados de pago', () => {
     expect(isOnchainAddress('tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx')).toBe(
       true
     );
+    expect(isOnchainAddress('mipcBbFg9gMiCh81Kj8tqqdgoZub1ZJRfn')).toBe(true);
+    // Mainnet y checksums rotos se rechazan en Mutinynet.
+    expect(isOnchainAddress('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq')).toBe(
+      false
+    );
+    expect(isOnchainAddress('tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsy')).toBe(
+      false
+    );
     expect(isOnchainAddress('tark1qqqq')).toBe(false);
   });
 

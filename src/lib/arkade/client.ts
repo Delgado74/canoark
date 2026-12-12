@@ -47,6 +47,8 @@ export type ArkadeSession = {
 };
 
 let session: ArkadeSession | null = null;
+let sessionGeneration = 0;
+let openingSession: Promise<ArkadeSession> | null = null;
 
 /**
  * Último error del reclamo L1 por `rfqId`. El drive sólo emite el fallo por el
@@ -389,95 +391,141 @@ export async function openArkadeSession(
   walletMode: WalletMode = 'static',
   overrides: ArkadeSessionOverrides = {}
 ): Promise<ArkadeSession> {
-  await closeArkadeSession();
-  onchainClaimErrors.clear();
+  const previousOpening = openingSession;
+  const gen = ++sessionGeneration;
+  if (previousOpening) {
+    await previousOpening.catch(() => undefined);
+  }
+  await closeCurrentSession();
+  if (gen !== sessionGeneration) {
+    throw new Error('La billetera está bloqueada.');
+  }
 
-  const network = { ...ACTIVE_NETWORK, ...overrides };
-  const storage = openStorage();
-  let wallet: Wallet | null = null;
+  const opening = (async (): Promise<ArkadeSession> => {
+    onchainClaimErrors.clear();
 
-  try {
-    const onchainProvider = new EsploraProvider(network.esploraUrl);
+    const network = { ...ACTIVE_NETWORK, ...overrides };
+    const storage = openStorage();
+    let wallet: Wallet | null = null;
+    let swaps: SwapClient | null = null;
 
-    wallet = await Wallet.create({
-      identity: identityFromMnemonic(mnemonic),
-      // En Expo no hay EventSource: estos providers usan expo/fetch para SSE.
-      operatorProvider: new ExpoOperatorProvider(network.operatorUrl),
-      indexerProvider: new ExpoIndexerProvider(network.indexerUrl),
-      // Sin un onchain provider explícito, los depósitos al boarding dependen
-      // del Esplora por defecto del SDK. Lo fijamos al de la red activa para
-      // que getBoardingUtxos() consulte siempre el explorador correcto.
-      onchainProvider,
-      storage: storage.walletStorage,
-      // El modo se elige al crear/restaurar. `hd` rota la dirección de
-      // recepción (BIP86) y vigila la ventana anterior; `static` mantiene una
-      // única dirección, como las instalaciones antiguas.
-      walletMode,
-      ...(network.delegateUrl
-        ? { delegateProvider: new RestDelegateProvider(network.delegateUrl) }
-        : {}),
-      // Renueva virtual outputs que expiran dentro de 3 días y barre los
-      // depósitos onchain confirmados para convertirlos en saldo Arkade.
-      settlementConfig: {
-        vtxoThreshold: ACTIVE_NETWORK.vtxoThresholdSeconds,
-        boardingUtxoSweep: true,
-        pollIntervalMs: 60_000,
-      },
-    });
-
-    const createdWallet = wallet;
-    // Misma identidad, red Bitcoin real. Esta P2TR es independiente de la
-    // dirección de boarding y solo se usa para financiar salidas unilaterales.
-    const onchainWallet = await OnchainWallet.create(
-      createdWallet.identity,
-      network.swapNetwork as NetworkName,
-      onchainProvider
-    );
-    const onchainClaim = createOnchainClaim(
-      createdWallet,
-      onchainProvider,
-      storage
-    );
-    activeOnchainContext = {
-      claim: onchainClaim,
-      wallet: createdWallet,
-      provider: onchainProvider,
-      storage,
+    const cleanup = async () => {
+      if (activeOnchainContext?.storage === storage) {
+        activeOnchainContext = null;
+      }
+      await swaps?.[Symbol.asyncDispose]().catch(() => undefined);
+      await wallet?.dispose().catch(() => undefined);
+      await storage.close().catch(() => undefined);
     };
-    const swaps = createSwapClient({
-      wallet: createdWallet,
-      repository: storage.swapRepository,
-      // Registro de solvers, tarjetas publicadas por Nostr y tarjetas locales.
-      // En mainnet el registro está vacío y Lightning lo aporta la tarjeta del build.
-      discovery: solverDiscoveryOptions(
-        network as Pick<NetworkConfig, 'swapNetwork' | 'solverRegistryUrl'>
-      ),
-      // El registro puede publicar varias tarjetas para el mismo par; sin esta
-      // política el cliente se queda con la primera y una tarjeta RFQ obsoleta
-      // responde `unsupported_pair` aunque el mercado de precio sí cotice.
-      policy: { selectMarket: selectSwapMarket },
-      corridors: {
-        onchain: {
-          // Sin esta fuente de cadena el drive no puede ver el HTLC ni
-          // reclamarlo; con ella, el claim paga la dirección de destino.
-          chain: { provider: onchainProvider },
-          claim: onchainClaim,
+
+    try {
+      const onchainProvider = new EsploraProvider(network.esploraUrl);
+
+      wallet = await Wallet.create({
+        identity: identityFromMnemonic(mnemonic),
+        // En Expo no hay EventSource: estos providers usan expo/fetch para SSE.
+        operatorProvider: new ExpoOperatorProvider(network.operatorUrl),
+        indexerProvider: new ExpoIndexerProvider(network.indexerUrl),
+        // Sin un onchain provider explícito, los depósitos al boarding dependen
+        // del Esplora por defecto del SDK. Lo fijamos al de la red activa para
+        // que getBoardingUtxos() consulte siempre el explorador correcto.
+        onchainProvider,
+        storage: storage.walletStorage,
+        // El modo se elige al crear/restaurar. `hd` rota la dirección de
+        // recepción (BIP86) y vigila la ventana anterior; `static` mantiene una
+        // única dirección, como las instalaciones antiguas.
+        walletMode,
+        ...(network.delegateUrl
+          ? { delegateProvider: new RestDelegateProvider(network.delegateUrl) }
+          : {}),
+        // Renueva virtual outputs que expiran dentro de 3 días y barre los
+        // depósitos onchain confirmados para convertirlos en saldo Arkade.
+        settlementConfig: {
+          vtxoThreshold: ACTIVE_NETWORK.vtxoThresholdSeconds,
+          boardingUtxoSweep: true,
+          pollIntervalMs: 60_000,
         },
-      },
-    });
-    await swaps.ready;
+      });
+      if (gen !== sessionGeneration) {
+        await cleanup();
+        throw new Error('La billetera está bloqueada.');
+      }
 
-    // Igual que Arkade Wallet: obtener el VtxoManager es lo que arranca el
-    // ciclo de liquidación. Sin esta llamada `settlementConfig` solo queda
-    // guardado y los depósitos onchain nunca se barajan a saldo Arkade.
-    const vtxoManager = await wallet.getVtxoManager();
+      const createdWallet = wallet;
+      // Misma identidad, red Bitcoin real. Esta P2TR es independiente de la
+      // dirección de boarding y solo se usa para financiar salidas unilaterales.
+      const onchainWallet = await OnchainWallet.create(
+        createdWallet.identity,
+        network.swapNetwork as NetworkName,
+        onchainProvider
+      );
+      if (gen !== sessionGeneration) {
+        await cleanup();
+        throw new Error('La billetera está bloqueada.');
+      }
 
-    session = { wallet, swaps, storage, onchainWallet, vtxoManager };
-    return session;
-  } catch (err) {
-    await wallet?.dispose().catch(() => undefined);
-    await storage.close().catch(() => undefined);
-    throw err;
+      const onchainClaim = createOnchainClaim(
+        createdWallet,
+        onchainProvider,
+        storage
+      );
+      activeOnchainContext = {
+        claim: onchainClaim,
+        wallet: createdWallet,
+        provider: onchainProvider,
+        storage,
+      };
+      swaps = createSwapClient({
+        wallet: createdWallet,
+        repository: storage.swapRepository,
+        // Registro de solvers, tarjetas publicadas por Nostr y tarjetas locales.
+        // En mainnet el registro está vacío y Lightning lo aporta la tarjeta del build.
+        discovery: solverDiscoveryOptions(
+          network as Pick<NetworkConfig, 'swapNetwork' | 'solverRegistryUrl'>
+        ),
+        // El registro puede publicar varias tarjetas para el mismo par; sin esta
+        // política el cliente se queda con la primera y una tarjeta RFQ obsoleta
+        // responde `unsupported_pair` aunque el mercado de precio sí cotice.
+        policy: { selectMarket: selectSwapMarket },
+        corridors: {
+          onchain: {
+            // Sin esta fuente de cadena el drive no puede ver el HTLC ni
+            // reclamarlo; con ella, el claim paga la dirección de destino.
+            chain: { provider: onchainProvider },
+            claim: onchainClaim,
+          },
+        },
+      });
+      await swaps.ready;
+      if (gen !== sessionGeneration) {
+        await cleanup();
+        throw new Error('La billetera está bloqueada.');
+      }
+
+      // Igual que Arkade Wallet: obtener el VtxoManager es lo que arranca el
+      // ciclo de liquidación. Sin esta llamada `settlementConfig` solo queda
+      // guardado y los depósitos onchain nunca se barajan a saldo Arkade.
+      const vtxoManager = await wallet.getVtxoManager();
+      if (gen !== sessionGeneration) {
+        await cleanup();
+        throw new Error('La billetera está bloqueada.');
+      }
+
+      session = { wallet, swaps, storage, onchainWallet, vtxoManager };
+      return session;
+    } catch (err) {
+      await cleanup();
+      throw err;
+    }
+  })();
+
+  openingSession = opening;
+  try {
+    return await opening;
+  } finally {
+    if (openingSession === opening) {
+      openingSession = null;
+    }
   }
 }
 
@@ -488,7 +536,7 @@ export function getArkadeSession(): ArkadeSession {
   return session;
 }
 
-export async function closeArkadeSession(): Promise<void> {
+async function closeCurrentSession(): Promise<void> {
   const current = session;
   session = null;
   activeOnchainContext = null;
@@ -498,4 +546,13 @@ export async function closeArkadeSession(): Promise<void> {
   await current.swaps[Symbol.asyncDispose]().catch(() => undefined);
   await current.wallet.dispose().catch(() => undefined);
   await current.storage.close().catch(() => undefined);
+}
+
+export async function closeArkadeSession(): Promise<void> {
+  sessionGeneration += 1;
+  const inFlight = openingSession;
+  if (inFlight) {
+    await inFlight.catch(() => undefined);
+  }
+  await closeCurrentSession();
 }

@@ -53,15 +53,15 @@ export default function CreateWalletScreen() {
   const [localError, setLocalError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
-  if (status === 'unlocked' && !creating && step !== 4)
-    return <Redirect href="/(tabs)" />;
-  if (status === 'locked') return <Redirect href="/unlock" />;
-
   const words = useMemo(() => mnemonic.split(' '), [mnemonic]);
   const indexes = useMemo(
     () => pickSeedIndexes(words.length, mnemonic),
     [words.length, mnemonic]
   );
+
+  if (status === 'unlocked' && !creating && step !== 4)
+    return <Redirect href="/(tabs)" />;
+  if (status === 'locked') return <Redirect href="/unlock" />;
 
   const regenerate = () => {
     setMnemonic(generateWalletMnemonic());

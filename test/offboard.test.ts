@@ -120,4 +120,26 @@ describe('salida colaborativa a L1 (offboarding nativo)', () => {
       changeSats: expect.any(Number),
     });
   });
+
+  it('nunca gasta salidas virtuales que portan activos en una salida onchain', async () => {
+    const { wallet } = fakeWallet();
+    (wallet.getSpendableVtxos as jest.Mock).mockResolvedValueOnce([
+      {
+        txid: 'b'.repeat(64),
+        vout: 0,
+        value: 100_000,
+        status: { confirmed: true },
+        script: '5120' + '00'.repeat(32),
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+        expiresAt: new Date('2026-01-10T00:00:00Z'),
+        isUnrolled: false,
+        isSwept: false,
+        assets: [{ assetId: 'deadbeef', amount: 500 }],
+      },
+    ]);
+
+    await expect(
+      quoteCollaborativeExit(wallet, DESTINATION, 10_000)
+    ).rejects.toThrow('No hay salidas virtuales gastables');
+  });
 });

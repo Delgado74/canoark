@@ -43,10 +43,6 @@ export default function RestoreWalletScreen() {
   const [localError, setLocalError] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
 
-  if (status === 'unlocked' && !restoring && step !== 3)
-    return <Redirect href="/(tabs)" />;
-  if (status === 'locked') return <Redirect href="/unlock" />;
-
   const phrase = normalizeMnemonic(imported);
   const wordCount = phrase ? phrase.split(' ').length : 0;
   const valid = wordCount > 0 && isValidMnemonic(phrase);
@@ -61,6 +57,10 @@ export default function RestoreWalletScreen() {
     }
     return null;
   }, [touched, wordCount, phrase]);
+
+  if (status === 'unlocked' && !restoring && step !== 3)
+    return <Redirect href="/(tabs)" />;
+  if (status === 'locked') return <Redirect href="/unlock" />;
 
   const paste = async () => {
     try {

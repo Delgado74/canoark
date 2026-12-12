@@ -27,7 +27,12 @@ import {
 import { ACTIVE_NETWORK, type NetworkConfig } from '../constants/network';
 import type { BalanceView, CoinView } from '../types/wallet';
 import { usePreferences } from './usePreferences';
-import { closeArkadeSession, getArkadeSession, openArkadeSession } from '../lib/arkade/client';
+import {
+  closeArkadeSession,
+  getArkadeSession,
+  openArkadeSession,
+  type ArkadeSession,
+} from '../lib/arkade/client';
 import {
   canUseBiometrics,
   changeWalletPassphrase,
@@ -422,6 +427,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
   const stopIncomingRef = useRef<(() => void) | null>(null);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sessionPromiseRef = useRef<Promise<ArkadeSession> | null>(null);
   /**
    * Nº de la sincronización en curso. Sólo la más reciente puede mover la línea
    * base del saldo: si dos `connect()` se solapan, la respuesta más vieja no
@@ -446,16 +452,24 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const [exists, biometric, mode] = await Promise.all([
-        hasStoredWallet(),
-        hasBiometricUnlock(),
-        loadWalletMode(),
-      ]);
-      if (cancelled) return;
-      walletModeRef.current = mode;
-      setWalletModeState(mode);
-      setStatus(exists ? 'locked' : 'empty');
-      setBiometricEnabled(biometric);
+      try {
+        const [exists, biometric, mode] = await Promise.all([
+          hasStoredWallet(),
+          hasBiometricUnlock(),
+          loadWalletMode(),
+        ]);
+        if (cancelled) return;
+        walletModeRef.current = mode;
+        setWalletModeState(mode);
+        setStatus(exists ? 'locked' : 'empty');
+        setBiometricEnabled(biometric);
+      } catch (err) {
+        if (cancelled) return;
+        // Ante un fallo del Keystore, nunca degradar a `empty` para evitar
+        // que el usuario cree otra billetera encima de una bóveda existente.
+        setError(errorMessage(err));
+        setStatus('locked');
+      }
     })();
     return () => {
       cancelled = true;
@@ -480,15 +494,27 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     try {
       return getArkadeSession();
     } catch {
+      if (sessionPromiseRef.current) {
+        return sessionPromiseRef.current;
+      }
       const mnemonic = mnemonicRef.current;
       if (!mnemonic) {
         throw new Error('La billetera está bloqueada.');
       }
-      return openArkadeSession(mnemonic, walletModeRef.current);
+      const pending = openArkadeSession(mnemonic, walletModeRef.current);
+      sessionPromiseRef.current = pending;
+      try {
+        return await pending;
+      } finally {
+        if (sessionPromiseRef.current === pending) {
+          sessionPromiseRef.current = null;
+        }
+      }
     }
   }, []);
 
   const loadCoins = useCallback(async () => {
+    const seq = connectSeqRef.current;
     const session = await ensureSession();
     const [vtxos, boarding, info] = await Promise.all([
       session.wallet.getVtxos({ withRecoverable: true }),
@@ -497,6 +523,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     ]);
     const exitDelay = info ? Number(info.boardingExitDelay) : 0;
     const next = toCoinViews(vtxos, boarding, exitDelay);
+    if (statusRef.current !== 'unlocked' || seq !== connectSeqRef.current) {
+      return next;
+    }
     setCoins(next);
     setCoinsLoaded(true);
     return next;
@@ -526,19 +555,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       0,
       next.recoverable - previous.recoverable
     );
+    // Solo atribuir aumento en `recoverable` a un pago recibido si el saldo
+    // total también subió (una salida virtual que expira o un cambio subdust
+    // sube `recoverable` sin que haya entrado dinero nuevo).
+    const incomingRecoverable =
+      deltaSats > 0 ? Math.min(deltaRecoverable, deltaSats) : 0;
     const incomingAssets: ReceivedAssetLine[] = [];
     for (const [assetId, amount] of assets) {
       const before = previous.assets.get(assetId) ?? 0n;
       if (amount > before) incomingAssets.push({ assetId, amount: amount - before });
     }
 
-    if (deltaSats <= 0 && deltaRecoverable <= 0 && incomingAssets.length === 0)
-      return;
+    if (deltaSats <= 0 && incomingAssets.length === 0) return;
 
     setReceivedPayment(current => ({
       sats: (current?.sats ?? 0) + Math.max(0, deltaSats),
-      recoverableSats:
-        (current?.recoverableSats ?? 0) + deltaRecoverable,
+      recoverableSats: (current?.recoverableSats ?? 0) + incomingRecoverable,
       assets: current
         ? mergeReceivedAssets(current.assets, incomingAssets)
         : incomingAssets,
@@ -548,33 +580,43 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const connect = useCallback(async () => {
     const seq = ++connectSeqRef.current;
+    const isStale = () =>
+      seq !== connectSeqRef.current || statusRef.current !== 'unlocked';
+
     const session = await ensureSession();
+    if (isStale()) return;
+
     const [nextAddress, nextBoardingAddress, rawBalance] = await Promise.all([
       session.wallet.getAddress(),
       session.wallet.getBoardingAddress(),
       session.wallet.getBalance(),
     ]);
+    if (isStale()) return;
+
     const nextBalance = toBalanceView(rawBalance);
     setAddress(nextAddress);
     setBoardingAddress(nextBoardingAddress);
     setBalance(nextBalance);
     setCashDustSats(Number(session.wallet.dustAmount));
-    if (seq === connectSeqRef.current) observeBalance(nextBalance);
+    observeBalance(nextBalance);
 
     // El SDK vigila la dirección actual y las históricas. Mostrarlas permite
     // comprobar depósitos enviados a una dirección anterior (p. ej. tras
     // activar HD o restaurar en otro dispositivo).
     try {
       const watched = await session.wallet.getBoardingAddresses();
+      if (isStale()) return;
       setBoardingAddresses(
         Array.from(new Set([nextBoardingAddress, ...watched]))
       );
     } catch {
+      if (isStale()) return;
       setBoardingAddresses([nextBoardingAddress]);
     }
 
     try {
       const transactions = await session.wallet.getTransactionHistory();
+      if (isStale()) return;
       setHistory(
         [...transactions].sort((a, b) => b.createdAt - a.createdAt)
       );
@@ -588,6 +630,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // El listado de coins es secundario; el saldo ya está actualizado.
     }
 
+    if (isStale()) return;
     setSessionReady(true);
   }, [ensureSession, loadCoins, observeBalance]);
 
@@ -654,10 +697,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         // descriptores HD y swaps) pertenece a otra semilla y no se puede
         // reutilizar. Si no se borra, el SDK hereda descriptores ajenos y falla
         // al firmar preimágenes de swap.
+        connectSeqRef.current += 1;
+        sessionPromiseRef.current = null;
+        stopIncomingWatcher();
+        if (syncTimerRef.current) {
+          clearTimeout(syncTimerRef.current);
+          syncTimerRef.current = null;
+        }
         await closeArkadeSession();
         resetState();
         // Semilla distinta: el saldo anterior no sirve de referencia.
         baselineRef.current = null;
+        await forgetLnurlSecrets();
         await wipeStorageDatabases();
 
         // El modo se guarda antes de abrir la sesión porque `Wallet.create`
@@ -687,7 +738,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         setBusy(false);
       }
     },
-    [biometricAvailable, connect, resetState]
+    [biometricAvailable, connect, resetState, stopIncomingWatcher]
   );
 
   const unlock = useCallback(
@@ -721,7 +772,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 
   const lock = useCallback(async () => {
+    connectSeqRef.current += 1;
     mnemonicRef.current = null;
+    statusRef.current = 'locked';
+    sessionPromiseRef.current = null;
     stopIncomingWatcher();
     if (syncTimerRef.current) {
       clearTimeout(syncTimerRef.current);
@@ -730,13 +784,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     await closeArkadeSession();
     resetState();
     setStatus('locked');
-    statusRef.current = 'locked';
   }, [resetState, stopIncomingWatcher]);
 
   const wipe = useCallback(async () => {
     setBusy(true);
     try {
+      connectSeqRef.current += 1;
       mnemonicRef.current = null;
+      statusRef.current = 'empty';
+      sessionPromiseRef.current = null;
       stopIncomingWatcher();
       if (syncTimerRef.current) {
         clearTimeout(syncTimerRef.current);
@@ -752,7 +808,6 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       resetState();
       baselineRef.current = null;
       setStatus('empty');
-      statusRef.current = 'empty';
       setBiometricEnabled(false);
     } finally {
       setBusy(false);
@@ -907,6 +962,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const applyWalletMode = useCallback(
     async (mode: WalletMode) => {
+      connectSeqRef.current += 1;
+      sessionPromiseRef.current = null;
+      stopIncomingWatcher();
+      if (syncTimerRef.current) {
+        clearTimeout(syncTimerRef.current);
+        syncTimerRef.current = null;
+      }
       await saveWalletMode(mode);
       walletModeRef.current = mode;
       setWalletModeState(mode);
@@ -917,7 +979,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         await connect();
       }
     },
-    [connect]
+    [connect, stopIncomingWatcher]
   );
 
   const settleBoarding = useCallback(async () => {
