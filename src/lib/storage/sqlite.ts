@@ -44,6 +44,13 @@ export type AppStorage = ReturnType<typeof openStorage>;
 export function openStorage() {
   const walletDb = SQLite.openDatabaseSync(WALLET_DB);
   const swapDb = SQLite.openDatabaseSync(SWAP_DB);
+  for (const opened of [walletDb, swapDb]) {
+    try {
+      opened.execSync('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
+    } catch {
+      // En entornos de test en memoria (`sql.js`) algunos PRAGMA no aplican.
+    }
+  }
 
   const walletExecutor = createExecutor(walletDb);
   const swapExecutor = createExecutor(swapDb);
@@ -72,8 +79,7 @@ export function openStorage() {
     walletStorage,
     swapRepository,
     close: async () => {
-      await walletDb.closeAsync();
-      await swapDb.closeAsync();
+      await Promise.allSettled([walletDb.closeAsync(), swapDb.closeAsync()]);
     },
   };
 }

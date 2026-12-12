@@ -33,11 +33,6 @@ jobs:
       EXPO_PUBLIC_ARKADE_NETWORK: ${{ inputs.network }}
       EXPO_PUBLIC_LNURL_BASE_URL: ${{ vars.LNURL_BASE_URL }}
       EXPO_PUBLIC_LNURL_DOMAIN: ${{ vars.LNURL_DOMAIN }}
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      ANDROID_SIGNING_REQUIRED: '1'
       GRADLE_OPTS: -Dorg.gradle.daemon=false
 
     steps:
@@ -45,6 +40,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Check signing secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           missing=""
@@ -117,10 +117,22 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Compatibility tests
+        run: npm run test:compat
+
       - name: Generate native Android project
         run: npx expo prebuild --platform android --clean --no-install
 
       - name: Configure release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_SIGNING_REQUIRED: '1'
         run: node scripts/configure-android-signing.mjs
 
       - name: Increase Gradle wrapper timeout
@@ -128,6 +140,10 @@ jobs:
 
       - name: Build release APK
         working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace \
@@ -157,6 +173,14 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "dist/$NAME"
           echo "APK: dist/$NAME"
           echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
+          {
+            echo "### Release APK"
+            echo "- Archivo: \`$NAME\`"
+            echo "- Red: \`${{ inputs.network }}\`"
+            if [ -n "${{ inputs.notes }}" ]; then
+              echo "- Notas: ${{ inputs.notes }}"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

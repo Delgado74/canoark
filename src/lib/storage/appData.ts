@@ -75,6 +75,7 @@ const EXIT_SCHEMA = `
 
 const INIT_SQL = `
   PRAGMA journal_mode = WAL;
+  PRAGMA busy_timeout = 5000;
   CREATE TABLE IF NOT EXISTS tx_notes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     network TEXT NOT NULL,
@@ -560,11 +561,26 @@ export function closeAppDatabase(): void {
   const current = database;
   database = null;
   needsCashMigration = false;
-  current?.closeSync();
+  cashReadyPromise = null;
+  const pendingKey = cashKeyPromise;
+  cashKeyPromise = null;
+  if (pendingKey) {
+    void pendingKey
+      .then(key => {
+        key.fill(0);
+      })
+      .catch(() => undefined);
+  }
+  try {
+    current?.closeSync();
+  } catch {
+    // Si había una consulta en curso, no impedir el cierre/borrado posterior.
+  }
 }
 
 /** Borra notas y Arkade Cash guardados. Tras crear/restaurar o eliminar la wallet. */
 export async function wipeAppDatabase(): Promise<void> {
   closeAppDatabase();
+  await SecureStore.deleteItemAsync(CASH_KEY).catch(() => undefined);
   await SQLite.deleteDatabaseAsync(APP_DB).catch(() => undefined);
 }

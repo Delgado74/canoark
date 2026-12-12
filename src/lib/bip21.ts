@@ -40,7 +40,9 @@ export function parseDestination(input: string): ParsedDestination {
       const parsed = BIP21.parse(value);
       const params = parsed.params;
       const amountSats =
-        typeof params.amount === 'number' && Number.isFinite(params.amount)
+        typeof params.amount === 'number' &&
+        Number.isFinite(params.amount) &&
+        params.amount > 0
           ? Math.round(params.amount * 100_000_000)
           : undefined;
       const ark = typeof params.ark === 'string' ? params.ark : undefined;

@@ -54,8 +54,13 @@ if (!enabled) {
 
 let storeFileExpression;
 if (keystoreBase64) {
+  const decoded = Buffer.from(keystoreBase64, 'base64');
+  if (decoded.length === 0) {
+    console.error('ANDROID_KEYSTORE_BASE64 está vacío o no es base64 válido.');
+    process.exit(1);
+  }
   const output = resolve('android/app/release.keystore');
-  writeFileSync(output, Buffer.from(keystoreBase64, 'base64'));
+  writeFileSync(output, decoded, { mode: 0o600 });
   storeFileExpression = "file('release.keystore')";
   console.log(`Keystore decodificado en ${output}`);
 } else {
