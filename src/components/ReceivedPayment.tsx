@@ -88,7 +88,7 @@ export function ReceivedPayment() {
               : recoverableSats > 0
                 ? `${formatSats(
                     recoverableSats
-                  )} sats llegaron por debajo del dust del operador: figuran como recuperables y se liquidan en un batch desde Configuración → Avanzado → Salidas virtuales.`
+                  )} sats llegaron por debajo del dust del operador: figuran como recuperables y se liquidan en un intercambio por lotes desde Configuración → Avanzado → Salidas virtuales.`
                 : 'Los sats ya están en tu saldo. No hace falta hacer nada más.'}
           </Text>
 

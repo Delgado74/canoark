@@ -76,7 +76,7 @@ export default function HistoryScreen() {
   }, [filtered]);
 
   return (
-    <Screen refreshing={refreshing} onRefresh={refresh}>
+    <Screen refreshing={refreshing} onRefresh={refresh} bottomInset={false}>
       <View style={styles.header}>
         <Title>Historial</Title>
         <Text style={styles.count}>

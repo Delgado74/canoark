@@ -12,7 +12,7 @@ import {
 import { usePreferences } from '../../hooks/usePreferences';
 
 export default function DisplaySettingsScreen() {
-  const { preferences, toggleHaptics } = usePreferences();
+  const { preferences } = usePreferences();
 
   return (
     <SettingsScreen title="Pantalla">
@@ -24,11 +24,6 @@ export default function DisplaySettingsScreen() {
             preferences.unit === 'BIP177' ? '₿ (BIP177)' : preferences.unit
           }
           onPress={() => router.push('/settings/bitcoin-unit')}
-        />
-        <MenuRow
-          label="Vibración"
-          value={preferences.haptics ? 'Activada' : 'Desactivada'}
-          onPress={toggleHaptics}
         />
         <MenuRow label="Tema" value="Oscuro" onPress={() => undefined} />
       </SettingsGroup>

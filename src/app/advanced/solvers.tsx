@@ -209,7 +209,7 @@ export default function SolversScreen() {
                 provider.getChainTip(),
               ]);
               if (coins.length === 0) {
-                return [record.rfqId, 'sin UTXO en el HTLC'] as const;
+                return [record.rfqId, 'sin output onchain en el HTLC'] as const;
               }
               const best = coins.reduce((a, b) => (b.value > a.value ? b : a));
               const confirmations =
@@ -219,7 +219,7 @@ export default function SolversScreen() {
                   : 0;
               return [
                 record.rfqId,
-                `${coins.length} UTXO · ${confirmations} conf · ${best.value} sats`,
+                `${coins.length} output${coins.length === 1 ? '' : 's'} onchain · ${confirmations} conf · ${best.value} sats`,
               ] as const;
             } catch (err) {
               return [

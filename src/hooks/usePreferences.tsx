@@ -17,10 +17,12 @@ import {
   type FiatCurrency,
   type Preferences,
 } from '../lib/preferences';
+import { AppState } from 'react-native';
 import {
   EMPTY_FIAT_PRICES,
   fetchFiatPrices,
   formatFiat,
+  priceFor,
   toFiatAmount,
   type FiatPrices,
 } from '../lib/fiat';
@@ -75,8 +77,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!loaded || preferences.currency === 'BTC') return;
     let cancelled = false;
     const refresh = async () => {
+      if (AppState.currentState && AppState.currentState !== 'active') return;
       const next = await fetchFiatPrices();
       if (!cancelled) setPrices(next);
     };
@@ -86,9 +90,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       clearInterval(timer);
     };
-  }, []);
+  }, [loaded, preferences.currency]);
 
   const update = useCallback((next: Preferences) => {
+    preferencesRef.current = next;
     setPreferences(next);
     void savePreferences(next);
   }, []);
@@ -133,10 +138,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   const formatFiatValue = useCallback(
     (sats: number | null | undefined) => {
-      const amount = toFiatAmount(sats ?? 0, preferences.currency, prices);
       if (preferences.currency === 'BTC') {
         return formatBitcoinAmount(sats ?? 0, 'BTC');
       }
+      if (priceFor(prices, preferences.currency) <= 0) {
+        return '';
+      }
+      const amount = toFiatAmount(sats ?? 0, preferences.currency, prices);
       return formatFiat(amount, preferences.currency);
     },
     [preferences.currency, prices]

@@ -13,6 +13,7 @@ import {
   SettingsGroup,
   SettingsScreen,
 } from '../../components/SettingsScreen';
+import { passphraseStrength } from '../../components/Onboarding';
 import { useWallet } from '../../hooks/useWallet';
 import { errorMessage } from '../../lib/format';
 import { MIN_PASSPHRASE_LENGTH } from '../../lib/arkade/identity';
@@ -36,6 +37,12 @@ export default function ChangePasswordScreen() {
     if (next.length < MIN_PASSPHRASE_LENGTH) {
       setError(
         `La nueva passphrase debe tener al menos ${MIN_PASSPHRASE_LENGTH} caracteres.`
+      );
+      return;
+    }
+    if (passphraseStrength(next) === 'weak') {
+      setError(
+        'La nueva passphrase es demasiado débil. Usa al menos 8 caracteres combinando letras, números o símbolos.'
       );
       return;
     }
@@ -67,27 +74,30 @@ export default function ChangePasswordScreen() {
         label="Passphrase actual"
         value={current}
         onChangeText={setCurrent}
-        secureTextEntry
+        showPasswordToggle
         autoCapitalize="none"
         autoCorrect={false}
+        autoComplete="off"
       />
       <SectionLabel>Nueva passphrase</SectionLabel>
       <Field
         label="Nueva passphrase"
         value={next}
         onChangeText={setNext}
-        secureTextEntry
+        showPasswordToggle
         hint={`Mínimo ${MIN_PASSPHRASE_LENGTH} caracteres.`}
         autoCapitalize="none"
         autoCorrect={false}
+        autoComplete="off"
       />
       <Field
         label="Repite la nueva passphrase"
         value={confirmation}
         onChangeText={setConfirmation}
-        secureTextEntry
+        showPasswordToggle
         autoCapitalize="none"
         autoCorrect={false}
+        autoComplete="off"
       />
       {biometricAvailable ? (
         <SettingsGroup>

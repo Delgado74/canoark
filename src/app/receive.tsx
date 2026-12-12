@@ -562,7 +562,7 @@ export default function ReceiveScreen() {
             loading={depositChecking}
           />
           <Button
-            title="Ver dirección en mutinynet.com"
+            title="Ver dirección en el explorador"
             variant="secondary"
             onPress={() => {
               void Linking.openURL(

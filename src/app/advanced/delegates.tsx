@@ -65,8 +65,16 @@ export default function DelegatesScreen() {
     <SettingsScreen title="Renovación delegada">
       <SectionLabel>Delegador configurado</SectionLabel>
       <Row label="URL" value={network.delegateUrl ?? 'Desactivado'} mono />
-      <Row label="Renovación" value="Automática" />
-      <Row label="Comisión" value={info ? info.fee : 'Consultando…'} />
+      <Row
+        label="Renovación"
+        value={network.delegateUrl ? 'Automática' : 'Local (app abierta)'}
+      />
+      <Row
+        label="Comisión"
+        value={
+          !network.delegateUrl ? '—' : info ? info.fee : 'Consultando…'
+        }
+      />
       {info ? (
         <>
           <Row label="Pubkey" value={info.pubkey} mono />
@@ -82,13 +90,13 @@ export default function DelegatesScreen() {
         disabled={!network.delegateUrl}
       />
       <Notice tone="info">
-        Mismo delegador que Arkade Wallet. La wallet delega la firma de las
-        renovaciones para que las salidas virtuales se renueven aunque la app
-        esté cerrada. El delegado no puede mover tus fondos.
+        {network.delegateUrl
+          ? 'La wallet delega la firma de las renovaciones para que las salidas virtuales se renueven aunque la app esté cerrada. El delegado no puede mover tus fondos.'
+          : 'La delegación externa está desactivada en esta red. CanoArk renueva tus salidas virtuales de forma local mientras la app está abierta.'}
       </Notice>
       <Paragraph muted>
-        Si el delegador no responde, la wallet sigue renovando por su cuenta
-        mientras está abierta.
+        Abre la app periódicamente y déjala unos segundos conectada para que las
+        salidas virtuales próximas a vencer se renueven a tiempo.
       </Paragraph>
     </SettingsScreen>
   );

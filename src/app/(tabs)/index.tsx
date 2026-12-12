@@ -67,7 +67,7 @@ export default function WalletScreen() {
   const hasRecoverable = (balance?.recoverable ?? 0) > 0;
 
   return (
-    <Screen refreshing={refreshing} onRefresh={refresh}>
+    <Screen refreshing={refreshing} onRefresh={refresh} bottomInset={false}>
       <View style={styles.header}>
         <View>
           <Text style={styles.brand}>CanoArk</Text>
@@ -109,7 +109,8 @@ export default function WalletScreen() {
                 </Text>
               ) : null}
             </View>
-            {preferences.currency !== 'BTC' ? (
+            {preferences.currency !== 'BTC' &&
+            formatFiatValue(displayBalance) ? (
               <Text style={styles.fiat}>
                 ≈ {formatFiatValue(displayBalance)}
               </Text>
@@ -170,12 +171,16 @@ export default function WalletScreen() {
             ) : null}
 
             {balance.recoverable > 0 ? (
-              <Text style={styles.recoverableText}>
-                {formatSats(balance.recoverable)} sats están en salidas
-                virtuales por debajo del dust del operador o ya barridas: se
-                pueden recuperar desde Configuración → Avanzado → Salidas
-                virtuales.
-              </Text>
+              <Pressable
+                onPress={() => router.push('/advanced/vtxos')}
+                accessibilityRole="button"
+              >
+                <Text style={styles.recoverableText}>
+                  {formatSats(balance.recoverable)} sats están en salidas
+                  virtuales por debajo del dust del operador o ya barridas. Toca
+                  para abrir Salidas virtuales →
+                </Text>
+              </Pressable>
             ) : null}
           </>
         ) : (
@@ -302,11 +307,13 @@ const styles = StyleSheet.create({
   },
   breakdown: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
     paddingTop: spacing.xs,
   },
   breakdownItem: {
     flex: 1,
+    minWidth: '45%',
     backgroundColor: colors.surfaceAlt,
     borderRadius: 10,
     paddingHorizontal: spacing.sm,

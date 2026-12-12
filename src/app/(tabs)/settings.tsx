@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
 import {
   Badge,
@@ -75,13 +75,26 @@ export default function SettingsScreen() {
   } = useWallet();
   const { preferences, setAutoLockMinutes } = usePreferences();
 
-  const version = Constants.expoConfig?.version ?? '0.1.0';
+  const version = Constants.expoConfig?.version ?? '0.2.0';
 
   const [open, setOpen] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<string | null>(null);
 
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        setRevealed(null);
+      },
+      []
+    )
+  );
+
   const toggle = (id: string) =>
-    setOpen(current => (current === id ? null : id));
+    setOpen(current => {
+      const next = current === id ? null : id;
+      if (next !== 'backup') setRevealed(null);
+      return next;
+    });
 
   const confirmLock = () => {
     void lock();
@@ -158,7 +171,7 @@ export default function SettingsScreen() {
   };
 
   return (
-    <Screen refreshing={refreshing} onRefresh={refresh}>
+    <Screen refreshing={refreshing} onRefresh={refresh} bottomInset={false}>
       <View style={styles.header}>
         <Title>Configuración</Title>
         <Badge label={`v${version}`} tone="neutral" />

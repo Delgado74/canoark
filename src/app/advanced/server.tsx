@@ -24,7 +24,8 @@ export default function ServerScreen() {
       <Paragraph muted>
         Los valores por defecto replican la configuración de Arkade Wallet:
         delegador, registro de solvers y servidor LNURL de la red activa. El
-        operador es la única entidad que cofirma tus transacciones en Arkade.
+        operador es la única entidad que cofirma tus transacciones dentro de
+        Arkade.
       </Paragraph>
     </SettingsScreen>
   );

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -26,16 +26,21 @@ export function Screen({
   scroll = true,
   refreshing = false,
   onRefresh,
+  bottomInset = true,
 }: {
   children: ReactNode;
   scroll?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
+  bottomInset?: boolean;
 }) {
   const content = <View style={styles.content}>{children}</View>;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView
+      style={styles.safe}
+      edges={bottomInset ? ['top', 'bottom'] : ['top']}
+    >
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -224,6 +229,7 @@ export function MenuRow({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={expanded !== undefined ? { expanded } : undefined}
       onPress={onPress}
       style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}
     >
@@ -266,6 +272,7 @@ export function Field({
       {showPasswordToggle ? (
         <View style={styles.inputRow}>
           <TextInput
+            accessibilityLabel={props.accessibilityLabel ?? label}
             placeholderTextColor={colors.textMuted}
             selectionColor={colors.primary}
             secureTextEntry={isSecure}
@@ -292,6 +299,7 @@ export function Field({
         </View>
       ) : (
         <TextInput
+          accessibilityLabel={props.accessibilityLabel ?? label}
           placeholderTextColor={colors.textMuted}
           selectionColor={colors.primary}
           secureTextEntry={secureTextEntry}
@@ -334,8 +342,21 @@ export function CopyField({
   displayValue?: string;
   onCopied?: () => void;
 }) {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    []
+  );
+
   const copy = async () => {
     await Clipboard.setStringAsync(value);
+    setCopied(true);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setCopied(false), 1800);
     onCopied?.();
   };
 
@@ -347,10 +368,14 @@ export function CopyField({
           {displayValue ?? value}
         </Text>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Copiar ${label}`}
           onPress={copy}
           style={({ pressed }) => [styles.copyButton, pressed && styles.pressed]}
         >
-          <Text style={styles.copyButtonText}>Copiar</Text>
+          <Text style={styles.copyButtonText}>
+            {copied ? 'Copiado ✓' : 'Copiar'}
+          </Text>
         </Pressable>
       </View>
     </View>
@@ -380,6 +405,8 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       onPress={onPress}
       disabled={isDisabled}
       style={({ pressed }) => [
@@ -413,7 +440,11 @@ export function Button({
 
 export function ErrorBanner({ message }: { message: string }) {
   return (
-    <View style={styles.errorBanner}>
+    <View
+      style={styles.errorBanner}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
       <Text style={styles.errorText}>{message}</Text>
     </View>
   );

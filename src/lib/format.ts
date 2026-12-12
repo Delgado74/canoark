@@ -16,9 +16,11 @@ export function formatSats(value: number | null | undefined): string {
 export function formatBtc(value: number | null | undefined): string {
   if (!value || !Number.isFinite(value)) return '0,00000000';
   const sats = Math.trunc(value);
-  const whole = Math.trunc(sats / 100_000_000);
-  const fraction = String(Math.abs(sats % 100_000_000)).padStart(8, '0');
-  return `${whole},${fraction}`;
+  const sign = sats < 0 ? '-' : '';
+  const abs = Math.abs(sats);
+  const whole = Math.trunc(abs / 100_000_000);
+  const fraction = String(abs % 100_000_000).padStart(8, '0');
+  return `${sign}${whole},${fraction}`;
 }
 
 export function shorten(value: string, head = 12, tail = 10): string {
@@ -55,7 +57,8 @@ export function formatBitcoinParts(
 ): { value: string; unit: string } {
   const amount = sats ?? 0;
   if (unit === 'BIP177') {
-    return { value: `₿${groupThousands(amount)}`, unit: '' };
+    const sign = amount < 0 ? '-' : '';
+    return { value: `${sign}₿${groupThousands(amount)}`, unit: '' };
   }
   if (unit === 'sats') {
     return { value: formatSats(amount), unit: 'sats' };

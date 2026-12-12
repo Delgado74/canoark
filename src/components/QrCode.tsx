@@ -1,13 +1,16 @@
 import { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import qrcode from 'qrcode-generator';
 import { colors, radius } from '../constants/theme';
 
 const QUIET_ZONE = 4;
 
+type Run = { x: number; len: number };
+
 /**
- * QR generado en JS puro (sin dependencias nativas). Se dibuja como una matriz
- * de Views para que funcione igual en Android e iOS.
+ * QR generado en JS puro (sin dependencias nativas). Dibuja únicamente los
+ * tramos horizontales oscuros sobre fondo blanco para reducir drásticamente el
+ * número de vistas nativas en facturas BOLT11 o tokens largos.
  */
 export function QrCode({
   value,
@@ -16,50 +19,95 @@ export function QrCode({
   value: string;
   size?: number;
 }) {
-  const matrix = useMemo(() => {
+  const encoded = useMemo(() => {
     if (!value) return null;
-    const qr = qrcode(0, 'M');
-    qr.addData(value);
-    qr.make();
-    const count = qr.getModuleCount();
-    const total = count + QUIET_ZONE * 2;
-    const rows: boolean[][] = [];
-    for (let y = 0; y < total; y++) {
-      const row: boolean[] = [];
-      for (let x = 0; x < total; x++) {
-        const qrX = x - QUIET_ZONE;
-        const qrY = y - QUIET_ZONE;
-        const inside =
-          qrX >= 0 && qrY >= 0 && qrX < count && qrY < count;
-        row.push(inside ? qr.isDark(qrY, qrX) : false);
+    const makeQr = (level: 'M' | 'L') => {
+      const qr = qrcode(0, level);
+      qr.addData(value);
+      qr.make();
+      return qr;
+    };
+
+    let qr: ReturnType<typeof qrcode>;
+    try {
+      qr = makeQr('M');
+    } catch {
+      try {
+        qr = makeQr('L');
+      } catch {
+        return { error: true as const };
       }
-      rows.push(row);
     }
-    return { rows, total };
+
+    const count = qr.getModuleCount();
+    const rows: Run[][] = [];
+    for (let y = 0; y < count; y++) {
+      const runs: Run[] = [];
+      let x = 0;
+      while (x < count) {
+        if (!qr.isDark(y, x)) {
+          x += 1;
+          continue;
+        }
+        const start = x;
+        while (x < count && qr.isDark(y, x)) {
+          x += 1;
+        }
+        runs.push({ x: start, len: x - start });
+      }
+      rows.push(runs);
+    }
+    return { error: false as const, rows, count };
   }, [value]);
 
-  if (!matrix) return null;
+  if (!encoded) return null;
 
-  const cell = Math.max(1, Math.floor(size / matrix.total));
-  const pixelSize = cell * matrix.total;
+  if (encoded.error) {
+    return (
+      <View style={styles.fallback} accessibilityRole="alert">
+        <Text style={styles.fallbackText}>
+          El contenido es demasiado largo para representarlo en un código QR.
+          Usa Copiar o Compartir.
+        </Text>
+      </View>
+    );
+  }
+
+  const totalModules = encoded.count + QUIET_ZONE * 2;
+  const cell = Math.max(1, Math.floor(size / totalModules));
+  const innerSize = cell * encoded.count;
+  const quietPx = cell * QUIET_ZONE;
 
   return (
-    <View style={styles.frame}>
-      <View style={{ width: pixelSize, height: pixelSize }}>
-        {matrix.rows.map((row, y) => (
-          <View key={`r${y}`} style={styles.row}>
-            {row.map((dark, x) => (
+    <View
+      style={styles.frame}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel="Código QR"
+    >
+      <View
+        style={{
+          padding: quietPx,
+          backgroundColor: '#FFFFFF',
+        }}
+      >
+        <View style={{ width: innerSize, height: innerSize }}>
+          {encoded.rows.map((runs, y) =>
+            runs.map(run => (
               <View
-                key={`c${x}`}
+                key={`${y}:${run.x}`}
                 style={{
-                  width: cell,
+                  position: 'absolute',
+                  top: y * cell,
+                  left: run.x * cell,
+                  width: run.len * cell,
                   height: cell,
-                  backgroundColor: dark ? '#000000' : '#FFFFFF',
+                  backgroundColor: '#000000',
                 }}
               />
-            ))}
-          </View>
-        ))}
+            ))
+          )}
+        </View>
       </View>
     </View>
   );
@@ -74,7 +122,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  row: {
-    flexDirection: 'row',
+  fallback: {
+    alignSelf: 'center',
+    padding: 16,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+  },
+  fallbackText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    textAlign: 'center',
   },
 });
