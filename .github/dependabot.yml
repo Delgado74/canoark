@@ -18,17 +18,21 @@ updates:
       # Peer exacto de @arkade-os/swap: cualquier otra versión rompe npm ci con
       # ERESOLVE. Se actualiza solo cuando swap publique un peer nuevo.
       - dependency-name: nostr-tools
-      # 0.5.18+ introduce el HTLC unificado y los solvers todavía no cotizan
-      # `arkade -> onchain` con `unified-htlc-v1`; subir dejaría ese corredor sin
-      # servicio y el claim covenant aún no tiene helper público. Se retoma a
-      # mano cuando lo publiquen (issue #33); los parches 0.5.x siguen llegando.
+      # @arkade-os/sdk 0.5.15 y swap 0.1.17 congelados por completo: Ark Labs
+      # mete cambios incompatibles en parches de 0.x (0.5.18 introdujo el HTLC
+      # unificado en un patch), así que `update-types` no sirve para frenarlos.
+      # Mientras ningún solver cotice `arkade -> onchain` con `unified-htlc-v1` y
+      # el claim covenant no tenga helper público, se actualizan a mano (#33).
       - dependency-name: '@arkade-os/sdk'
-        update-types:
-          - version-update:semver-minor
-          - version-update:semver-major
       - dependency-name: '@arkade-os/swap'
+      # Un major de Expo es el SDK completo (React Native, React y todos los
+      # expo-* a la vez). Dependabot abre un PR por paquete y ninguno es
+      # instalable solo; el SDK se sube con `npx expo install` cuando toque.
+      - dependency-name: 'expo*'
         update-types:
-          - version-update:semver-minor
+          - version-update:semver-major
+      - dependency-name: 'jest-expo'
+        update-types:
           - version-update:semver-major
       # Saltos major que el stack Expo 58 todavía no soporta.
       - dependency-name: typescript
