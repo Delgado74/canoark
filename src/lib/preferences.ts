@@ -2,15 +2,26 @@ import * as SQLite from 'expo-sqlite';
 
 export type BitcoinUnit = 'BTC' | 'sats' | 'BIP177';
 
-export type AutoLockMinutes = 2 | 5 | 10;
+export type AutoLockMinutes = 2 | 5 | 10 | 60 | 360 | 720 | 1440;
 
 export const AUTO_LOCK_OPTIONS: { value: AutoLockMinutes; label: string }[] = [
   { value: 2, label: '2 min' },
   { value: 5, label: '5 min' },
   { value: 10, label: '10 min' },
+  { value: 60, label: '1 h' },
+  { value: 360, label: '6 h' },
+  { value: 720, label: '12 h' },
+  { value: 1440, label: '24 h' },
 ];
 
-export const DEFAULT_AUTO_LOCK_MINUTES: AutoLockMinutes = 5;
+export const DEFAULT_AUTO_LOCK_MINUTES: AutoLockMinutes = 360;
+
+export function autoLockLabel(minutes: AutoLockMinutes): string {
+  return (
+    AUTO_LOCK_OPTIONS.find(option => option.value === minutes)?.label ??
+    `${minutes} min`
+  );
+}
 
 export type FiatCurrency =
   | 'BRL'
@@ -84,7 +95,8 @@ const isCurrency = (value: unknown): value is FiatCurrency =>
   (FIAT_CURRENCIES as string[]).includes(value);
 
 const isAutoLockMinutes = (value: unknown): value is AutoLockMinutes =>
-  value === '2' || value === '5' || value === '10';
+  typeof value === 'string' &&
+  AUTO_LOCK_OPTIONS.some(option => String(option.value) === value);
 
 export async function loadPreferences(): Promise<Preferences> {
   try {
@@ -97,6 +109,9 @@ export async function loadPreferences(): Promise<Preferences> {
     const currency = stored.get('currency');
     const haptics = stored.get('haptics');
     const autoLockMinutes = stored.get('autoLockMinutes');
+    // Versión previa: el bloqueo por defecto era 5 min. Al actualizar se pasa
+    // una vez a la nueva persistencia de 6 h; luego manda lo que elija el usuario.
+    const lockVersion = stored.get('autoLockVersion');
     return {
       unit: isUnit(unit) ? unit : DEFAULT_PREFERENCES.unit,
       currency: isCurrency(currency)
@@ -106,9 +121,10 @@ export async function loadPreferences(): Promise<Preferences> {
         haptics === undefined
           ? DEFAULT_PREFERENCES.haptics
           : haptics === 'true',
-      autoLockMinutes: isAutoLockMinutes(autoLockMinutes)
-        ? (Number(autoLockMinutes) as AutoLockMinutes)
-        : DEFAULT_PREFERENCES.autoLockMinutes,
+      autoLockMinutes:
+        lockVersion === '2' && isAutoLockMinutes(autoLockMinutes)
+          ? (Number(autoLockMinutes) as AutoLockMinutes)
+          : DEFAULT_PREFERENCES.autoLockMinutes,
     };
   } catch {
     return DEFAULT_PREFERENCES;
@@ -121,6 +137,7 @@ export async function savePreferences(preferences: Preferences): Promise<void> {
     ['currency', preferences.currency],
     ['haptics', String(preferences.haptics)],
     ['autoLockMinutes', String(preferences.autoLockMinutes)],
+    ['autoLockVersion', '2'],
   ];
   try {
     const database = await getDb();

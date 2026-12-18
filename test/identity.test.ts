@@ -1,14 +1,19 @@
 import * as SecureStore from 'expo-secure-store';
 import { MnemonicIdentity } from '@arkade-os/sdk';
 import {
+  changeWalletPassphrase,
   compressedPublicKeyHex,
   createWalletSecrets,
+  disableSavedPassphrase,
   generateWalletMnemonic,
+  getSavedPassphraseMode,
   hasStoredWallet,
   identityFromMnemonic,
   isValidMnemonic,
   loadWalletMnemonicWithPassphrase,
+  loadWalletMnemonicWithSavedPassphrase,
   normalizeMnemonic,
+  savePassphraseForUnlock,
 } from '../src/lib/arkade/identity';
 import { __resetSecureStore } from './mocks/expoSecureStore';
 
@@ -105,4 +110,108 @@ describe('identidad Arkade', () => {
       spy.mockRestore();
     }
   });
+
+  it('guarda la passphrase cifrada en el Keystore y desbloquea sin escribirla', async () => {
+    const passphrase = 'passphrase-de-prueba';
+    await createWalletSecrets({ mnemonic: MNEMONIC, passphrase });
+    expect(await getSavedPassphraseMode()).toBe('none');
+
+    const saved = await savePassphraseForUnlock(passphrase, {
+      useBiometrics: true,
+    });
+    expect(saved.savedPassphraseMode).toBe('device');
+    expect(saved.biometricEnabled).toBe(false);
+    expect(await getSavedPassphraseMode()).toBe('device');
+    expect(await loadWalletMnemonicWithSavedPassphrase()).toBe(MNEMONIC);
+
+    await disableSavedPassphrase();
+    expect(await getSavedPassphraseMode()).toBe('none');
+    await expect(loadWalletMnemonicWithSavedPassphrase()).rejects.toThrow(
+      'No hay una passphrase guardada'
+    );
+  });
+
+  it('no guarda una passphrase incorrecta', async () => {
+    await createWalletSecrets({
+      mnemonic: MNEMONIC,
+      passphrase: 'passphrase-de-prueba',
+    });
+    await expect(
+      savePassphraseForUnlock('passphrase-equivocada')
+    ).rejects.toThrow('Passphrase incorrecta');
+    expect(await getSavedPassphraseMode()).toBe('none');
+  });
+
+  it('al cambiar la passphrase actualiza la copia guardada', async () => {
+    await createWalletSecrets({
+      mnemonic: MNEMONIC,
+      passphrase: 'passphrase-de-prueba',
+      useBiometrics: true,
+    });
+    expect(await getSavedPassphraseMode()).toBe('device');
+
+    const changed = await changeWalletPassphrase(
+      'passphrase-de-prueba',
+      'passphrase-nueva',
+      true
+    );
+    expect(changed.savedPassphraseMode).toBe('device');
+    expect(await loadWalletMnemonicWithSavedPassphrase()).toBe(MNEMONIC);
+    expect(
+      await loadWalletMnemonicWithPassphrase('passphrase-nueva')
+    ).toBe(MNEMONIC);
+    await expect(
+      loadWalletMnemonicWithPassphrase('passphrase-de-prueba')
+    ).rejects.toThrow('Passphrase incorrecta');
+  });
+
+  it('deja de guardar la passphrase al desactivar la opción', async () => {
+    await createWalletSecrets({
+      mnemonic: MNEMONIC,
+      passphrase: 'passphrase-de-prueba',
+      useBiometrics: true,
+    });
+    expect(await getSavedPassphraseMode()).toBe('device');
+
+    const changed = await changeWalletPassphrase(
+      'passphrase-de-prueba',
+      'passphrase-nueva',
+      false
+    );
+    expect(changed.savedPassphraseMode).toBe('none');
+    expect(await getSavedPassphraseMode()).toBe('none');
+    await expect(loadWalletMnemonicWithSavedPassphrase()).rejects.toThrow(
+      'No hay una passphrase guardada'
+    );
+  });
+
+
+  it('usa el modo biométrico cuando el dispositivo lo permite', async () => {
+    const spy = jest
+      .spyOn(SecureStore, 'canUseBiometricAuthentication')
+      .mockReturnValue(true);
+    try {
+      const passphrase = 'passphrase-de-prueba';
+      const created = await createWalletSecrets({
+        mnemonic: MNEMONIC,
+        passphrase,
+        useBiometrics: true,
+      });
+      expect(created.savedPassphraseMode).toBe('biometric');
+      expect(created.biometricEnabled).toBe(true);
+      expect(await getSavedPassphraseMode()).toBe('biometric');
+      expect(await loadWalletMnemonicWithSavedPassphrase()).toBe(MNEMONIC);
+
+      const changed = await changeWalletPassphrase(
+        passphrase,
+        'passphrase-nueva',
+        true
+      );
+      expect(changed.savedPassphraseMode).toBe('biometric');
+      expect(await loadWalletMnemonicWithSavedPassphrase()).toBe(MNEMONIC);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
 });

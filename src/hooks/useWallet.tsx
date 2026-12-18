@@ -38,14 +38,18 @@ import {
   changeWalletPassphrase,
   createWalletSecrets,
   deleteWalletSecrets,
-  hasBiometricUnlock,
+  disableSavedPassphrase,
+  getSavedPassphraseMode,
   hasStoredWallet,
   isValidMnemonic,
   loadWalletMnemonicWithBiometrics,
   loadWalletMnemonicWithPassphrase,
+  loadWalletMnemonicWithSavedPassphrase,
   normalizeMnemonic,
+  savePassphraseForUnlock,
   type ChangePassphraseResult,
   type CreateWalletResult,
+  type SavedPassphraseMode,
 } from '../lib/arkade/identity';
 import {
   forgetLnurlSecrets,
@@ -140,6 +144,8 @@ type WalletContextValue = {
   biometricAvailable: boolean;
   /** true si la wallet guardada tiene desbloqueo biométrico configurado. */
   biometricEnabled: boolean;
+  /** Cómo está guardada la passphrase para desbloqueo rápido. */
+  savedPassphraseMode: SavedPassphraseMode;
   clearError: () => void;
   createWallet: (input: {
     mnemonic: string;
@@ -150,7 +156,18 @@ type WalletContextValue = {
   unlock: (options?: {
     passphrase?: string;
     useBiometrics?: boolean;
+    /** Usa la passphrase guardada en el dispositivo (modo `device`). */
+    useSavedPassphrase?: boolean;
+    /** Tras verificar la passphrase escrita, guárdala para desbloquear sin escribirla. */
+    savePassphrase?: boolean;
   }) => Promise<void>;
+  /** Guarda la passphrase (verificada) para desbloquear sin escribirla. */
+  savePassphrase: (
+    passphrase: string,
+    options?: { useBiometrics?: boolean }
+  ) => Promise<SavedPassphraseMode>;
+  /** Olvida la passphrase guardada. */
+  forgetSavedPassphrase: () => Promise<void>;
   lock: () => Promise<void>;
   wipe: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -202,11 +219,14 @@ type WalletContextValue = {
    * al ciclo automático del SDK. Devuelve los sats liquidados.
    */
   settleBoarding: () => Promise<number>;
-  /** Cambia la passphrase que cifra la semilla en este dispositivo. */
+  /**
+   * Cambia la passphrase que cifra la semilla en este dispositivo. Si
+   * `savePassphrase` es true, actualiza también la passphrase guardada.
+   */
   changePassphrase: (
     currentPassphrase: string,
     nextPassphrase: string,
-    useBiometrics: boolean
+    savePassphrase: boolean
   ) => Promise<ChangePassphraseResult>;
   /** Cotiza una salida onchain sin aplicar el techo de comisión. */
   quoteOnchainSend: (
@@ -411,7 +431,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [coins, setCoins] = useState<CoinView[]>([]);
   const [coinsLoaded, setCoinsLoaded] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
-  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [savedPassphraseMode, setSavedPassphraseMode] =
+    useState<SavedPassphraseMode>('none');
+  const biometricEnabled = savedPassphraseMode === 'biometric';
   const [biometricAvailable] = useState(() => canUseBiometrics());
   const [walletMode, setWalletModeState] = useState<WalletMode>('static');
   const [cashDustSats, setCashDustSats] = useState(330);
@@ -453,16 +475,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     void (async () => {
       try {
-        const [exists, biometric, mode] = await Promise.all([
+        const [exists, savedMode, mode] = await Promise.all([
           hasStoredWallet(),
-          hasBiometricUnlock(),
+          getSavedPassphraseMode(),
           loadWalletMode(),
         ]);
         if (cancelled) return;
         walletModeRef.current = mode;
         setWalletModeState(mode);
         setStatus(exists ? 'locked' : 'empty');
-        setBiometricEnabled(biometric);
+        setSavedPassphraseMode(savedMode);
       } catch (err) {
         if (cancelled) return;
         // Ante un fallo del Keystore, nunca degradar a `empty` para evitar
@@ -720,9 +742,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         const result = await createWalletSecrets({
           mnemonic: phrase,
           passphrase,
-          useBiometrics: useBiometrics && biometricAvailable,
+          useBiometrics,
         });
-        setBiometricEnabled(result.biometricEnabled);
+        setSavedPassphraseMode(result.savedPassphraseMode);
         mnemonicRef.current = phrase;
         setStatus('unlocked');
         statusRef.current = 'unlocked';
@@ -745,16 +767,36 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async ({
       passphrase,
       useBiometrics = false,
-    }: { passphrase?: string; useBiometrics?: boolean } = {}) => {
+      useSavedPassphrase = false,
+      savePassphrase: rememberPassphrase = false,
+    }: {
+      passphrase?: string;
+      useBiometrics?: boolean;
+      useSavedPassphrase?: boolean;
+      savePassphrase?: boolean;
+    } = {}) => {
       setBusy(true);
       setError(null);
       try {
         const mnemonic = useBiometrics
           ? await loadWalletMnemonicWithBiometrics()
-          : await loadWalletMnemonicWithPassphrase(passphrase ?? '');
+          : useSavedPassphrase
+            ? await loadWalletMnemonicWithSavedPassphrase()
+            : await loadWalletMnemonicWithPassphrase(passphrase ?? '');
         mnemonicRef.current = mnemonic;
         setStatus('unlocked');
         statusRef.current = 'unlocked';
+
+        if (rememberPassphrase && !useBiometrics && !useSavedPassphrase) {
+          try {
+            const mode = await savePassphraseForUnlock(passphrase ?? '', {
+              useBiometrics: true,
+            });
+            setSavedPassphraseMode(mode.savedPassphraseMode);
+          } catch (err) {
+            setError(errorMessage(err));
+          }
+        }
 
         try {
           await connect();
@@ -770,6 +812,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     },
     [connect]
   );
+
+  const savePassphrase = useCallback(
+    async (
+      passphrase: string,
+      options?: { useBiometrics?: boolean }
+    ): Promise<SavedPassphraseMode> => {
+      const result = await savePassphraseForUnlock(passphrase, options);
+      setSavedPassphraseMode(result.savedPassphraseMode);
+      return result.savedPassphraseMode;
+    },
+    []
+  );
+
+  const forgetSavedPassphrase = useCallback(async () => {
+    await disableSavedPassphrase();
+    setSavedPassphraseMode('none');
+  }, []);
 
   const lock = useCallback(async () => {
     connectSeqRef.current += 1;
@@ -808,7 +867,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       resetState();
       baselineRef.current = null;
       setStatus('empty');
-      setBiometricEnabled(false);
+      setSavedPassphraseMode('none');
     } finally {
       setBusy(false);
     }
@@ -1171,7 +1230,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         nextPassphrase,
         useBiometrics
       );
-      setBiometricEnabled(result.biometricEnabled);
+      setSavedPassphraseMode(result.savedPassphraseMode);
       return result;
     },
     []
@@ -1293,9 +1352,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setWalletMode,
     biometricAvailable,
     biometricEnabled,
+    savedPassphraseMode,
     clearError: () => setError(null),
     createWallet,
     unlock,
+    savePassphrase,
+    forgetSavedPassphrase,
     lock,
     wipe,
     refresh,

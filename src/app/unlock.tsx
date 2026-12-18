@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import {
   Badge,
@@ -24,10 +24,11 @@ export default function UnlockScreen() {
     network,
     error,
     biometricAvailable,
-    biometricEnabled,
+    savedPassphraseMode,
   } = useWallet();
   const [localError, setLocalError] = useState<string | null>(null);
   const [passphrase, setPassphrase] = useState('');
+  const [remember, setRemember] = useState(false);
 
   if (status === 'unlocked') return <Redirect href="/(tabs)" />;
   if (status === 'empty') return <Redirect href="/welcome" />;
@@ -39,7 +40,7 @@ export default function UnlockScreen() {
       return;
     }
     try {
-      await unlock({ passphrase });
+      await unlock({ passphrase, savePassphrase: remember });
       router.replace('/(tabs)');
     } catch (err) {
       setLocalError(errorMessage(err));
@@ -56,7 +57,20 @@ export default function UnlockScreen() {
     }
   };
 
-  const canUseBiometricsButton = biometricAvailable && biometricEnabled;
+  const onUnlockWithSavedPassphrase = async () => {
+    setLocalError(null);
+    try {
+      await unlock({ useSavedPassphrase: true });
+      router.replace('/(tabs)');
+    } catch (err) {
+      setLocalError(errorMessage(err));
+    }
+  };
+
+  const canUseBiometricsButton =
+    biometricAvailable && savedPassphraseMode === 'biometric';
+  const canUseSavedButton = savedPassphraseMode === 'device';
+  const canRememberPassphrase = savedPassphraseMode === 'none';
 
   return (
     <Screen>
@@ -90,6 +104,23 @@ export default function UnlockScreen() {
           autoCorrect={false}
           autoComplete="off"
         />
+        {canRememberPassphrase ? (
+          <Pressable
+            onPress={() => setRemember(value => !value)}
+            style={styles.checkRow}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: remember }}
+          >
+            <View style={[styles.checkbox, remember && styles.checkboxChecked]}>
+              <Text style={styles.checkboxMark}>{remember ? '✓' : ''}</Text>
+            </View>
+            <Text style={styles.checkLabel}>
+              {biometricAvailable
+                ? 'Guardar para desbloquear con huella o rostro.'
+                : 'Guardar para desbloquear sin escribirla (cifrada en el dispositivo).'}
+            </Text>
+          </Pressable>
+        ) : null}
         <Button
           title="Desbloquear"
           onPress={onUnlockWithPassphrase}
@@ -103,12 +134,21 @@ export default function UnlockScreen() {
             disabled={busy}
           />
         ) : null}
+        {canUseSavedButton ? (
+          <Button
+            title="Desbloquear con passphrase guardada"
+            variant="secondary"
+            onPress={onUnlockWithSavedPassphrase}
+            disabled={busy}
+          />
+        ) : null}
       </Card>
 
       {!biometricAvailable ? (
         <Notice tone="info">
-          Este dispositivo no ofrece biometría compatible. Desbloquea con tu
-          passphrase.
+          Este dispositivo no ofrece biometría compatible. Puedes desbloquear con
+          tu passphrase o guardarla cifrada en el dispositivo para no escribirla
+          cada vez.
         </Notice>
       ) : null}
     </Screen>
@@ -135,5 +175,34 @@ const styles = StyleSheet.create({
     fontSize: 34,
     textAlign: 'center',
     paddingVertical: spacing.sm,
+  },
+  checkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceAlt,
+  },
+  checkboxChecked: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  checkboxMark: {
+    color: colors.background,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  checkLabel: {
+    color: colors.textMuted,
+    fontSize: 13,
+    flex: 1,
   },
 });

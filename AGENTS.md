@@ -47,12 +47,12 @@ En textos visibles, comentarios y docs se usa el término actual. En código se 
 - 12 palabras (`@scure/bip39`), passphrase obligatoria ≥8, nunca en claro.
 - Cifrado: PBKDF2-HMAC-SHA256 210000 iter, salt 16B + XChaCha20-Poly1305.
 - Blob `{v,kdf,iter,salt,nonce,ciphertext}` en `expo-secure-store` `WHEN_UNLOCKED_THIS_DEVICE_ONLY`.
-- Biometría opcional solo comodidad: passphrase en clave aparte con `requireAuthentication:true` si `canUseBiometricAuthentication()` (BIOMETRIC_STRONG/Class3).
-- Android 10: `canUseBiometricAuthentication()` = false → no ofrecer biometría (evita `Biometric authentication status is unknown`).
+- Guardar passphrase es opcional (`canoark.passphraseSaved.v1`): con `canUseBiometricAuthentication()` (BIOMETRIC_STRONG/Class3) se guarda con `requireAuthentication:true` (`mode='biometric'`); sin biometría se guarda cifrada por el Keystore (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`, `mode='device'`) con aviso explícito. Se activa/olvida en Configuración → Seguridad → Bloqueo, en `unlock` (casilla) o al crear/restaurar; se actualiza al cambiar passphrase.
+- Android 10: `canUseBiometricAuthentication()` = false → sin prompt biométrico (evita `Biometric authentication status is unknown`); el modo `device` permite desbloquear con un toque.
 - Marcador `canoark.hasWallet.v1` (no dispara prompt biométrico al arrancar).
 - Migrar `canoark.mnemonic.v1` → esquema cifrado en primer unlock con passphrase.
 - Huellas invalidadas → avisar, desbloquear con passphrase, no perder wallet.
-- Bloqueo configurable en background (`AppState`; 2/5/10 min, por defecto 5): cierra sesión SDK + borra mnemónica de memoria.
+- Bloqueo configurable en background (`AppState`; 2 min, 5 min, 10 min, 1 h, 6 h, 12 h o 24 h; por defecto 6 h): cierra sesión SDK + borra mnemónica de memoria. Con passphrase guardada el desbloqueo es con huella (`biometric`) o un toque (`device`); tras cerrar sesión a mano o vencer el bloqueo no se desbloquea solo.
 
 ## SQLite
 - `src/lib/storage/sqlite.ts` adapta `expo-sqlite` a `SQLExecutor` (`run`/`get`/`all`).
@@ -105,7 +105,7 @@ En textos visibles, comentarios y docs se usa el término actual. En código se 
 - `settlementConfig.vtxoThreshold` = 259200 s (3 días).
 - `ExpoWallet.setup` sincroniza al arrancar pero **NO renueva**. Renovación solo con app abierta + gestor settlement activo.
 - Al volver de background: sincronizar + dejar app abierta unos segundos.
-- Bloqueo automático (2/5/10 min, por defecto 5) cierra sesión y detiene renovación (trade-off seguridad/desatendido).
+- Bloqueo automático (2 min…24 h, por defecto 6 h) cierra sesión y detiene renovación (trade-off seguridad/desatendido).
 
 ## Recuperar polvo
 - `WalletBalance.recoverable` es el bruto «en principio» (subdust + barridas + lockups); `VtxoManager.getRecoverableBalance()` es lo que un lote devolvería **hoy**, ya sin comisiones. Pueden discrepar y no es un bug.
@@ -155,7 +155,7 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 | `crypto.getRandomValues is not a function` | `"main":"index.js"` + polyfill con `require`. |
 | No conecta al operador | Verificar red compilada + internet. Mutinynet puede caer. Endpoints inlineados. |
 | Biometría falla tras cambiar huellas | Desbloquear con passphrase; reactivar recreando bóveda o reimportando frase. |
-| Sin opción biometría (Xiaomi/Android10) | Esperado (BIOMETRIC_STRONG/Class3). Passphrase único método. |
+| Sin opción biometría (Xiaomi/Android10) | Esperado (BIOMETRIC_STRONG/Class3). Escribir passphrase o guardarla en Keystore (modo `device`, un toque). |
 | Recepción Lightning pendiente | Reabrir app: cliente swaps restaura registros; sincronizar + esperar. |
 | Lightning Address no emite facturas | Sin SSE activa. Mantener Recibir abierta o usar dirección Arkade offline. |
 
@@ -167,7 +167,7 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 - La Billetera muestra el **saldo total** (`available + recoverable`): un subdust recibido sube el total y aparece como «Recuperable» en el desglose, con la parte «Gastable» aparte. El popup usa el mismo criterio.
 
 ## Pantallas
-- `welcome` (nueva/restaurar), `create` (seed+confirm+biometría+passphrase), `restore`, `unlock` (passphrase+biometría).
+- `welcome` (nueva/restaurar), `create` (seed+confirm+passphrase guardada opcional), `restore`, `unlock` (passphrase, recordar passphrase, biometría o passphrase guardada).
 - Tabs: Billetera (saldo, Recibir/Enviar), Historial (`wallet.getTransactionHistory()`), Configuración (General/Seguridad/Avanzado, filas expandibles).
 - Stack: `receive` (tabs Arkade/Lightning/Onchain, QR, Copiar/Compartir), `send` (salida del operador), `swap` (BTC/USD en Mutinynet y BTC → onchain con el solver en ambas redes).
 
