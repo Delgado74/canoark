@@ -23,12 +23,14 @@ export default function ChangePasswordScreen() {
   const {
     changePassphrase,
     biometricAvailable,
-    biometricEnabled,
+    savedPassphraseMode,
   } = useWallet();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [useBiometrics, setUseBiometrics] = useState(biometricEnabled);
+  const [useBiometrics, setUseBiometrics] = useState(
+    savedPassphraseMode !== 'none'
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,9 +57,11 @@ export default function ChangePasswordScreen() {
       const result = await changePassphrase(current, next, useBiometrics);
       Alert.alert(
         'Passphrase actualizada',
-        result.biometricEnabled
+        result.savedPassphraseMode === 'biometric'
           ? 'La semilla se volvió a cifrar y el desbloqueo biométrico sigue activo.'
-          : 'La semilla se volvió a cifrar con la nueva passphrase.'
+          : result.savedPassphraseMode === 'device'
+            ? 'La semilla se volvió a cifrar y la nueva passphrase quedó guardada cifrada en el dispositivo.'
+            : 'La semilla se volvió a cifrar con la nueva passphrase.'
       );
       router.back();
     } catch (err) {
@@ -99,20 +103,24 @@ export default function ChangePasswordScreen() {
         autoCorrect={false}
         autoComplete="off"
       />
-      {biometricAvailable ? (
-        <SettingsGroup>
-          <ChoiceRow
-            label="Desbloqueo biométrico"
-            hint={
-              useBiometrics
+      <SettingsGroup>
+        <ChoiceRow
+          label={
+            biometricAvailable
+              ? 'Desbloqueo biométrico'
+              : 'Guardar passphrase en este dispositivo'
+          }
+          hint={
+            useBiometrics
+              ? biometricAvailable
                 ? 'Se guardará la nueva passphrase tras la biometría.'
-                : 'Solo passphrase.'
-            }
-            selected={useBiometrics}
-            onPress={() => setUseBiometrics(value => !value)}
-          />
-        </SettingsGroup>
-      ) : null}
+                : 'Se guardará cifrada por el Keystore del dispositivo.'
+              : 'Solo passphrase (no se guarda).'
+          }
+          selected={useBiometrics}
+          onPress={() => setUseBiometrics(value => !value)}
+        />
+      </SettingsGroup>
       {error ? <ErrorBanner message={error} /> : null}
       <Button
         title="Guardar passphrase"

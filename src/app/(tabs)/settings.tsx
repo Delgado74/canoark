@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   ErrorBanner,
+  Field,
   MenuRow,
   Notice,
   Paragraph,
@@ -21,7 +22,7 @@ import { useWallet } from '../../hooks/useWallet';
 import { usePreferences } from '../../hooks/usePreferences';
 import { walletModeLabel, type WalletMode } from '../../lib/arkade/walletMode';
 import { errorMessage } from '../../lib/format';
-import { AUTO_LOCK_OPTIONS } from '../../lib/preferences';
+import { AUTO_LOCK_OPTIONS, autoLockLabel } from '../../lib/preferences';
 
 const REPO_URL = 'https://github.com/Delgado74/canoark';
 
@@ -68,7 +69,9 @@ export default function SettingsScreen() {
     busy,
     error,
     biometricAvailable,
-    biometricEnabled,
+    savedPassphraseMode,
+    savePassphrase,
+    forgetSavedPassphrase,
     revealMnemonic,
     walletMode,
     applyWalletMode,
@@ -79,6 +82,8 @@ export default function SettingsScreen() {
 
   const [open, setOpen] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<string | null>(null);
+  const [passToSave, setPassToSave] = useState('');
+  const [savingPassphrase, setSavingPassphrase] = useState(false);
 
   useFocusEffect(
     useCallback(
@@ -146,6 +151,49 @@ export default function SettingsScreen() {
 
   const unitValue =
     preferences.unit === 'BIP177' ? '₿ (BIP177)' : preferences.unit;
+
+  const rememberPassphrase = async () => {
+    setSavingPassphrase(true);
+    try {
+      const mode = await savePassphrase(passToSave, {
+        useBiometrics: biometricAvailable,
+      });
+      setPassToSave('');
+      Alert.alert(
+        'Passphrase guardada',
+        mode === 'biometric'
+          ? 'La próxima vez podrás desbloquear con huella o rostro.'
+          : 'La passphrase quedó cifrada por el Keystore del dispositivo. Podrás desbloquear con un toque.'
+      );
+    } catch (err) {
+      Alert.alert('Error', errorMessage(err));
+    } finally {
+      setSavingPassphrase(false);
+    }
+  };
+
+  const forgetPassphrase = () => {
+    Alert.alert(
+      'Olvidar passphrase guardada',
+      'Tendrás que escribir tu passphrase la próxima vez que se bloquee la billetera.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Olvidar',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              try {
+                await forgetSavedPassphrase();
+              } catch (err) {
+                Alert.alert('Error', errorMessage(err));
+              }
+            })();
+          },
+        },
+      ]
+    );
+  };
 
   const changeWalletMode = (mode: WalletMode) => {
     if (mode === walletMode) return;
@@ -323,24 +371,74 @@ export default function SettingsScreen() {
         <SettingsItem
           icon="🔒"
           label="Bloqueo"
-          value={biometricEnabled ? 'Biometría' : 'Passphrase'}
+          value={
+            savedPassphraseMode === 'biometric'
+              ? 'Biometría'
+              : savedPassphraseMode === 'device'
+                ? 'Passphrase guardada'
+                : 'Passphrase'
+          }
           open={open === 'lock'}
           onToggle={() => toggle('lock')}
         >
           <Paragraph muted>
-            La billetera se bloquea sola tras {preferences.autoLockMinutes}{' '}
-            minutos en segundo plano. Desbloqueo con{' '}
-            {biometricAvailable
-              ? biometricEnabled
-                ? 'passphrase o biometría.'
-                : 'passphrase.'
-              : 'passphrase (sin biometría compatible).'}
+            La billetera se bloquea sola tras{' '}
+            {autoLockLabel(preferences.autoLockMinutes)} en segundo plano y
+            cierra la sesión con el operador. Al volver, desbloquea con{' '}
+            {savedPassphraseMode === 'biometric'
+              ? 'huella o rostro.'
+              : savedPassphraseMode === 'device'
+                ? 'un toque usando la passphrase guardada.'
+                : 'tu passphrase.'}
           </Paragraph>
           <Segmented
             value={preferences.autoLockMinutes}
             onChange={setAutoLockMinutes}
             options={AUTO_LOCK_OPTIONS}
           />
+          {savedPassphraseMode === 'none' ? (
+            <>
+              <Paragraph muted>
+                {biometricAvailable
+                  ? 'Guarda tu passphrase para desbloquear con huella o rostro sin escribirla. Se cifra con el Keystore del dispositivo y exige biometría al usarla.'
+                  : 'Sin biometría compatible, puedes guardar la passphrase cifrada por el Keystore del dispositivo para desbloquear sin escribirla. Cualquiera con acceso al teléfono desbloqueado y a CanoArk podría abrirla.'}
+              </Paragraph>
+              <Field
+                label="Passphrase actual"
+                value={passToSave}
+                onChangeText={setPassToSave}
+                placeholder="Escribe tu passphrase para guardarla"
+                secureTextEntry
+                showPasswordToggle
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="off"
+              />
+              <Button
+                title={
+                  biometricAvailable
+                    ? 'Guardar passphrase con biometría'
+                    : 'Guardar passphrase en este dispositivo'
+                }
+                onPress={rememberPassphrase}
+                loading={savingPassphrase}
+                disabled={!passToSave || savingPassphrase}
+              />
+            </>
+          ) : (
+            <>
+              <Paragraph muted>
+                {savedPassphraseMode === 'biometric'
+                  ? 'Tu passphrase está guardada cifrada y protegida por biometría. Puedes olvidarla y volver a escribirla siempre que quieras.'
+                  : 'Tu passphrase está guardada cifrada por el Keystore del dispositivo. Cualquiera con acceso al teléfono desbloqueado y a CanoArk puede abrir la billetera.'}
+              </Paragraph>
+              <Button
+                title="Olvidar passphrase guardada"
+                variant="secondary"
+                onPress={forgetPassphrase}
+              />
+            </>
+          )}
           <Button
             title="Bloquear ahora"
             variant="secondary"

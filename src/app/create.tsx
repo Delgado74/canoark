@@ -118,7 +118,7 @@ export default function CreateWalletScreen() {
       await createWallet({
         mnemonic,
         passphrase,
-        useBiometrics: useBiometrics && biometricAvailable,
+        useBiometrics,
         walletMode,
       });
       setStep(4);

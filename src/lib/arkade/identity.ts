@@ -24,6 +24,12 @@ const VAULT_KEY = 'canoark.vault.v1';
 const BIOMETRIC_KEY = 'canoark.passphraseBio.v1';
 /** Bandera sin autenticación: indica que existe desbloqueo biométrico. */
 const BIOMETRIC_FLAG_KEY = 'canoark.biometricEnabled.v1';
+/**
+ * Passphrase cifrada por el Keystore sin prompt biométrico. Solo se usa en
+ * dispositivos sin biometría Class 3, cuando el usuario elige guardarla.
+ */
+const DEVICE_PASSPHRASE_KEY = 'canoark.passphraseDevice.v1';
+const DEVICE_PASSPHRASE_FLAG_KEY = 'canoark.passphraseSaved.v1';
 const MARKER_KEY = 'canoark.hasWallet.v1';
 
 /** Claves del esquema anterior, solo para migrar y borrar. */
@@ -239,29 +245,132 @@ export async function hasStoredWallet(): Promise<boolean> {
 }
 
 export async function hasBiometricUnlock(): Promise<boolean> {
+  return (await getSavedPassphraseMode()) === 'biometric';
+}
+
+export type SavedPassphraseMode = 'none' | 'biometric' | 'device';
+
+export interface SavedPassphraseResult {
+  savedPassphraseMode: SavedPassphraseMode;
+  biometricEnabled: boolean;
+}
+
+async function clearSavedPassphraseSecrets(): Promise<void> {
+  await Promise.all(
+    [
+      BIOMETRIC_KEY,
+      BIOMETRIC_FLAG_KEY,
+      DEVICE_PASSPHRASE_KEY,
+      DEVICE_PASSPHRASE_FLAG_KEY,
+    ].map(key => SecureStore.deleteItemAsync(key).catch(() => undefined))
+  );
+}
+
+/**
+ * Modo de desbloqueo guardado. `biometric` exige biometría Class 3; `device`
+ * usa solo el Keystore del dispositivo (cifrado en reposo, sin prompt).
+ */
+export async function getSavedPassphraseMode(): Promise<SavedPassphraseMode> {
   try {
-    if ((await SecureStore.getItemAsync(BIOMETRIC_FLAG_KEY)) !== '1') {
-      return false;
-    }
-    return canUseBiometrics();
+    const [biometricFlag, deviceFlag] = await Promise.all([
+      SecureStore.getItemAsync(BIOMETRIC_FLAG_KEY),
+      SecureStore.getItemAsync(DEVICE_PASSPHRASE_FLAG_KEY),
+    ]);
+    if (biometricFlag === '1' && canUseBiometrics()) return 'biometric';
+    if (deviceFlag === '1') return 'device';
+    return 'none';
   } catch {
-    return false;
+    return 'none';
   }
 }
 
 export interface CreateWalletOptions {
   mnemonic: string;
   passphrase: string;
+  /**
+   * Guarda la passphrase para desbloquear sin escribirla. Con biometría
+   * Class 3 se protege con `requireAuthentication`; sin ella, queda cifrada
+   * por el Keystore del dispositivo.
+   */
   useBiometrics?: boolean;
 }
 
-export interface CreateWalletResult {
-  biometricEnabled: boolean;
+export interface CreateWalletResult extends SavedPassphraseResult {}
+
+async function writeSavedPassphrase(
+  passphrase: string,
+  preferBiometrics: boolean
+): Promise<SavedPassphraseMode> {
+  const useBiometrics = preferBiometrics && canUseBiometrics();
+  if (useBiometrics) {
+    await SecureStore.setItemAsync(BIOMETRIC_KEY, passphrase, biometricOptions);
+    await SecureStore.deleteItemAsync(DEVICE_PASSPHRASE_KEY).catch(
+      () => undefined
+    );
+    await SecureStore.deleteItemAsync(DEVICE_PASSPHRASE_FLAG_KEY).catch(
+      () => undefined
+    );
+    await SecureStore.setItemAsync(BIOMETRIC_FLAG_KEY, '1', secureOptions);
+    return 'biometric';
+  }
+
+  await SecureStore.setItemAsync(
+    DEVICE_PASSPHRASE_KEY,
+    passphrase,
+    secureOptions
+  );
+  await SecureStore.deleteItemAsync(BIOMETRIC_KEY).catch(() => undefined);
+  await SecureStore.deleteItemAsync(BIOMETRIC_FLAG_KEY).catch(() => undefined);
+  await SecureStore.setItemAsync(
+    DEVICE_PASSPHRASE_FLAG_KEY,
+    '1',
+    secureOptions
+  );
+  return 'device';
+}
+
+function modeResult(mode: SavedPassphraseMode): SavedPassphraseResult {
+  return { savedPassphraseMode: mode, biometricEnabled: mode === 'biometric' };
+}
+
+/** Guarda la passphrase (previa verificación) para desbloqueo sin escribirla. */
+export async function savePassphraseForUnlock(
+  passphrase: string,
+  options: { useBiometrics?: boolean } = {}
+): Promise<SavedPassphraseResult> {
+  validatePassphrase(passphrase);
+  // Verifica que la passphrase descifra la bóveda antes de guardarla.
+  await loadWalletMnemonicWithPassphrase(passphrase);
+
+  if (!(await SecureStore.isAvailableAsync())) {
+    throw new Error(
+      'El almacenamiento seguro no está disponible en este dispositivo.'
+    );
+  }
+
+  let mode: SavedPassphraseMode;
+  try {
+    mode = await writeSavedPassphrase(
+      passphrase,
+      options.useBiometrics ?? true
+    );
+  } catch {
+    await clearSavedPassphraseSecrets();
+    throw new Error(
+      'No se pudo guardar la passphrase en el almacenamiento seguro.'
+    );
+  }
+  return modeResult(mode);
+}
+
+/** Deja de guardar la passphrase para desbloqueo rápido. */
+export async function disableSavedPassphrase(): Promise<void> {
+  await clearSavedPassphraseSecrets();
 }
 
 /**
- * Crea la bóveda cifrada. La passphrase es siempre obligatoria; la biometría
- * es solo un atajo opcional que guarda la passphrase bajo `requireAuthentication`.
+ * Crea la bóveda cifrada. La passphrase es siempre obligatoria; guardarla es
+ * opcional (biometría Class 3 si está disponible; si no, Keystore del equipo).
  */
 export async function createWalletSecrets({
   mnemonic,
@@ -281,36 +390,24 @@ export async function createWalletSecrets({
   }
 
   // Limpia restos de intentos anteriores antes de escribir la nueva bóveda.
-  await Promise.all(
-    [BIOMETRIC_KEY, BIOMETRIC_FLAG_KEY].map(key =>
-      SecureStore.deleteItemAsync(key).catch(() => undefined)
-    )
-  );
+  await clearSavedPassphraseSecrets();
   await writeVault(phrase, passphrase);
 
-  let biometricEnabled = false;
-  if (useBiometrics && canUseBiometrics()) {
+  let mode: SavedPassphraseMode = 'none';
+  if (useBiometrics) {
     try {
-      await SecureStore.setItemAsync(
-        BIOMETRIC_KEY,
-        passphrase,
-        biometricOptions
-      );
-      await SecureStore.setItemAsync(BIOMETRIC_FLAG_KEY, '1', secureOptions);
-      biometricEnabled = true;
+      mode = await writeSavedPassphrase(passphrase, true);
     } catch {
-      // Si la biometría falla, la wallet sigue siendo usable con passphrase.
-      await SecureStore.deleteItemAsync(BIOMETRIC_KEY).catch(() => undefined);
-      await SecureStore.deleteItemAsync(BIOMETRIC_FLAG_KEY).catch(
-        () => undefined
-      );
+      // Si guardar falla, la wallet sigue siendo usable con passphrase.
+      await clearSavedPassphraseSecrets();
+      mode = 'none';
     }
   }
 
   await SecureStore.setItemAsync(MARKER_KEY, '1', secureOptions);
   await deleteLegacySecrets();
 
-  return { biometricEnabled };
+  return modeResult(mode);
 }
 
 export async function loadWalletMnemonicWithPassphrase(
@@ -364,9 +461,39 @@ export async function loadWalletMnemonicWithBiometrics(): Promise<string> {
   return loadWalletMnemonicWithPassphrase(passphrase);
 }
 
-export interface ChangePassphraseResult {
-  biometricEnabled: boolean;
+/**
+ * Desbloquea con la passphrase guardada en el dispositivo. Si el modo es
+ * biométrico, se pide autenticación; si es `device`, se lee del Keystore.
+ */
+export async function loadWalletMnemonicWithSavedPassphrase(): Promise<string> {
+  const mode = await getSavedPassphraseMode();
+  if (mode === 'biometric') {
+    return loadWalletMnemonicWithBiometrics();
+  }
+  if (mode !== 'device') {
+    throw new Error('No hay una passphrase guardada en este dispositivo.');
+  }
+
+  let passphrase: string | null = null;
+  try {
+    passphrase = await SecureStore.getItemAsync(
+      DEVICE_PASSPHRASE_KEY,
+      secureOptions
+    );
+  } catch {
+    throw new Error(
+      'No se pudo leer la passphrase guardada. Introduce tu passphrase.'
+    );
+  }
+  if (!passphrase) {
+    throw new Error(
+      'No se pudo recuperar la passphrase guardada. Introduce tu passphrase.'
+    );
+  }
+  return loadWalletMnemonicWithPassphrase(passphrase);
 }
+
+export interface ChangePassphraseResult extends SavedPassphraseResult {}
 
 /**
  * Re-cifra la MISMA semilla con una passphrase nueva. No cambia el esquema de
@@ -375,44 +502,36 @@ export interface ChangePassphraseResult {
 export async function changeWalletPassphrase(
   currentPassphrase: string,
   nextPassphrase: string,
-  useBiometrics: boolean
+  savePassphrase: boolean
 ): Promise<ChangePassphraseResult> {
   const phrase = await loadWalletMnemonicWithPassphrase(currentPassphrase);
   validatePassphrase(nextPassphrase);
   await writeVault(phrase, nextPassphrase);
 
-  let biometricEnabled = false;
-  if (useBiometrics && canUseBiometrics()) {
+  let mode: SavedPassphraseMode = 'none';
+  if (savePassphrase) {
     try {
-      await SecureStore.setItemAsync(
-        BIOMETRIC_KEY,
-        nextPassphrase,
-        biometricOptions
-      );
-      await SecureStore.setItemAsync(BIOMETRIC_FLAG_KEY, '1', secureOptions);
-      biometricEnabled = true;
+      mode = await writeSavedPassphrase(nextPassphrase, true);
     } catch {
-      await SecureStore.deleteItemAsync(BIOMETRIC_KEY).catch(() => undefined);
-      await SecureStore.deleteItemAsync(BIOMETRIC_FLAG_KEY).catch(
-        () => undefined
-      );
+      await clearSavedPassphraseSecrets();
+      mode = 'none';
     }
   } else {
-    await SecureStore.deleteItemAsync(BIOMETRIC_KEY).catch(() => undefined);
-    await SecureStore.deleteItemAsync(BIOMETRIC_FLAG_KEY).catch(
-      () => undefined
-    );
+    await clearSavedPassphraseSecrets();
   }
 
   await SecureStore.setItemAsync(MARKER_KEY, '1', secureOptions);
-  return { biometricEnabled };
+  return modeResult(mode);
 }
 
-export async function deleteWalletSecrets(): Promise<void> {  await Promise.all(
+export async function deleteWalletSecrets(): Promise<void> {
+  await Promise.all(
     [
       VAULT_KEY,
       BIOMETRIC_KEY,
       BIOMETRIC_FLAG_KEY,
+      DEVICE_PASSPHRASE_KEY,
+      DEVICE_PASSPHRASE_FLAG_KEY,
       MARKER_KEY,
       LEGACY_MNEMONIC_KEY,
       LEGACY_AUTH_KEY,

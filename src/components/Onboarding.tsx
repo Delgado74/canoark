@@ -286,26 +286,35 @@ export function SecuritySetup({
         </Card>
       ) : null}
 
-      {biometricAvailable ? (
-        <Pressable
-          onPress={onToggleBiometrics}
-          style={styles.checkRow}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: useBiometrics }}
-        >
-          <View style={[styles.checkbox, useBiometrics && styles.checkboxChecked]}>
-            <Text style={styles.checkboxMark}>{useBiometrics ? '✓' : ''}</Text>
-          </View>
-          <Text style={styles.checkLabel}>
-            Desbloquear también con huella o rostro en este dispositivo.
-          </Text>
-        </Pressable>
-      ) : (
-        <Notice tone="info">
-          Este dispositivo no ofrece biometría compatible con SecureStore. Usarás
-          tu passphrase para desbloquear.
+      <Pressable
+        onPress={onToggleBiometrics}
+        style={styles.checkRow}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: useBiometrics }}
+      >
+        <View style={[styles.checkbox, useBiometrics && styles.checkboxChecked]}>
+          <Text style={styles.checkboxMark}>{useBiometrics ? '✓' : ''}</Text>
+        </View>
+        <Text style={styles.checkLabel}>
+          {biometricAvailable
+            ? 'Guardar la passphrase para desbloquear con huella o rostro en este dispositivo.'
+            : 'Guardar la passphrase cifrada en el Keystore para desbloquear sin escribirla.'}
+        </Text>
+      </Pressable>
+      {useBiometrics && !biometricAvailable ? (
+        <Notice tone="warning">
+          Este dispositivo no ofrece biometría compatible. La passphrase quedará
+          cifrada por el Keystore: cualquiera que desbloquee el teléfono y abra
+          CanoArk podrá entrar. Puedes desactivarlo y escribirla cada vez.
         </Notice>
-      )}
+      ) : null}
+      {!biometricAvailable && !useBiometrics ? (
+        <Notice tone="info">
+          Este dispositivo no ofrece biometría compatible con SecureStore. Puedes
+          escribir la passphrase al desbloquear o guardarla cifrada en el
+          dispositivo.
+        </Notice>
+      ) : null}
     </>
   );
 }
