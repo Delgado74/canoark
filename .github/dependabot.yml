@@ -34,6 +34,17 @@ updates:
       - dependency-name: 'jest-expo'
         update-types:
           - version-update:semver-major
+      # En 0.x un minor de react-native o react-native-web es un salto breaking
+      # fijado por el SDK de Expo (Expo 58 fija RN 0.88.2 y RNW ~0.21.4); se
+      # suben junto con el SDK.
+      - dependency-name: 'react-native'
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+      - dependency-name: 'react-native-web'
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
       # Saltos major que el stack Expo 58 todavía no soporta.
       - dependency-name: typescript
         update-types:
