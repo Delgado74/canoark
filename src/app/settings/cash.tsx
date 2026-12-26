@@ -36,7 +36,6 @@ import {
 type Mode = 'create' | 'claim' | 'saved';
 
 const unclaimedLabel: Record<ArkadeCashUnclaimedReason, string> = {
-  subdust: 'por debajo del dust (no gastable)',
   'already-spent': 'ya reclamado por otra persona',
   exited: 'salió onchain (requiere unroll)',
   'has-assets': 'contiene assets; el barrido solo movería BTC',
