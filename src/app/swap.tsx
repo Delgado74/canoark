@@ -53,7 +53,6 @@ import {
 } from '../lib/arkade/assets';
 import { getArkadeSession, onchainSwapClaimTxid } from '../lib/arkade/client';
 import {
-  claimFeeRateSatVb,
   quoteOnchainSwap,
   sendOnchainSwap,
   type OnchainSwapQuote,
@@ -354,9 +353,9 @@ export default function SwapScreen() {
       : '';
 
   /*
-   * El corredor onchain paga una dirección Bitcoin: el importe que se le pide
-   * al solver es el destinatario más la comisión del claim L1, que la app suma
-   * antes de cotizar (ver `onchainSend.ts`).
+   * El corredor onchain paga una dirección Bitcoin: el cliente suma el
+   * presupuesto del claim L1 al cotizar y devuelve el importe neto del
+   * destinatario y la comisión total (ver `onchainSend.ts`).
    */
   useEffect(() => {
     if (
@@ -381,17 +380,10 @@ export default function SwapScreen() {
       void (async () => {
         try {
           const { swaps } = getArkadeSession();
-          const rate = await claimFeeRateSatVb();
-          if (rate === undefined) {
-            throw new Error(
-              'No hay una tarifa L1 disponible en esta red: sin ella no se puede calcular la comisión del claim.'
-            );
-          }
           const next = await quoteOnchainSwap({
             swaps,
             address: onchainTarget,
             amountSats: Number(amountAtomic),
-            claimFeeRateSatVb: rate,
           });
           if (cancelled) return;
           if (!next) {
@@ -818,12 +810,8 @@ export default function SwapScreen() {
                 value={`${formatSats(onchainQuote.amountSats)} sats`}
               />
               <Row
-                label="Comisión del solver"
-                value={`${formatSats(onchainQuote.solverFeeSats)} sats`}
-              />
-              <Row
-                label="Comisión del claim L1"
-                value={`${formatSats(onchainQuote.claimFeeSats)} sats`}
+                label="Comisión (solver + claim L1)"
+                value={`${formatSats(onchainQuote.feeSats)} sats`}
               />
               <Row
                 label="Total que sale del saldo"
@@ -1069,12 +1057,8 @@ export default function SwapScreen() {
                       value={`${formatSats(onchainQuote.amountSats)} sats`}
                     />
                     <Row
-                      label="Comisión del solver"
-                      value={`${formatSats(onchainQuote.solverFeeSats)} sats`}
-                    />
-                    <Row
-                      label="Comisión del claim L1"
-                      value={`${formatSats(onchainQuote.claimFeeSats)} sats`}
+                      label="Comisión (solver + claim L1)"
+                      value={`${formatSats(onchainQuote.feeSats)} sats`}
                     />
                     <Row
                       label="Total que sale del saldo"
@@ -1092,7 +1076,7 @@ export default function SwapScreen() {
 
                   <Notice tone="info">
                     El importe que recibe el destinatario es exacto: la comisión
-                    del claim L1 se suma a lo que se pide al solver y la paga el
+                    del claim L1 va incluida en la comisión total y la paga el
                     claim, no el destinatario.
                   </Notice>
 
@@ -1129,8 +1113,8 @@ export default function SwapScreen() {
               amountText === '' ? (
                 <Paragraph muted>
                   Indica la dirección de destino y cuántos sats quieres enviar.
-                  La app pide la cotización al solver y añade la comisión del
-                  claim L1.
+                  La app pide la cotización al solver; la comisión del claim L1
+                  va incluida en el total.
                 </Paragraph>
               ) : null}
             </>

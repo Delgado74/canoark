@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import type { Market, Swap } from '@arkade-os/swap';
 import { EsploraProvider } from '@arkade-os/sdk';
 import type { CorridorSwapRecord } from '@arkade-os/swap/advanced';
@@ -15,11 +15,7 @@ import {
 import { SettingsScreen } from '../../components/SettingsScreen';
 import { colors, spacing } from '../../constants/theme';
 import { useWallet } from '../../hooks/useWallet';
-import {
-  getArkadeSession,
-  getOnchainClaimError,
-  retryOnchainClaim,
-} from '../../lib/arkade/client';
+import { getArkadeSession } from '../../lib/arkade/client';
 import { isPendingSwapOutcome } from '../../lib/arkade/lightning';
 import { errorMessage, shorten } from '../../lib/format';
 
@@ -108,6 +104,7 @@ type OnchainProfile = {
   claimTxid?: string;
   claimFeeRateSatVb?: number;
   claimBroadcastAt?: number;
+  claimSubmittedAt?: number;
 };
 
 const onchainProfile = (record: CorridorSwapRecord): OnchainProfile => {
@@ -142,6 +139,10 @@ const onchainProfile = (record: CorridorSwapRecord): OnchainProfile => {
     claimBroadcastAt:
       typeof profile.claimBroadcastAt === 'number'
         ? profile.claimBroadcastAt
+        : undefined,
+    claimSubmittedAt:
+      typeof profile.claimSubmittedAt === 'number'
+        ? profile.claimSubmittedAt
         : undefined,
   };
 };
@@ -245,19 +246,6 @@ export default function SolversScreen() {
     void load();
   }, [load]);
 
-  const retryClaim = (rfqId: string) => {
-    void (async () => {
-      try {
-        const { txid } = await retryOnchainClaim(rfqId);
-        Alert.alert('Claim emitido', txid);
-      } catch (err) {
-        Alert.alert('El claim falló', errorMessage(err));
-      } finally {
-        await load();
-      }
-    })();
-  };
-
   return (
     <SettingsScreen
       title="Solvers"
@@ -342,7 +330,6 @@ export default function SolversScreen() {
             const detail =
               record.kind === 'onchain_send' ? onchainProfile(record) : null;
             const funding = detail?.funding;
-            const claimError = getOnchainClaimError(record.rfqId);
             return (
               <View key={record.id} style={styles.card}>
                 <View style={styles.cardHeader}>
@@ -391,6 +378,13 @@ export default function SolversScreen() {
                     <Text style={styles.meta}>
                       Claim difundido {broadcastLabel(detail.claimBroadcastAt)}
                     </Text>
+                    {!detail.claimTxid ? (
+                      <Text style={styles.pending}>
+                        {detail.claimSubmittedAt
+                          ? 'Claim enviado; el cliente reintenta su confirmación automáticamente mientras la app esté abierta.'
+                          : 'El cliente reclama el HTLC automáticamente cuando se confirma el fondeo; mantén la app abierta.'}
+                      </Text>
+                    ) : null}
                   </>
                 ) : null}
                 {record.fundingTxid ? (
@@ -406,22 +400,10 @@ export default function SolversScreen() {
                     Claim: {record.claimFailure}
                   </Text>
                 ) : null}
-                {claimError ? (
-                  <Text style={styles.failure}>
-                    Error del claim: {claimError}
-                  </Text>
-                ) : null}
                 {record.blockedReason ? (
                   <Text style={styles.failure}>
                     Bloqueado: {record.blockedReason}
                   </Text>
-                ) : null}
-                {record.kind === 'onchain_send' && !detail?.claimTxid ? (
-                  <Button
-                    title="Reintentar reclamo"
-                    variant="secondary"
-                    onPress={() => retryClaim(record.rfqId)}
-                  />
                 ) : null}
               </View>
             );
