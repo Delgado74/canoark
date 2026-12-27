@@ -835,6 +835,24 @@ export default function SendScreen() {
         />
       </Card>
 
+      {!assetMode && !destination.trim() ? (
+        <Card
+          title="¿Pago al portador?"
+          subtitle="Si no tienes una dirección de destino, puedes emitir un vale Arkade Cash y entregarlo a quien deba cobrarlo."
+        >
+          <Button
+            title="Emitir vale Arkade Cash"
+            variant="secondary"
+            onPress={() =>
+              router.push({
+                pathname: '/settings/cash',
+                params: { mode: 'create' },
+              })
+            }
+          />
+        </Card>
+      ) : null}
+
       <Paragraph muted>
         Pega un destino para que CanoArk adapte los campos. Direcciones Arkade:{' '}
         {network.addressPrefix}… · Bitcoin onchain:{' '}

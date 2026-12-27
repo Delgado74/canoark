@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import type { ArkTransaction } from '@arkade-os/sdk';
 import {
   Card,
@@ -15,8 +16,32 @@ import {
   transactionKey,
 } from '../../components/TransactionRow';
 import { formatSats } from '../../lib/format';
+import { CashMovementRow } from '../../components/CashMovementRow';
+import {
+  listCashTokens,
+  type SavedCashToken,
+} from '../../lib/storage/appData';
 
 type Filter = 'all' | 'received' | 'sent';
+
+type CashMovement = {
+  kind: 'cash';
+  entry: SavedCashToken;
+  txid: string;
+  amount: number;
+  direction: 'sent' | 'received';
+  label: string;
+  createdAt: number;
+};
+
+type HistoryEntry =
+  | { kind: 'tx'; tx: ArkTransaction; createdAt: number; type: 'RECEIVED' | 'SENT' }
+  | {
+      kind: 'cash';
+      cash: CashMovement;
+      createdAt: number;
+      type: 'RECEIVED' | 'SENT';
+    };
 
 const dayKey = (timestamp: number): string => {
   const date = new Date(timestamp);
@@ -40,27 +65,116 @@ const dayLabel = (timestamp: number): string => {
   });
 };
 
+function cashMovements(tokens: SavedCashToken[]): CashMovement[] {
+  const movements: CashMovement[] = [];
+  for (const entry of tokens) {
+    if (entry.action === 'issued') {
+      for (const issue of entry.issues) {
+        movements.push({
+          kind: 'cash',
+          entry,
+          txid: issue.txid,
+          amount: issue.amount > 0 ? issue.amount : entry.amount,
+          direction: 'sent',
+          label: 'Arkade Cash emitido',
+          createdAt: entry.createdAt,
+        });
+      }
+    } else {
+      const claims =
+        entry.claims.length > 0
+          ? entry.claims
+          : entry.claimTxid
+            ? [{ txid: entry.claimTxid, amount: entry.amount }]
+            : [];
+      for (const claim of claims) {
+        movements.push({
+          kind: 'cash',
+          entry,
+          txid: claim.txid,
+          amount: claim.amount > 0 ? claim.amount : entry.amount,
+          direction: 'received',
+          label: 'Arkade Cash reclamado',
+          createdAt: entry.claimedAt ?? entry.createdAt,
+        });
+      }
+    }
+  }
+  return movements;
+}
+
 export default function HistoryScreen() {
   const { history, refresh, refreshing } = useWallet();
   const [filter, setFilter] = useState<Filter>('all');
+  const [cashTokens, setCashTokens] = useState<SavedCashToken[]>([]);
+
+  const loadCash = useCallback(async () => {
+    try {
+      setCashTokens(await listCashTokens());
+    } catch {
+      // El historial del SDK sigue disponible aunque falle la base local.
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadCash();
+    }, [loadCash])
+  );
+
+  const handleRefresh = useCallback(async () => {
+    await Promise.all([refresh(), loadCash()]);
+  }, [refresh, loadCash]);
+
+  const entries = useMemo<HistoryEntry[]>(() => {
+    const knownTxids = new Set<string>();
+    for (const tx of history) {
+      for (const id of [
+        tx.key.arkTxid,
+        tx.key.boardingTxid,
+        tx.key.commitmentTxid,
+      ]) {
+        if (id) knownTxids.add(id);
+      }
+    }
+    const seen = new Set(knownTxids);
+    const result: HistoryEntry[] = history.map(tx => ({
+      kind: 'tx',
+      tx,
+      createdAt: tx.createdAt,
+      type: tx.type === 'RECEIVED' ? 'RECEIVED' : 'SENT',
+    }));
+    for (const movement of cashMovements(cashTokens)) {
+      if (seen.has(movement.txid)) continue;
+      seen.add(movement.txid);
+      result.push({
+        kind: 'cash',
+        cash: movement,
+        createdAt: movement.createdAt,
+        type: movement.direction === 'received' ? 'RECEIVED' : 'SENT',
+      });
+    }
+    result.sort((a, b) => b.createdAt - a.createdAt);
+    return result;
+  }, [history, cashTokens]);
 
   const filtered = useMemo(
     () =>
-      history.filter(tx => {
-        if (filter === 'received') return tx.type === 'RECEIVED';
-        if (filter === 'sent') return tx.type === 'SENT';
+      entries.filter(entry => {
+        if (filter === 'received') return entry.type === 'RECEIVED';
+        if (filter === 'sent') return entry.type === 'SENT';
         return true;
       }),
-    [history, filter]
+    [entries, filter]
   );
 
   const groups = useMemo(() => {
-    const map = new Map<string, { label: string; items: ArkTransaction[] }>();
-    for (const tx of filtered) {
-      const key = dayKey(tx.createdAt);
+    const map = new Map<string, { label: string; items: HistoryEntry[] }>();
+    for (const entry of filtered) {
+      const key = dayKey(entry.createdAt);
       const group = map.get(key);
-      if (group) group.items.push(tx);
-      else map.set(key, { label: dayLabel(tx.createdAt), items: [tx] });
+      if (group) group.items.push(entry);
+      else map.set(key, { label: dayLabel(entry.createdAt), items: [entry] });
     }
     return Array.from(map.values());
   }, [filtered]);
@@ -68,19 +182,27 @@ export default function HistoryScreen() {
   const totals = useMemo(() => {
     let received = 0;
     let sent = 0;
-    for (const tx of filtered) {
-      if (tx.type === 'RECEIVED') received += Math.abs(tx.amount);
-      else sent += Math.abs(tx.amount);
+    for (const entry of filtered) {
+      const amount =
+        entry.kind === 'tx'
+          ? Math.abs(entry.tx.amount)
+          : Math.abs(entry.cash.amount);
+      if (entry.type === 'RECEIVED') received += amount;
+      else sent += amount;
     }
     return { received, sent };
   }, [filtered]);
 
   return (
-    <Screen refreshing={refreshing} onRefresh={refresh} bottomInset={false}>
+    <Screen
+      refreshing={refreshing}
+      onRefresh={handleRefresh}
+      bottomInset={false}
+    >
       <View style={styles.header}>
         <Title>Historial</Title>
         <Text style={styles.count}>
-          {history.length} {history.length === 1 ? 'movimiento' : 'movimientos'}
+          {entries.length} {entries.length === 1 ? 'movimiento' : 'movimientos'}
         </Text>
       </View>
 
@@ -116,7 +238,7 @@ export default function HistoryScreen() {
       {filtered.length === 0 ? (
         <Card>
           <Text style={styles.muted}>
-            {history.length === 0
+            {entries.length === 0
               ? 'Todavía no hay movimientos en esta billetera. Cuando envíes o recibas sats aparecerán aquí.'
               : 'No hay movimientos con este filtro. Cambia a «Todos» para verlos.'}
           </Text>
@@ -126,12 +248,24 @@ export default function HistoryScreen() {
           <View key={group.label} style={styles.group}>
             <SectionLabel>{group.label}</SectionLabel>
             <View style={styles.list}>
-              {group.items.map((tx, index) => (
-                <TransactionRow
-                  key={`${transactionKey(tx)}-${index}`}
-                  tx={tx}
-                />
-              ))}
+              {group.items.map((entry, index) =>
+                entry.kind === 'tx' ? (
+                  <TransactionRow
+                    key={`${transactionKey(entry.tx)}-${index}`}
+                    tx={entry.tx}
+                  />
+                ) : (
+                  <CashMovementRow
+                    key={`cash-${entry.cash.txid}-${index}`}
+                    entry={entry.cash.entry}
+                    txid={entry.cash.txid}
+                    amount={entry.cash.amount}
+                    direction={entry.cash.direction}
+                    label={entry.cash.label}
+                    createdAt={entry.cash.createdAt}
+                  />
+                )
+              )}
             </View>
           </View>
         ))

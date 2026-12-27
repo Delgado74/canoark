@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
+import { router, useLocalSearchParams } from 'expo-router';
 import {
   ArkadeCash,
   ArkadeCashCreateError,
   ArkadeCashOperatorMismatchError,
   type ArkadeCashClaimResult,
-  type ArkadeCashUnclaimedReason,
 } from '@arkade-os/sdk';
 import {
   Badge,
@@ -20,37 +18,29 @@ import {
   Paragraph,
   Row,
   SectionLabel,
+  Segmented,
 } from '../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
+import { CashClaimResultCard } from '../../components/CashClaimResult';
 import { colors, spacing } from '../../constants/theme';
+import { useCashTokens } from '../../hooks/useCashTokens';
 import { useWallet } from '../../hooks/useWallet';
+import {
+  CASH_ACTION_LABEL,
+  CASH_STATUS_LABEL,
+  cashStatusTone,
+  formatCashDate,
+} from '../../lib/arkade/cash';
 import { errorMessage, formatSats, satsFromInput, shorten } from '../../lib/format';
 import {
-  deleteCashToken,
-  listCashTokens,
-  markCashClaimed,
   saveCashToken,
+  updateCashTokenStatus,
+  type CashTokenAction,
   type SavedCashToken,
 } from '../../lib/storage/appData';
 
-type Mode = 'create' | 'claim' | 'saved';
-
-const unclaimedLabel: Record<ArkadeCashUnclaimedReason, string> = {
-  'already-spent': 'ya reclamado por otra persona',
-  exited: 'salió onchain (requiere unroll)',
-  'has-assets': 'contiene assets; el barrido solo movería BTC',
-  'sweep-failed': 'el operador rechazó el barrido',
-  'recovery-failed': 'falló la importación para recuperación',
-};
-
-const formatCashDate = (timestamp: number): string =>
-  new Date(timestamp).toLocaleString('es-ES', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+type Mode = 'vouchers' | 'create' | 'claim';
+type VoucherFilter = CashTokenAction;
 
 function ModeButton({
   icon,
@@ -85,9 +75,59 @@ function ModeButton({
   );
 }
 
+function VoucherRow({
+  entry,
+  onPress,
+}: {
+  entry: SavedCashToken;
+  onPress: () => void;
+}) {
+  const txid = entry.claimTxid ?? entry.fundingTxid;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Vale de ${formatSats(entry.amount)} sats, ${
+        CASH_STATUS_LABEL[entry.status]
+      }`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.voucherRow, pressed && styles.pressed]}
+    >
+      <View style={styles.voucherTop}>
+        <Text style={styles.voucherAmount}>
+          {formatSats(entry.amount)} sats
+        </Text>
+        <Badge
+          label={CASH_STATUS_LABEL[entry.status]}
+          tone={cashStatusTone(entry.status)}
+        />
+      </View>
+      <Text style={styles.voucherMeta} numberOfLines={1}>
+        {CASH_ACTION_LABEL[entry.action]} · {formatCashDate(entry.createdAt)}
+      </Text>
+      {entry.note ? (
+        <Text style={styles.voucherNote} numberOfLines={2}>
+          {entry.note}
+        </Text>
+      ) : null}
+      <View style={styles.voucherBottom}>
+        <Text style={styles.voucherTx} numberOfLines={1}>
+          {txid ? shorten(txid, 10, 8) : 'Sin TXID todavía'}
+          {entry.token ? ' · token guardado' : ' · secreto eliminado'}
+        </Text>
+        <Text style={styles.voucherChevron}>Ver ›</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 export default function CashSettingsScreen() {
+  const params = useLocalSearchParams<{ mode?: string | string[] }>();
+  const requestedMode = Array.isArray(params.mode)
+    ? params.mode[0]
+    : params.mode;
   const {
     createCash,
+    readCashStatus,
     claimCash,
     cashDustSats,
     balance,
@@ -95,28 +135,46 @@ export default function CashSettingsScreen() {
     refresh,
     refreshing,
   } = useWallet();
+  const {
+    tokens,
+    loading,
+    busy: cashBusy,
+    error: cashError,
+    reload,
+    refreshStatuses,
+  } = useCashTokens();
 
-  const [mode, setMode] = useState<Mode>('create');
-
-  const [saved, setSaved] = useState<SavedCashToken[]>([]);
-  const [savedBusy, setSavedBusy] = useState(false);
-  const [savedError, setSavedError] = useState<string | null>(null);
-
-  const loadSaved = useCallback(async () => {
-    setSavedBusy(true);
-    setSavedError(null);
-    try {
-      setSaved(await listCashTokens());
-    } catch (error) {
-      setSavedError(errorMessage(error));
-    } finally {
-      setSavedBusy(false);
-    }
-  }, []);
+  const [mode, setMode] = useState<Mode>(() =>
+    requestedMode === 'create'
+      ? 'create'
+      : requestedMode === 'claim'
+        ? 'claim'
+        : 'vouchers'
+  );
 
   useEffect(() => {
-    void loadSaved();
-  }, [loadSaved]);
+    if (requestedMode === 'create') setMode('create');
+    else if (requestedMode === 'claim') setMode('claim');
+  }, [requestedMode]);
+
+  const [filter, setFilter] = useState<VoucherFilter>('issued');
+
+  const counts = useMemo(
+    () => ({
+      issued: tokens.filter(entry => entry.action === 'issued').length,
+      claimed: tokens.filter(entry => entry.action === 'claimed').length,
+    }),
+    [tokens]
+  );
+
+  const filtered = useMemo(
+    () => tokens.filter(entry => entry.action === filter),
+    [tokens, filter]
+  );
+
+  const handleRefresh = useCallback(async () => {
+    await Promise.all([refresh(), refreshStatuses()]);
+  }, [refresh, refreshStatuses]);
 
   /* -------------------------------------------------------------- */
   /* Crear                                                           */
@@ -127,6 +185,7 @@ export default function CashSettingsScreen() {
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [created, setCreated] = useState<string | null>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const [pendingCash, setPendingCash] = useState<string | null>(null);
   const [createWarning, setCreateWarning] = useState<string | null>(null);
 
@@ -139,31 +198,62 @@ export default function CashSettingsScreen() {
   const amountProblem = useMemo(() => {
     if (!amount.trim()) return null;
     if (amountSats <= 0) return 'Indica un importe en sats.';
-    if (amountSats < cashDustSats) {
-      return `El mínimo que acepta el operador es ${formatSats(
-        cashDustSats
-      )} sats. Por debajo se crearía un output no gastable.`;
-    }
     if (balance && amountSats > balance.available) {
       return `Saldo insuficiente: tienes ${formatSats(
         balance.available
       )} sats disponibles.`;
     }
     return null;
-  }, [amount, amountSats, balance, cashDustSats]);
+  }, [amount, amountSats, balance]);
+
+  const isSubdust = amountSats > 0 && amountSats < cashDustSats;
+
+  const saveAndSyncCreated = useCallback(
+    async (
+      token: string,
+      valueSats: number,
+      note: string
+    ): Promise<string | null> => {
+      await saveCashToken({
+        token,
+        amount: valueSats,
+        note,
+        action: 'issued',
+      });
+      const before = await reload();
+      const id = before.find(entry => entry.token === token)?.id ?? null;
+      try {
+        const report = await readCashStatus(token);
+        await updateCashTokenStatus(
+          { id: id ?? undefined, token },
+          {
+            status: report.status,
+            issues: report.issues,
+            claims: report.claims,
+          }
+        );
+      } catch {
+        // El vale queda guardado aunque no se pueda consultar su estado aún.
+      }
+      await reload();
+      return id;
+    },
+    [readCashStatus, reload]
+  );
 
   const submitCreate = async () => {
     setCreateError(null);
     setCreateWarning(null);
     setCreated(null);
+    setCreatedId(null);
     setPendingCash(null);
 
     if (amountProblem) {
       setCreateError(amountProblem);
       return;
     }
-    if (amountSats < cashDustSats) {
-      setCreateError(`El mínimo es ${formatSats(cashDustSats)} sats.`);
+    if (amountSats <= 0) {
+      setCreateError('Indica un importe en sats.');
       return;
     }
 
@@ -172,15 +262,11 @@ export default function CashSettingsScreen() {
       const cash = await createCash(amountSats);
       setCreated(cash);
       try {
-        await saveCashToken({
-          token: cash,
-          amount: amountSats,
-          note: createNote,
-        });
-        await loadSaved();
+        const id = await saveAndSyncCreated(cash, amountSats, createNote);
+        setCreatedId(id);
       } catch {
         setCreateWarning(
-          'El Arkade Cash se creó, pero no se pudo guardar en «Guardados». Cópialo o compártelo antes de salir para no perder los sats.'
+          'El vale se creó, pero no se pudo guardar en tus vales. Cópialo o compártelo antes de salir para no perder los sats.'
         );
       }
     } catch (error) {
@@ -188,20 +274,20 @@ export default function CashSettingsScreen() {
         setPendingCash(error.cash);
         let savedLocally = false;
         try {
-          await saveCashToken({
-            token: error.cash,
-            amount: amountSats,
-            note: createNote,
-          });
-          await loadSaved();
+          const id = await saveAndSyncCreated(
+            error.cash,
+            amountSats,
+            createNote
+          );
+          setCreatedId(id);
           savedLocally = true;
         } catch {
           savedLocally = false;
         }
         setCreateWarning(
           savedLocally
-            ? 'El envío pudo completarse pero falló la confirmación. Conserva este token: puedes reclamarlo tú mismo o entregarlo. Ya está guardado en «Guardados».'
-            : 'El envío pudo completarse pero falló la confirmación y tampoco se pudo guardar en «Guardados». Copia o comparte este token antes de salir para no perder los sats.'
+            ? 'El envío pudo completarse pero falló la confirmación. Conserva este vale: puedes reclamarlo tú mismo o entregarlo. Ya está guardado en tus vales.'
+            : 'El envío pudo completarse pero falló la confirmación y tampoco se pudo guardar en tus vales. Copia o comparte este token antes de salir para no perder los sats.'
         );
       } else {
         setCreateError(errorMessage(error));
@@ -219,32 +305,11 @@ export default function CashSettingsScreen() {
     }
   };
 
-  const removeSavedCash = (cash: SavedCashToken) => {
-    Alert.alert(
-      'Eliminar Arkade Cash',
-      cash.status === 'active'
-        ? 'Este token todavía no se ha reclamado. Si lo eliminas de la lista sin haberlo compartido, podrías perder los sats. ¿Continuar?'
-        : 'Se eliminará el registro de esta lista. El token ya fue reclamado.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              await deleteCashToken(cash.token).catch(() => undefined);
-              await loadSaved();
-            })();
-          },
-        },
-      ]
-    );
-  };
-
   const resetCreate = () => {
     setAmount('');
     setCreateNote('');
     setCreated(null);
+    setCreatedId(null);
     setPendingCash(null);
     setCreateWarning(null);
     setCreateError(null);
@@ -260,6 +325,7 @@ export default function CashSettingsScreen() {
   const [claimResult, setClaimResult] = useState<ArkadeCashClaimResult | null>(
     null
   );
+  const [claimedId, setClaimedId] = useState<string | null>(null);
 
   const parsedCash = useMemo(() => {
     const raw = cashInput.trim();
@@ -275,7 +341,7 @@ export default function CashSettingsScreen() {
   const hrpWarning = useMemo(() => {
     if (!parsedCash?.hrp) return null;
     if (parsedCash.hrp !== expectedHrp) {
-      return `Este ArkadeCash es «${parsedCash.hrp}», pero la app está en ${network.label} («${expectedHrp}»). El operador activo no podrá reclamarlo.`;
+      return `Este vale es «${parsedCash.hrp}», pero la app está en ${network.label} («${expectedHrp}»). El operador activo no podrá reclamarlo.`;
     }
     return null;
   }, [parsedCash, expectedHrp, network.label]);
@@ -283,8 +349,9 @@ export default function CashSettingsScreen() {
   const submitClaim = async () => {
     setClaimError(null);
     setClaimResult(null);
+    setClaimedId(null);
     if (!cashInput.trim()) {
-      setClaimError('Pega un ArkadeCash (arkadecash1… / tarkadecash1…).');
+      setClaimError('Pega un vale Arkade Cash (arkadecash1… / tarkadecash1…).');
       return;
     }
     if (parsedCash?.error) {
@@ -298,24 +365,66 @@ export default function CashSettingsScreen() {
       const result = await claimCash(token);
       setClaimResult(result);
       setCashInput('');
-      const hasRetryableUnclaimed = result.unclaimed.vtxos.some(
-        entry => entry.reason !== 'already-spent'
-      );
-      if (result.unclaimed.amount === 0 || !hasRetryableUnclaimed) {
-        await markCashClaimed(token).catch(() => undefined);
-        await loadSaved();
+
+      const total =
+        result.swept + result.recovering.amount + result.unclaimed.amount;
+      await saveCashToken({
+        token,
+        amount: total,
+        action: 'claimed',
+      }).catch(() => undefined);
+
+      const before = await reload();
+      const id = before.find(entry => entry.token === token)?.id ?? null;
+      const fallbackStatus =
+        result.recovering.amount > 0
+          ? ('recovering' as const)
+          : result.unclaimed.vtxos.length > 0 &&
+              result.unclaimed.vtxos.every(entry => entry.reason === 'exited')
+            ? ('exited' as const)
+            : result.swept > 0 ||
+                (result.claims?.length ?? 0) > 0 ||
+                result.unclaimed.vtxos.some(
+                  entry => entry.reason === 'already-spent'
+                )
+              ? ('claimed' as const)
+              : ('available' as const);
+
+      try {
+        const report = await readCashStatus(token);
+        await updateCashTokenStatus(
+          { id: id ?? undefined, token },
+          {
+            status: report.status,
+            issues: report.issues,
+            claims:
+              report.claims.length > 0
+                ? report.claims
+                : (result.claims ?? []),
+          }
+        );
+      } catch {
+        await updateCashTokenStatus(
+          { id: id ?? undefined, token },
+          { status: fallbackStatus, claims: result.claims }
+        );
       }
+
+      const after = await reload();
+      const claimedEntry = after.find(entry => entry.id === id);
+      if (id) setClaimedId(id);
+      if (claimedEntry) setFilter(claimedEntry.action);
     } catch (error) {
       if (error instanceof ArkadeCashOperatorMismatchError) {
         setClaimError(
-          'Este ArkadeCash no pertenece al operador al que está conectada la billetera. CanoArk usa el operador de la red activa; vuelve a intentarlo con el token emitido por ese mismo operador.'
+          'Este vale no pertenece al operador al que está conectada la billetera. CanoArk usa el operador de la red activa; vuelve a intentarlo con el vale emitido por ese mismo operador.'
         );
       } else if (
         error instanceof Error &&
         error.message.includes('No VTXOs found')
       ) {
         setClaimError(
-          'No hay saldo pendiente en este ArkadeCash. Puede que ya se haya reclamado o que la salida haya caducado y lo haya barrido el operador.'
+          'No hay saldo pendiente en este vale. Puede que ya se haya reclamado o que la salida haya vencido y lo haya barrido el operador.'
         );
       } else {
         setClaimError(errorMessage(error));
@@ -325,35 +434,21 @@ export default function CashSettingsScreen() {
     }
   };
 
-  const resultTotals = useMemo(() => {
-    if (!claimResult) return null;
-    return {
-      swept: claimResult.swept,
-      recovering: claimResult.recovering.amount,
-      unclaimed: claimResult.unclaimed.amount,
-      total:
-        claimResult.swept +
-        claimResult.recovering.amount +
-        claimResult.unclaimed.amount,
-    };
-  }, [claimResult]);
-
   return (
     <SettingsScreen
       title="Arkade Cash"
-      badge="Al portador"
-      onRefresh={refresh}
-      refreshing={refreshing}
+      badge="Vales al portador"
+      onRefresh={handleRefresh}
+      refreshing={refreshing || cashBusy}
     >
       <Paragraph muted>
-        Arkade Cash es un pago al portador dentro de Arkade: el token lleva una
-        llave privada y lo puede reclamar quien lo posea. No es una nota Ark: al
-        reclamarlo se barre directamente a tu saldo, sin canjear la nota en un
-        intercambio por lotes.
+        Un vale Arkade Cash lleva una llave privada y lo puede reclamar quien
+        lo posea. Aquí ves los vales que emites y los que reclamas, con su
+        estado real en el operador, sus TXID y su código QR para entregarlos.
       </Paragraph>
 
       <Notice tone="warning">
-        Los Arkade Cash guardados viven solo en este dispositivo. La frase de
+        Los vales guardados viven solo en este dispositivo. La frase de
         recuperación restaura tu saldo Arkade, pero no estos tokens: si
         restauras la billetera en otro móvil o borras la app, desaparecen de la
         lista. Comparte o copia los que quieras conservar.
@@ -361,41 +456,126 @@ export default function CashSettingsScreen() {
 
       <View style={styles.modeRow}>
         <ModeButton
+          icon="▤"
+          label="Vales"
+          hint="Emitidos y reclamados"
+          active={mode === 'vouchers'}
+          onPress={() => setMode('vouchers')}
+        />
+        <ModeButton
           icon="◆"
-          label="Crear"
-          hint="Genera un token con saldo"
+          label="Emitir"
+          hint="Genera un vale con saldo"
           active={mode === 'create'}
           onPress={() => setMode('create')}
         />
         <ModeButton
           icon="⇲"
           label="Reclamar"
-          hint="Cobra un token recibido"
+          hint="Cobra un vale recibido"
           active={mode === 'claim'}
           onPress={() => setMode('claim')}
         />
-        <ModeButton
-          icon="▤"
-          label="Guardados"
-          hint="Tus Arkade Cash creados"
-          active={mode === 'saved'}
-          onPress={() => {
-            setMode('saved');
-            void loadSaved();
-          }}
-        />
       </View>
 
-      {mode === 'create' ? (
+      {mode === 'vouchers' ? (
         <>
-          <SectionLabel>CREAR ARKADE CASH</SectionLabel>
+          <SectionLabel>TUS VALES</SectionLabel>
+          <Card tone="alt">
+            <Row
+              label="Emitidos por ti"
+              value={`${counts.issued} ${counts.issued === 1 ? 'vale' : 'vales'}`}
+            />
+            <Row
+              label="Reclamados por ti"
+              value={`${counts.claimed} ${counts.claimed === 1 ? 'vale' : 'vales'}`}
+            />
+            <Paragraph muted>
+              El estado se consulta al abrir esta pantalla, al volver del
+              segundo plano y al deslizar hacia abajo. Los vales reclamados o
+              con salida unilateral conservan su historial sin guardar el
+              secreto.
+            </Paragraph>
+          </Card>
+
+          <Segmented
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'issued', label: `Emitidos (${counts.issued})` },
+              { value: 'claimed', label: `Reclamados (${counts.claimed})` },
+            ]}
+          />
+
+          {cashError ? <ErrorBanner message={cashError} /> : null}
+
+          {loading ? (
+            <Card>
+              <Text style={styles.mutedText}>Cargando vales…</Text>
+            </Card>
+          ) : filtered.length === 0 ? (
+            <Card>
+              <Text style={styles.mutedText}>
+                {filter === 'issued'
+                  ? 'Todavía no has emitido ningún vale Arkade Cash.'
+                  : 'Todavía no has reclamado ningún vale emitido por otra persona.'}
+              </Text>
+              <Button
+                title={
+                  filter === 'issued'
+                    ? 'Emitir un vale'
+                    : 'Reclamar un vale'
+                }
+                variant="secondary"
+                onPress={() =>
+                  setMode(filter === 'issued' ? 'create' : 'claim')
+                }
+              />
+            </Card>
+          ) : (
+            <View style={styles.voucherList}>
+              {filtered.map(entry => (
+                <VoucherRow
+                  key={entry.id}
+                  entry={entry}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/cash/[id]',
+                      params: { id: entry.id },
+                    })
+                  }
+                />
+              ))}
+            </View>
+          )}
+
+          <Button
+            title="Actualizar estados"
+            variant="secondary"
+            onPress={() => void refreshStatuses()}
+            loading={cashBusy}
+          />
+
+          <Card title="Cómo funciona" tone="alt">
+            <Row label="Formato" value={`${expectedHrp}1…`} mono />
+            <Row label="Red" value={network.label} />
+            <Row label="Firma" value="Llave única del vale" />
+            <Badge
+              label={network.isMainnet ? 'Dinero real' : 'Bitcoin de prueba'}
+              tone={network.isMainnet ? 'warning' : 'neutral'}
+            />
+          </Card>
+        </>
+      ) : mode === 'create' ? (
+        <>
+          <SectionLabel>EMITIR UN VALE ARKADE CASH</SectionLabel>
           <Card>
             <Row
               label="Saldo disponible"
               value={balance ? `${formatSats(balance.available)} sats` : '—'}
             />
             <Row
-              label="Mínimo del operador"
+              label="Dust del operador"
               value={`${formatSats(cashDustSats)} sats`}
             />
             <Field
@@ -405,10 +585,11 @@ export default function CashSettingsScreen() {
                 setAmount(value);
                 setCreateError(null);
                 setCreated(null);
+                setCreatedId(null);
               }}
-              placeholder={String(Math.max(cashDustSats, 1000))}
+              placeholder="1000"
               keyboardType="number-pad"
-              hint={`Prefijo del token en esta red: ${expectedHrp}1…`}
+              hint={`Cualquier entero positivo. Prefijo del vale: ${expectedHrp}1…`}
             />
             <Field
               label="Nota (opcional)"
@@ -417,21 +598,25 @@ export default function CashSettingsScreen() {
               placeholder="Ej.: pago a Pedro, feria…"
               multiline
               numberOfLines={2}
-              hint="Te ayuda a distinguir varios Arkade Cash guardados."
+              hint="Te ayuda a distinguir varios vales guardados."
             />
             {amountProblem ? (
               <Text style={styles.warnText}>{amountProblem}</Text>
             ) : null}
+            {isSubdust ? (
+              <Notice tone="warning">
+                {formatSats(amountSats)} sats está por debajo del dust del
+                operador ({formatSats(cashDustSats)} sats). El vale se puede
+                emitir, pero la salida será subdust: quien lo reclame solo
+                podrá recuperarla junto a monedas propias suficientes para
+                superar el dust.
+              </Notice>
+            ) : null}
             <Button
-              title="CREAR ARKADE CASH"
+              title="EMITIR VALE ARKADE CASH"
               onPress={submitCreate}
               loading={createBusy}
-              disabled={
-                createBusy ||
-                !amount.trim() ||
-                amountSats < cashDustSats ||
-                Boolean(amountProblem)
-              }
+              disabled={createBusy || !amount.trim() || Boolean(amountProblem)}
             />
           </Card>
 
@@ -440,11 +625,11 @@ export default function CashSettingsScreen() {
 
           {created || pendingCash ? (
             <Card
-              title={created ? 'ArkadeCash creado' : 'ArkadeCash pendiente'}
+              title={created ? 'Vale emitido' : 'Vale pendiente de confirmación'}
               subtitle="Entrega este token a quien deba cobrarlo."
             >
               <CopyField
-                label="Token"
+                label="Token del vale"
                 value={created ?? pendingCash ?? ''}
                 displayValue={shorten(created ?? pendingCash ?? '', 24, 18)}
               />
@@ -460,116 +645,64 @@ export default function CashSettingsScreen() {
                   variant="secondary"
                   onPress={() => void shareCash(created ?? pendingCash ?? '')}
                 />
-                <Button title="Crear otro" variant="ghost" onPress={resetCreate} />
+                {createdId ? (
+                  <Button
+                    title="Ver vale"
+                    variant="secondary"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/cash/[id]',
+                        params: { id: createdId },
+                      })
+                    }
+                  />
+                ) : null}
+              </View>
+              <View style={styles.inlineButtons}>
+                {created ? (
+                  <Button
+                    title="Reclamar en esta billetera"
+                    variant="secondary"
+                    onPress={() => {
+                      setCashInput(created);
+                      setCreated(null);
+                      setAmount('');
+                      setMode('claim');
+                    }}
+                  />
+                ) : null}
+                <Button
+                  title="Crear otro"
+                  variant="ghost"
+                  onPress={resetCreate}
+                />
               </View>
               <Notice tone="danger">
                 Quien tenga este token puede gastarlo. No lo publiques. Reclámalo
-                pronto: si el output caduca, el operador lo barre y solo se puede
+                pronto: si la salida vence, el operador la barre y solo se puede
                 recuperar con el mismo token.
               </Notice>
-              {created ? (
-                <Button
-                  title="Reclamar en esta billetera"
-                  variant="secondary"
-                  onPress={() => {
-                    setCashInput(created);
-                    setCreated(null);
-                    setAmount('');
-                    setMode('claim');
-                  }}
-                />
-              ) : null}
             </Card>
           ) : null}
 
           <Notice tone="info">
-            Al crear, el importe sale de tu saldo Arkade y queda en un output
-            controlado por una llave nueva. No consume la dirección de recepción.
+            Al emitir, el importe sale de tu saldo Arkade y queda en una salida
+            controlada por una llave nueva. No consume la dirección de
+            recepción.
           </Notice>
-        </>
-      ) : mode === 'saved' ? (
-        <>
-          <SectionLabel>ARKADE CASH GUARDADOS</SectionLabel>
-          <Paragraph muted>
-            Estos tokens siguen en tu poder. Compártelos por mensaje de texto,
-            correo o Bluetooth aunque no tengas conexión: quien los reciba los
-            reclama en su billetera Arkade.
-          </Paragraph>
-
-          {savedError ? <ErrorBanner message={savedError} /> : null}
-
-          {saved.length === 0 ? (
-            <Card>
-              <Text style={styles.warnText}>
-                Todavía no has creado ningún Arkade Cash. Al crearlo se guarda
-                aquí automáticamente para que puedas compartirlo cuando quieras.
-              </Text>
-            </Card>
-          ) : (
-            saved.map(cash => (
-              <Card
-                key={cash.token}
-                title={`${formatSats(cash.amount)} sats`}
-                subtitle={formatCashDate(cash.createdAt)}
-              >
-                <Badge
-                  label={
-                    cash.status === 'claimed' ? 'Reclamado' : 'Disponible'
-                  }
-                  tone={cash.status === 'claimed' ? 'neutral' : 'success'}
-                />
-                {cash.note ? <Row label="Nota" value={cash.note} /> : null}
-                <CopyField
-                  label="Token"
-                  value={cash.token}
-                  displayValue={shorten(cash.token, 24, 18)}
-                />
-                <View style={styles.inlineButtons}>
-                  <Button
-                    title="Compartir"
-                    variant="secondary"
-                    onPress={() => void shareCash(cash.token)}
-                  />
-                  {cash.status === 'active' ? (
-                    <Button
-                      title="Reclamar"
-                      variant="secondary"
-                      onPress={() => {
-                        setCashInput(cash.token);
-                        setClaimError(null);
-                        setClaimResult(null);
-                        setMode('claim');
-                      }}
-                    />
-                  ) : null}
-                </View>
-                <Button
-                  title="Eliminar de la lista"
-                  variant="danger"
-                  onPress={() => removeSavedCash(cash)}
-                />
-              </Card>
-            ))
-          )}
-
-          <Button
-            title="Actualizar lista"
-            variant="ghost"
-            onPress={() => void loadSaved()}
-            loading={savedBusy}
-          />
         </>
       ) : (
         <>
-          <SectionLabel>RECLAMAR ARKADE CASH</SectionLabel>
+          <SectionLabel>RECLAMAR UN VALE ARKADE CASH</SectionLabel>
           <Card>
             <Field
-              label="ArkadeCash"
+              label="Token del vale"
               value={cashInput}
               onChangeText={value => {
                 setCashInput(value);
                 setClaimError(null);
                 setClaimResult(null);
+                setClaimedId(null);
               }}
               placeholder={`${expectedHrp}1…`}
               multiline
@@ -581,11 +714,9 @@ export default function CashSettingsScreen() {
               <>
                 <Row label="Prefijo" value={parsedCash.hrp ?? '—'} mono />
                 <Row
-                  label="Dirección del token"
+                  label="Dirección del vale"
                   value={shorten(
-                    parsedCash.cash
-                      ?.address(addressHrp)
-                      .encode() ?? '',
+                    parsedCash.cash?.address(addressHrp).encode() ?? '',
                     14,
                     10
                   )}
@@ -598,7 +729,7 @@ export default function CashSettingsScreen() {
             ) : null}
             {hrpWarning ? <Notice tone="danger">{hrpWarning}</Notice> : null}
             <Button
-              title="RECLAMAR ARKADE CASH"
+              title="RECLAMAR VALE ARKADE CASH"
               onPress={submitClaim}
               loading={claimBusy}
               disabled={
@@ -609,82 +740,33 @@ export default function CashSettingsScreen() {
 
           {claimError ? <ErrorBanner message={claimError} /> : null}
 
-          {claimResult && resultTotals ? (
-            <Card title="Resultado del reclamo">
-              <Row
-                label="Barrido al saldo"
-                value={`${formatSats(resultTotals.swept)} sats`}
-              />
-              <Row
-                label="En recuperación"
-                value={`${formatSats(resultTotals.recovering)} sats`}
-              />
-              <Row
-                label="Sin reclamar"
-                value={`${formatSats(resultTotals.unclaimed)} sats`}
-              />
-
-              {claimResult.recovering.vtxos.length > 0 ? (
-                <Notice tone="info">
-                  El operador ya había barrido parte del token. Se importó como
-                  contrato recuperable y volverá a tu saldo tras la próxima
-                  liquidación. No necesitas hacer nada más.
-                </Notice>
-              ) : null}
-
-              {claimResult.unclaimed.vtxos.length > 0 ? (
-                <>
-                  <SectionLabel>Outputs sin reclamar</SectionLabel>
-                  {claimResult.unclaimed.vtxos.map(vtxo => (
-                    <Row
-                      key={`${vtxo.txid}:${vtxo.vout}`}
-                      label={unclaimedLabel[vtxo.reason]}
-                      value={`${formatSats(vtxo.value)} sats · ${shorten(
-                        vtxo.txid,
-                        8,
-                        6
-                      )}`}
-                      mono
-                    />
-                  ))}
-                </>
-              ) : null}
-
-              {resultTotals.total === 0 ? (
-                <Paragraph muted>
-                  El token no tenía saldo pendiente. Puede que ya se haya
-                  reclamado o que el output haya caducado.
-                </Paragraph>
-              ) : null}
-
-              <Button
-                title="Reclamar otro"
-                variant="secondary"
-                onPress={() => {
-                  setClaimResult(null);
-                  setCashInput('');
-                }}
-              />
-            </Card>
+          {claimResult ? (
+            <CashClaimResultCard
+              result={claimResult}
+              onViewVoucher={
+                claimedId
+                  ? () =>
+                      router.push({
+                        pathname: '/cash/[id]',
+                        params: { id: claimedId },
+                      })
+                  : undefined
+              }
+              onClaimAnother={() => {
+                setClaimResult(null);
+                setClaimedId(null);
+                setCashInput('');
+              }}
+            />
           ) : null}
 
           <Notice tone="warning">
-            Reclama el token antes de que expire la salida. Pasado ese punto el
-            operador puede barrerlo y el barrido directo ya no es posible: el SDK
-            intenta recuperarlo, pero no está garantizado.
+            Reclama el vale antes de que venza la salida. Pasado ese punto el
+            operador puede barrerlo y el barrido directo ya no es posible: el
+            SDK intenta recuperarlo, pero no está garantizado.
           </Notice>
         </>
       )}
-
-      <Card title="Cómo funciona" tone="alt">
-        <Row label="Formato" value={`${expectedHrp}1…`} mono />
-        <Row label="Red" value={network.label} />
-        <Row label="Firma" value="Llave única del token" />
-        <Badge
-          label={network.isMainnet ? 'Dinero real' : 'Bitcoin de prueba'}
-          tone={network.isMainnet ? 'warning' : 'neutral'}
-        />
-      </Card>
     </SettingsScreen>
   );
 }
@@ -735,6 +817,59 @@ const styles = StyleSheet.create({
     color: colors.warning,
     fontSize: 12,
     lineHeight: 17,
+  },
+  mutedText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  voucherList: {
+    gap: spacing.sm,
+  },
+  voucherRow: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  voucherTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  voucherAmount: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  voucherMeta: {
+    color: colors.textMuted,
+    fontSize: 12,
+  },
+  voucherNote: {
+    color: colors.text,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  voucherBottom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  voucherTx: {
+    flex: 1,
+    color: colors.textMuted,
+    fontSize: 11,
+    fontFamily: 'monospace',
+  },
+  voucherChevron: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: '700',
   },
   pressed: {
     opacity: 0.75,
