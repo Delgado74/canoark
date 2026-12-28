@@ -216,7 +216,7 @@ export default function CashVoucherDetailScreen() {
             o que pertenezca a otra red.
           </Paragraph>
           <Button
-            title="Volver a Arkade Cash"
+            title="Volver a Vales"
             variant="secondary"
             onPress={() => router.replace('/settings/cash')}
           />
@@ -241,7 +241,7 @@ export default function CashVoucherDetailScreen() {
       <BackButton />
       <View style={styles.header}>
         <View style={styles.headerTitle}>
-          <Text style={styles.eyebrow}>VALE ARKADE CASH</Text>
+          <Text style={styles.eyebrow}>VALE</Text>
           <Text style={styles.title}>{formatSats(entry.amount)} sats</Text>
         </View>
         <Badge label={statusLabel} tone={cashStatusTone(entry.status)} />

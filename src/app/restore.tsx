@@ -140,8 +140,8 @@ export default function RestoreWalletScreen() {
         <Notice tone="warning">
           La frase recupera las llaves y el saldo Arkade, pero no los datos que
           solo estaban en el móvil anterior: las notas del historial y los
-          Arkade Cash guardados. Si tenías Arkade Cash, necesitas el token
-          original; la frase no los devuelve.
+          vales guardados. Si tenías vales, necesitas el token original; la
+          frase no los devuelve.
         </Notice>
       </Screen>
     );

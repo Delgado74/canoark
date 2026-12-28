@@ -205,17 +205,17 @@ type WalletContextValue = {
   /** Dust del operador: por debajo las salidas no son gastables sueltas. */
   cashDustSats: number;
   /**
-   * Crea un ArkadeCash por `amountSats` y devuelve el token bearer
+   * Crea un vale por `amountSats` y devuelve el token bearer
    * (`arkadecash1…` / `tarkadecash1…`). Quien lo tenga puede reclamarlo.
    */
   createCash: (amountSats: number) => Promise<string>;
   /**
-   * Lee el estado real de un ArkadeCash en el operador/indexer activos
+   * Lee el estado real de un vale en el operador/indexer activos
    * (`available`, `claimed`, `recovering`, `expired`, `exited`, `unissued`).
    */
   readCashStatus: (cashString: string) => Promise<ArkadeCashStatusReport>;
   /**
-   * Reclama un ArkadeCash: barre lo gastable al saldo y devuelve lo que quedó
+   * Reclama un vale: barre lo gastable al saldo y devuelve lo que quedó
    * en recuperación o sin reclamar.
    */
   claimCash: (cashString: string) => Promise<ArkadeCashClaimResult>;
@@ -1015,7 +1015,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async (cashString: string) => {
       const session = await ensureSession();
       const raw = cashString.trim();
-      if (!raw) throw new Error('Introduce un ArkadeCash.');
+      if (!raw) throw new Error('Introduce un vale.');
       return readArkadeCash(
         raw,
         session.wallet.indexerProvider,
@@ -1030,7 +1030,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async (cashString: string) => {
       const session = await ensureSession();
       const raw = cashString.trim();
-      if (!raw) throw new Error('Introduce un ArkadeCash.');
+      if (!raw) throw new Error('Introduce un vale.');
       const result = await session.wallet.claimCash(raw);
       await refresh();
       return result;

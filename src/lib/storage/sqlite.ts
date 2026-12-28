@@ -88,7 +88,7 @@ export function openStorage() {
  * Borra las bases de datos. Debe llamarse DESPUÉS de cerrar la sesión, porque
  * SQLite no permite eliminar un archivo abierto.
  *
- * La base de datos de la app (notas y Arkade Cash guardados) pertenece a la
+ * La base de datos de la app (notas y vales guardados) pertenece a la
  * identidad actual, así que también se elimina al crear/restaurar o borrar.
  */
 export async function wipeStorageDatabases(): Promise<void> {

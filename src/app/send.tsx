@@ -838,10 +838,10 @@ export default function SendScreen() {
       {!assetMode && !destination.trim() ? (
         <Card
           title="¿Pago al portador?"
-          subtitle="Si no tienes una dirección de destino, puedes emitir un vale Arkade Cash y entregarlo a quien deba cobrarlo."
+          subtitle="Si no tienes una dirección de destino, puedes emitir un vale y entregarlo a quien deba cobrarlo."
         >
           <Button
-            title="Emitir vale Arkade Cash"
+            title="Emitir un vale"
             variant="secondary"
             onPress={() =>
               router.push({

@@ -76,7 +76,7 @@ function cashMovements(tokens: SavedCashToken[]): CashMovement[] {
           txid: issue.txid,
           amount: issue.amount > 0 ? issue.amount : entry.amount,
           direction: 'sent',
-          label: 'Arkade Cash emitido',
+          label: 'Vale emitido',
           createdAt: entry.createdAt,
         });
       }
@@ -94,7 +94,7 @@ function cashMovements(tokens: SavedCashToken[]): CashMovement[] {
           txid: claim.txid,
           amount: claim.amount > 0 ? claim.amount : entry.amount,
           direction: 'received',
-          label: 'Arkade Cash reclamado',
+          label: 'Vale reclamado',
           createdAt: entry.claimedAt ?? entry.createdAt,
         });
       }

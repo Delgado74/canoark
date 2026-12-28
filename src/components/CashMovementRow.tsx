@@ -47,7 +47,7 @@ export function CashMovementRow({
           {formatDate(createdAt)} · {shorten(txid, 8, 6)}
         </Text>
         <Text style={styles.status} numberOfLines={1}>
-          Vale Arkade Cash
+          Vale
         </Text>
       </View>
       <View style={styles.right}>

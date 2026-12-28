@@ -351,7 +351,7 @@ export default function CashSettingsScreen() {
     setClaimResult(null);
     setClaimedId(null);
     if (!cashInput.trim()) {
-      setClaimError('Pega un vale Arkade Cash (arkadecash1… / tarkadecash1…).');
+      setClaimError('Pega un vale (arkadecash1… / tarkadecash1…).');
       return;
     }
     if (parsedCash?.error) {
@@ -436,13 +436,13 @@ export default function CashSettingsScreen() {
 
   return (
     <SettingsScreen
-      title="Arkade Cash"
+      title="Vales"
       badge="Vales al portador"
       onRefresh={handleRefresh}
       refreshing={refreshing || cashBusy}
     >
       <Paragraph muted>
-        Un vale Arkade Cash lleva una llave privada y lo puede reclamar quien
+        Un vale lleva una llave privada y lo puede reclamar quien
         lo posea. Aquí ves los vales que emites y los que reclamas, con su
         estado real en el operador, sus TXID y su código QR para entregarlos.
       </Paragraph>
@@ -517,7 +517,7 @@ export default function CashSettingsScreen() {
             <Card>
               <Text style={styles.mutedText}>
                 {filter === 'issued'
-                  ? 'Todavía no has emitido ningún vale Arkade Cash.'
+                  ? 'Todavía no has emitido ningún vale.'
                   : 'Todavía no has reclamado ningún vale emitido por otra persona.'}
               </Text>
               <Button
@@ -568,7 +568,7 @@ export default function CashSettingsScreen() {
         </>
       ) : mode === 'create' ? (
         <>
-          <SectionLabel>EMITIR UN VALE ARKADE CASH</SectionLabel>
+          <SectionLabel>EMITIR UN VALE</SectionLabel>
           <Card>
             <Row
               label="Saldo disponible"
@@ -613,7 +613,7 @@ export default function CashSettingsScreen() {
               </Notice>
             ) : null}
             <Button
-              title="EMITIR VALE ARKADE CASH"
+              title="EMITIR VALE"
               onPress={submitCreate}
               loading={createBusy}
               disabled={createBusy || !amount.trim() || Boolean(amountProblem)}
@@ -693,7 +693,7 @@ export default function CashSettingsScreen() {
         </>
       ) : (
         <>
-          <SectionLabel>RECLAMAR UN VALE ARKADE CASH</SectionLabel>
+          <SectionLabel>RECLAMAR UN VALE</SectionLabel>
           <Card>
             <Field
               label="Token del vale"
@@ -729,7 +729,7 @@ export default function CashSettingsScreen() {
             ) : null}
             {hrpWarning ? <Notice tone="danger">{hrpWarning}</Notice> : null}
             <Button
-              title="RECLAMAR VALE ARKADE CASH"
+              title="RECLAMAR VALE"
               onPress={submitClaim}
               loading={claimBusy}
               disabled={

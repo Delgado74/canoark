@@ -32,7 +32,7 @@ afterAll(() => {
   closeAppDatabase();
 });
 
-describe('appData (notas y Arkade Cash cifrado en reposo)', () => {
+describe('appData (notas y vales cifrados en reposo)', () => {
   it('guarda, busca por TXID y borra notas de movimientos', async () => {
     const now = Date.now();
     await saveTransactionNote({
@@ -80,7 +80,7 @@ describe('appData (notas y Arkade Cash cifrado en reposo)', () => {
     expect(matched?.note).toBe('Cobro café');
   });
 
-  it('cifra tokens Arkade Cash en reposo y permite listar, marcar reclamado y borrar', async () => {
+  it('cifra tokens de vales en reposo y permite listar, marcar reclamado y borrar', async () => {
     const secretToken = 'tarkadecash1qqqqsupersecrettokenvalue1234567890';
     await saveCashToken({
       token: secretToken,

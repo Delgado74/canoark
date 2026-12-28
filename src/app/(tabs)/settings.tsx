@@ -274,8 +274,8 @@ export default function SettingsScreen() {
 
         <MenuRow
           icon="◆"
-          label="Arkade Cash"
-          value="Crear y reclamar"
+          label="Vales"
+          value="Emitir y reclamar"
           onPress={() => router.push('/settings/cash')}
         />
 

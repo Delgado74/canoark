@@ -12,7 +12,7 @@ import { ACTIVE_NETWORK } from '../../constants/network';
 
 /**
  * Datos propios de la app que no pertenecen al SDK: notas de movimientos y
- * Arkade Cash creados por el usuario.
+ * vales creados por el usuario.
  *
  * Vive en su propia base de datos y con un único executor durante todo el
  * proceso, igual que las demás bases: dos conexiones al mismo archivo pueden
@@ -21,7 +21,7 @@ import { ACTIVE_NETWORK } from '../../constants/network';
 export const APP_DB = 'canoark-app.db';
 
 /**
- * Clave local que cifra los Arkade Cash guardados. Vive en SecureStore, no en
+ * Clave local que cifra los vales guardados. Vive en SecureStore, no en
  * la base de datos: los tokens son dinero al portador y no deben quedar
  * legibles aunque alguien copie el archivo SQLite.
  */
@@ -255,7 +255,7 @@ export async function deleteTransactionNote(key: string): Promise<void> {
 }
 
 /* ------------------------------------------------------------------ */
-/* Arkade Cash                                                         */
+/* Vales                                                               */
 /* ------------------------------------------------------------------ */
 
 export type CashTokenStatus =
@@ -373,7 +373,7 @@ function getCashKey(): Promise<Uint8Array> {
     if (stored) {
       const key = hexToBytes(stored);
       if (key.length !== KEY_BYTES) {
-        throw new Error('La clave local de Arkade Cash no es válida.');
+        throw new Error('La clave local de los vales no es válida.');
       }
       return key;
     }
@@ -809,7 +809,7 @@ export function closeAppDatabase(): void {
   }
 }
 
-/** Borra notas y Arkade Cash guardados. Tras crear/restaurar o eliminar la wallet. */
+/** Borra notas y vales guardados. Tras crear/restaurar o eliminar la wallet. */
 export async function wipeAppDatabase(): Promise<void> {
   closeAppDatabase();
   await SecureStore.deleteItemAsync(CASH_KEY).catch(() => undefined);

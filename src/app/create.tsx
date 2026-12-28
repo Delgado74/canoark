@@ -156,7 +156,7 @@ export default function CreateWalletScreen() {
           recuperación. Si pierdes ambas, pierdes los fondos.
         </Notice>
         <Notice tone="info">
-          Los Arkade Cash que crees se guardan cifrados solo en este dispositivo.
+          Los vales que crees se guardan cifrados solo en este dispositivo.
           La frase de recuperación restaura tu saldo, no esos tokens: compártelos
           o cópialos si quieres conservarlos.
         </Notice>
