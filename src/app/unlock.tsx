@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import {
   Badge,
@@ -15,6 +15,7 @@ import {
 import { colors, spacing } from '../constants/theme';
 import { useWallet } from '../hooks/useWallet';
 import { errorMessage } from '../lib/format';
+import { readSavedPassphraseForUnlock } from '../lib/arkade/identity';
 
 export default function UnlockScreen() {
   const {
@@ -25,52 +26,97 @@ export default function UnlockScreen() {
     error,
     biometricAvailable,
     savedPassphraseMode,
+    forgetSavedPassphrase,
   } = useWallet();
   const [localError, setLocalError] = useState<string | null>(null);
   const [passphrase, setPassphrase] = useState('');
-  const [remember, setRemember] = useState(false);
+  const [remember, setRemember] = useState(savedPassphraseMode !== 'none');
+
+  useEffect(() => {
+    setRemember(savedPassphraseMode !== 'none');
+  }, [savedPassphraseMode]);
+
+  // Si la contraseña está recordada en el Keystore, se autorrellena al abrir.
+  // En modo biométrico no se lee hasta pulsar Desbloquear, que pide la huella.
+  useEffect(() => {
+    if (status !== 'locked' || savedPassphraseMode !== 'device') return;
+    let cancelled = false;
+    void readSavedPassphraseForUnlock().then(saved => {
+      if (!cancelled && saved) setPassphrase(saved);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [status, savedPassphraseMode]);
 
   if (status === 'unlocked') return <Redirect href="/(tabs)" />;
   if (status === 'empty') return <Redirect href="/welcome" />;
 
-  const onUnlockWithPassphrase = async () => {
+  const onUnlock = async () => {
     setLocalError(null);
-    if (!passphrase) {
-      setLocalError('Escribe tu passphrase para desbloquear.');
+    try {
+      if (!passphrase) {
+        if (savedPassphraseMode === 'biometric') {
+          await unlock({ useBiometrics: true });
+          router.replace('/(tabs)');
+          return;
+        }
+        if (savedPassphraseMode === 'device') {
+          await unlock({ useSavedPassphrase: true });
+          router.replace('/(tabs)');
+          return;
+        }
+        setLocalError('Escribe tu contraseña para desbloquear.');
+        return;
+      }
+      await unlock({
+        passphrase,
+        savePassphrase: remember && savedPassphraseMode === 'none',
+      });
+      router.replace('/(tabs)');
+    } catch (err) {
+      setLocalError(errorMessage(err));
+    }
+  };
+
+  const onToggleRemember = () => {
+    if (!remember) {
+      setRemember(true);
       return;
     }
-    try {
-      await unlock({ passphrase, savePassphrase: remember });
-      router.replace('/(tabs)');
-    } catch (err) {
-      setLocalError(errorMessage(err));
+    if (savedPassphraseMode === 'none') {
+      setRemember(false);
+      return;
     }
+    Alert.alert(
+      'Dejar de recordar la contraseña',
+      'Si desmarcas esta opción, la contraseña ya no se guardará en este dispositivo. La próxima vez que se bloquee la billetera tendrás que escribirla.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Dejar de recordar',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              try {
+                await forgetSavedPassphrase();
+                setRemember(false);
+              } catch (err) {
+                Alert.alert('Error', errorMessage(err));
+              }
+            })();
+          },
+        },
+      ]
+    );
   };
 
-  const onUnlockWithBiometrics = async () => {
-    setLocalError(null);
-    try {
-      await unlock({ useBiometrics: true });
-      router.replace('/(tabs)');
-    } catch (err) {
-      setLocalError(errorMessage(err));
-    }
-  };
-
-  const onUnlockWithSavedPassphrase = async () => {
-    setLocalError(null);
-    try {
-      await unlock({ useSavedPassphrase: true });
-      router.replace('/(tabs)');
-    } catch (err) {
-      setLocalError(errorMessage(err));
-    }
-  };
-
-  const canUseBiometricsButton =
-    biometricAvailable && savedPassphraseMode === 'biometric';
-  const canUseSavedButton = savedPassphraseMode === 'device';
-  const canRememberPassphrase = savedPassphraseMode === 'none';
+  const unlockDescription =
+    savedPassphraseMode === 'biometric'
+      ? 'Pulsa Desbloquear para confirmar con huella o rostro, o escribe tu contraseña.'
+      : savedPassphraseMode === 'device'
+        ? 'Tu contraseña está recordada en este dispositivo. Pulsa Desbloquear para entrar.'
+        : 'Escribe tu contraseña para descifrar la billetera en este dispositivo.';
 
   return (
     <Screen>
@@ -87,68 +133,54 @@ export default function UnlockScreen() {
         subtitle="Desbloquea para abrir la sesión con el operador de Arkade."
       >
         <Text style={styles.lockIcon}>🔒</Text>
-        <Paragraph muted>
-          Escribe tu passphrase para descifrar la billetera en este dispositivo.
-        </Paragraph>
+        <Paragraph muted>{unlockDescription}</Paragraph>
         {localError ? <ErrorBanner message={localError} /> : null}
         {!localError && error ? <ErrorBanner message={error} /> : null}
 
         <Field
-          label="Passphrase"
+          label="Contraseña"
           value={passphrase}
           onChangeText={setPassphrase}
-          placeholder="Tu passphrase de desbloqueo"
+          placeholder={
+            savedPassphraseMode === 'biometric'
+              ? 'Huella, rostro o tu contraseña'
+              : 'Tu contraseña de desbloqueo'
+          }
           secureTextEntry
           showPasswordToggle
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="off"
         />
-        {canRememberPassphrase ? (
-          <Pressable
-            onPress={() => setRemember(value => !value)}
-            style={styles.checkRow}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: remember }}
-          >
-            <View style={[styles.checkbox, remember && styles.checkboxChecked]}>
-              <Text style={styles.checkboxMark}>{remember ? '✓' : ''}</Text>
-            </View>
-            <Text style={styles.checkLabel}>
-              {biometricAvailable
-                ? 'Guardar para desbloquear con huella o rostro.'
-                : 'Guardar para desbloquear sin escribirla (cifrada en el dispositivo).'}
+        <Pressable
+          onPress={onToggleRemember}
+          style={styles.checkRow}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: remember }}
+          accessibilityLabel="Recordar contraseña"
+        >
+          <View style={[styles.checkbox, remember && styles.checkboxChecked]}>
+            <Text style={styles.checkboxMark}>{remember ? '✓' : ''}</Text>
+          </View>
+          <View style={styles.checkText}>
+            <Text style={styles.checkLabel}>Recordar contraseña</Text>
+            <Text style={styles.checkHint}>
+              {remember
+                ? biometricAvailable
+                  ? 'Se guardará para desbloquear con huella o rostro.'
+                  : 'Se guardará cifrada en este dispositivo.'
+                : 'Tendrás que escribirla cada vez que se bloquee.'}
             </Text>
-          </Pressable>
-        ) : null}
-        <Button
-          title="Desbloquear"
-          onPress={onUnlockWithPassphrase}
-          loading={busy}
-        />
-        {canUseBiometricsButton ? (
-          <Button
-            title="Desbloquear con huella"
-            variant="secondary"
-            onPress={onUnlockWithBiometrics}
-            disabled={busy}
-          />
-        ) : null}
-        {canUseSavedButton ? (
-          <Button
-            title="Desbloquear con passphrase guardada"
-            variant="secondary"
-            onPress={onUnlockWithSavedPassphrase}
-            disabled={busy}
-          />
-        ) : null}
+          </View>
+        </Pressable>
+        <Button title="Desbloquear" onPress={onUnlock} loading={busy} />
       </Card>
 
       {!biometricAvailable ? (
         <Notice tone="info">
-          Este dispositivo no ofrece biometría compatible. Puedes desbloquear con
-          tu passphrase o guardarla cifrada en el dispositivo para no escribirla
-          cada vez.
+          {remember
+            ? 'Este dispositivo no ofrece biometría compatible. La contraseña quedará guardada cifrada por el Keystore del dispositivo.'
+            : 'Este dispositivo no ofrece biometría compatible. Puedes marcar «Recordar contraseña» para guardarla cifrada en el dispositivo.'}
         </Notice>
       ) : null}
     </Screen>
@@ -181,6 +213,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
+  checkText: {
+    flex: 1,
+    gap: 2,
+  },
   checkbox: {
     width: 22,
     height: 22,
@@ -201,8 +237,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   checkLabel: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  checkHint: {
     color: colors.textMuted,
-    fontSize: 13,
-    flex: 1,
+    fontSize: 12,
+    lineHeight: 16,
   },
 });

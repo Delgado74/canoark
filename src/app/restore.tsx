@@ -92,17 +92,17 @@ export default function RestoreWalletScreen() {
     setLocalError(null);
     if (passphrase.length < MIN_PASSPHRASE_LENGTH) {
       setLocalError(
-        `La passphrase debe tener al menos ${MIN_PASSPHRASE_LENGTH} caracteres.`
+        `La contraseña debe tener al menos ${MIN_PASSPHRASE_LENGTH} caracteres.`
       );
       return;
     }
     if (passphrase !== passphraseConfirm) {
-      setLocalError('La passphrase y su confirmación no coinciden.');
+      setLocalError('La contraseña y su confirmación no coinciden.');
       return;
     }
     if (passphraseStrength(passphrase) === 'weak') {
       setLocalError(
-        'Elige una passphrase más fuerte: añade longitud, mayúsculas, números o símbolos.'
+        'Elige una contraseña más fuerte: añade longitud, mayúsculas, números o símbolos.'
       );
       return;
     }
@@ -154,7 +154,7 @@ export default function RestoreWalletScreen() {
         subtitle={
           step === 1
             ? 'Escribe o pega la frase de recuperación de 12 o 24 palabras.'
-            : 'Elige una passphrase nueva para cifrar la billetera en este dispositivo.'
+            : 'Elige una contraseña nueva para cifrar la billetera en este dispositivo.'
         }
         step={step}
         total={2}

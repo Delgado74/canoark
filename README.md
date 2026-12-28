@@ -11,7 +11,7 @@ Billetera Android de [Arkade](https://docs.arkadeos.com) con Expo, React Native 
 - Arkade Intents también define pagos onchain dirigidos con solver: el usuario paga desde su saldo Arkade y el solver aporta el BTC onchain que el cliente reclama para el destinatario. Esta ruta está disponible en Mutinynet y es distinta del envío que hoy ofrece la app.
 - Recepción Lightning con factura o Lightning Address (LNURL).
 - Aviso a pantalla completa cuando entra un pago (Arkade, Lightning u onchain).
-- Mnemónica cifrada con Android Keystore; estado en SQLite.
+- Mnemónica cifrada con una contraseña local (PBKDF2 + XChaCha20-Poly1305) y Android Keystore; estado en SQLite. Con **Recordar contraseña**, al reabrir se autorrellena y se desbloquea con un solo botón; si se desmarca, se avisa y deja de guardarse.
 - Sin EAS Build: APK local con Gradle o GitHub Actions.
 
 ## Qué leer según la tarea

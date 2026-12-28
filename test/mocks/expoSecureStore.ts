@@ -19,7 +19,7 @@ export async function deleteItemAsync(key: string): Promise<void> {
   store.delete(key);
 }
 
-/** En tests no hay biometría: la app debe funcionar solo con passphrase. */
+/** En tests no hay biometría: la app debe funcionar solo con contraseña. */
 export function canUseBiometricAuthentication(): boolean {
   return false;
 }

@@ -286,7 +286,7 @@ export function Field({
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={hidden ? 'Mostrar passphrase' : 'Ocultar passphrase'}
+            accessibilityLabel={hidden ? 'Mostrar contraseña' : 'Ocultar contraseña'}
             onPress={() => setHidden(value => !value)}
             hitSlop={8}
             style={({ pressed }) => [
