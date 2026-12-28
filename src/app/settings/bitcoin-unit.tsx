@@ -8,9 +8,9 @@ import { usePreferences } from '../../hooks/usePreferences';
 import { BITCOIN_UNITS } from '../../lib/preferences';
 
 const HINTS: Record<string, string | undefined> = {
-  BTC: '0,00000000 BTC',
-  sats: '1 000 sats',
-  BIP177: '₿1.000',
+  BTC: '0.00000000 BTC',
+  sats: '1,000 sats',
+  BIP177: '₿1,000',
 };
 
 export default function BitcoinUnitSettingsScreen() {

@@ -11,24 +11,27 @@ import {
   priceFor,
   toFiatAmount,
 } from '../src/lib/fiat';
+import { formatUnits, parseUnits, unitsToInput } from '../src/lib/arkade/assets';
 
 describe('formateo de Bitcoin y fiat', () => {
   it('conserva el signo negativo en formatSats, formatBtc y BIP177', () => {
-    expect(formatSats(-1_500)).toBe('-1.500');
+    expect(formatSats(-1_500)).toBe('-1,500');
     expect(formatSats(null)).toBe('—');
-    expect(formatBtc(-50_000_000)).toBe('-0,50000000');
-    expect(formatBtc(-150_000_000)).toBe('-1,50000000');
-    expect(formatBtc(25_000)).toBe('0,00025000');
+    expect(formatBtc(-50_000_000)).toBe('-0.50000000');
+    expect(formatBtc(-150_000_000)).toBe('-1.50000000');
+    expect(formatBtc(25_000)).toBe('0.00025000');
 
     expect(formatBitcoinParts(-1_000, 'BIP177')).toEqual({
-      value: '-₿1.000',
+      value: '-₿1,000',
       unit: '',
     });
-    expect(formatBitcoinAmount(12_345, 'sats')).toBe('12.345 sats');
+    expect(formatBitcoinAmount(12_345, 'sats')).toBe('12,345 sats');
   });
 
   it('parsea entradas de satoshis ignorando separadores de miles y valores inválidos', () => {
-    expect(satsFromInput('10.000')).toBe(10_000);
+    expect(satsFromInput('10,000')).toBe(10_000);
+    expect(satsFromInput('10,000.90')).toBe(10_000);
+    expect(satsFromInput('10.5')).toBe(10);
     expect(satsFromInput(' 2 500 ')).toBe(2_500);
     expect(satsFromInput('0')).toBe(0);
     expect(satsFromInput('-500')).toBe(0);
@@ -40,7 +43,25 @@ describe('formateo de Bitcoin y fiat', () => {
     expect(priceFor(prices, 'USD')).toBe(100_000);
     expect(priceFor(EMPTY_FIAT_PRICES, 'USD')).toBe(0);
     expect(toFiatAmount(100_000, 'USD', prices)).toBeCloseTo(100, 6);
-    expect(formatFiat(12.5, 'USD')).toBe('$12,50');
+    expect(formatFiat(12.5, 'USD')).toBe('$12.50');
+    expect(formatFiat(1234.5, 'USD')).toBe('$1,234.50');
     expect(formatFiat(350, 'CUP')).toContain('CUP');
+  });
+});
+
+describe('unidades de activos con coma de miles y punto decimal', () => {
+  it('parsea importes con coma de miles y punto de centavos', () => {
+    expect(parseUnits('1,000.50', 2)).toBe(100050n);
+    expect(parseUnits('45.25', 2)).toBe(4525n);
+    expect(parseUnits('1000', 2)).toBe(100000n);
+    expect(parseUnits('1,23', 2)).toBeNull();
+    expect(parseUnits('1.234', 2)).toBeNull();
+  });
+
+  it('formatea importes con coma de miles y punto decimal', () => {
+    expect(formatUnits(100050n, 2)).toBe('1,000.5');
+    expect(formatUnits(4525n, 2)).toBe('45.25');
+    expect(formatUnits(-100050n, 2)).toBe('-1,000.5');
+    expect(unitsToInput(100050n, 2)).toBe('1000.5');
   });
 });

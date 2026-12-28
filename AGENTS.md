@@ -172,6 +172,9 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 - Tabs: Billetera (saldo, Recibir/Enviar), Historial (`wallet.getTransactionHistory()`), Configuración (General/Seguridad/Avanzado, filas expandibles).
 - Stack: `receive` (tabs Arkade/Lightning/Onchain, QR, Copiar/Compartir; acceso «Reclamar vale»), `send` (salida del operador; escáner QR para destino/importe y acceso para emitir un vale si no hay destino), `swap` (BTC/USD en Mutinynet y BTC → onchain con el solver en ambas redes), `cash/[id]` (detalle de vale), `settings/cash` (Configuración → Vales).
 
+## Formato de números
+- Coma para los miles y punto para los decimales: `1,000`, `10,000`, `2.50 USD`, `45.25 CUP`. Aplica a `formatSats`, `formatBtc`, `formatUnits`, `formatFiat` y a los ejemplos de la UI; `satsFromInput` y `parseUnits` aceptan coma de miles (`1,000.50`) y punto decimal, y rechazan comas mal agrupadas.
+
 ## Notas y explorador
 - `send` y la factura Lightning aceptan una nota opcional; se guarda en `canoark-app.db` con `saveTransactionNote({key,note,direction,amount,createdAt})`.
 - Al enviar, la clave es el TXID (Arkade/onchain) o `swap:<id>`; en facturas `invoice:<id>`. `findTransactionNote()` busca por TXID y, si no, por sentido+importe+fecha de la nota (`invoice:`/`swap:`).

@@ -108,7 +108,7 @@ function outcomeLabel(outcome: string): string {
 }
 
 const fixed = (value: number, decimals = 2): string =>
-  value.toFixed(decimals).replace('.', ',');
+  value.toFixed(decimals);
 
 const signedPercent = (value: number): string =>
   `${value >= 0 ? '+' : ''}${fixed(value)} %`;
@@ -268,10 +268,10 @@ export default function SwapScreen() {
    */
   const amountAtomic = useMemo(() => {
     if (mode !== 'usd-to-btc') {
-      const digits = amountText.trim();
-      if (!/^\d+$/.test(digits)) return null;
+      const raw = amountText.trim();
+      if (!/^(\d{1,3}(,\d{3})+|\d+)$/.test(raw)) return null;
       try {
-        return BigInt(digits);
+        return BigInt(raw.replace(/,/g, ''));
       } catch {
         return null;
       }

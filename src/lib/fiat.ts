@@ -95,13 +95,13 @@ export function toFiatAmount(
   return (sats / 100_000_000) * price;
 }
 
-const groupThousands = (value: string, separator: string): string => {
+const groupThousands = (value: string): string => {
   const [whole, fraction] = value.split('.');
-  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
-  return fraction ? `${grouped},${fraction}` : grouped;
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return fraction ? `${grouped}.${fraction}` : grouped;
 };
 
-/** Formatea un importe fiat con separador de miles es-ES. */
+/** Formatea un importe fiat con coma para los miles y punto para los centavos. */
 export function formatFiat(
   amount: number,
   currency: FiatCurrency,
@@ -109,7 +109,7 @@ export function formatFiat(
 ): string {
   if (!Number.isFinite(amount)) return '—';
   const fixed = Math.abs(amount).toFixed(decimals);
-  const formatted = groupThousands(fixed, '.');
+  const formatted = groupThousands(fixed);
   const sign = amount < 0 ? '-' : '';
   const symbol = FIAT_SYMBOLS[currency] ?? '';
   if (symbol) return `${sign}${symbol}${formatted}`;

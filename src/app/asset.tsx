@@ -17,6 +17,7 @@ import { colors, spacing } from '../constants/theme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
 import { useWallet } from '../hooks/useWallet';
 import { shortAssetId, bareAssetId } from '../lib/arkade/assetInfo';
+import { formatFiat } from '../lib/fiat';
 import {
   formatUnits,
   isUsdAssetTicker,
@@ -79,7 +80,7 @@ export default function AssetScreen() {
           </Text>
           {info?.name ? <Text style={styles.heroName}>{info.name}</Text> : null}
           {usd !== null ? (
-            <Text style={styles.heroUsd}>≈ {usd.toFixed(2)} USD</Text>
+            <Text style={styles.heroUsd}>≈ {formatFiat(usd, 'USD')}</Text>
           ) : null}
         </View>
         <Row label="Decimales" value={String(decimals)} />
