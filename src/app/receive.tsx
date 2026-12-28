@@ -313,6 +313,22 @@ export default function ReceiveScreen() {
         ]}
       />
 
+      <Card
+        title="Recibir un vale"
+        subtitle="Si te enviaron un vale al portador, pégalo y reclámalo en tu saldo Arkade."
+      >
+        <Button
+          title="Reclamar vale"
+          variant="secondary"
+          onPress={() =>
+            router.push({
+              pathname: '/settings/cash',
+              params: { mode: 'claim' },
+            })
+          }
+        />
+      </Card>
+
       {localError ? <ErrorBanner message={localError} /> : null}
 
       {tab === 'arkade' && !assetId ? (
