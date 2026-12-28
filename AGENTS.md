@@ -3,7 +3,7 @@
 Fuentes: APIs/términos Arkade → skill + MCP `arkade-docs`. Este archivo → decisiones del proyecto. Conflicto de API: gana doc oficial. Conflicto de decisión: gana este archivo.
 
 ## Versiones (no cambiar sin verificar peer)
-- Expo 58 (`expo@~58.1.3`, `expo-router@~58.1.1`, `react-native-screens~4.31.0`), RN 0.88.2, React 19.3.1 (pin intencional; `expo install --check` pedirá 19.3.0)
+- Expo 58 (`expo@~58.1.3`, `expo-router@~58.1.1`, `react-native-screens~4.31.0`, `expo-camera@~58.0.15`), RN 0.88.2, React 19.3.1 (pin intencional; `expo install --check` pedirá 19.3.0)
 - `@arkade-os/sdk` 0.5.25, `@arkade-os/swap` 0.1.27, `@arkade-os/lnurl-client` 0.9.4
 - Migración al HTLC unificado (`unified-htlc-v1`, issue #33): verificado el 2026-12-26 en Mutinynet y mainnet que ambos solvers sirven el corredor `arkade → onchain` (`claimCovenantOnchainFill` no es export público; el claim por defecto del drive ya lo usa). Los swaps guardados con contratos anteriores a `unified-htlc-v1` no se reconstruyen y el cliente los marca `needs_recovery`. Dependabot ignora `@arkade-os/sdk` y `swap` por completo (los 0.x rompen en parches): actualizar a mano con versión exacta y ejecutar Capa 1 (y Capa 2 si toca swaps). `@arkade-os/sdk@0.5.25`/`swap@0.1.27` traen el cambio rupturante «connect by network, read the chain over Electrum by default».
 - `nostr-tools` **exacto `2.24.1`** (swap lo fija como dependency; antes era peer exacto). No `^2.26.0`. No `--legacy-peer-deps`.
@@ -25,7 +25,7 @@ En textos visibles, comentarios y docs se usa el término actual. En código se 
 | UTXO (en prosa) | output onchain |
 
 - "Dentro de Arkade", nunca "en/sobre Arkade". Un solo operador, nunca "operadores".
-- `test/terminology.test.ts` falla si reaparecen `VTXO`, `ronda`, `Arkade Mint`, `Batch` o el título `Servidor` en `src/app` y `src/components`. La única excepción es el literal del SDK `No VTXOs found`.
+- `test/terminology.test.ts` falla si reaparecen `VTXO`, `ronda`, `Arkade Mint`, `Arkade Cash`, `Batch` o el título `Servidor` en `src/app` y `src/components`. La única excepción es el literal del SDK `No VTXOs found`.
 
 ## Red (inlineada al compilar; no runtime)
 `EXPO_PUBLIC_ARKADE_NETWORK` = `mutinynet` | `mainnet`
@@ -158,6 +158,7 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 | Sin opción biometría (Xiaomi/Android10) | Esperado (BIOMETRIC_STRONG/Class3). Escribir passphrase o guardarla en Keystore (modo `device`, un toque). |
 | Recepción Lightning pendiente | Reabrir app: cliente swaps restaura registros; sincronizar + esperar. |
 | Lightning Address no emite facturas | Sin SSE activa. Mantener Recibir abierta o usar dirección Arkade offline. |
+| Escáner QR sin cámara | Rechazar/aceptar el permiso en el diálogo o abrir Ajustes desde el propio escáner; si se añadió `expo-camera` sin recompilar, reconstruir el APK. |
 
 ## Avisos de pago recibido
 - `useWallet` compara el saldo de cada sincronización (`available + boarding + recoverable`) con el anterior; si sube, publica `receivedPayment` (sats y activos nuevos). `recoverable` cubre salidas virtuales por debajo del dust o barridas, que no suman a `available` pero sí son dinero recibido; el aviso indica que se liquidan en un batch.
@@ -169,7 +170,7 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 ## Pantallas
 - `welcome` (nueva/restaurar), `create` (seed+confirm+passphrase guardada opcional), `restore`, `unlock` (passphrase, recordar passphrase, biometría o passphrase guardada).
 - Tabs: Billetera (saldo, Recibir/Enviar), Historial (`wallet.getTransactionHistory()`), Configuración (General/Seguridad/Avanzado, filas expandibles).
-- Stack: `receive` (tabs Arkade/Lightning/Onchain, QR, Copiar/Compartir), `send` (salida del operador), `swap` (BTC/USD en Mutinynet y BTC → onchain con el solver en ambas redes).
+- Stack: `receive` (tabs Arkade/Lightning/Onchain, QR, Copiar/Compartir; acceso «Reclamar vale»), `send` (salida del operador; acceso para emitir un vale si no hay destino), `swap` (BTC/USD en Mutinynet y BTC → onchain con el solver en ambas redes), `cash/[id]` (detalle de vale), `settings/cash` (Configuración → Vales).
 
 ## Notas y explorador
 - `send` y la factura Lightning aceptan una nota opcional; se guarda en `canoark-app.db` con `saveTransactionNote({key,note,direction,amount,createdAt})`.
@@ -179,9 +180,10 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 
 ## Vales guardados
 - Término visible: **vale / vales**. Evitar «Arkade Cash» en textos, comentarios y docs; en código se conservan `ArkadeCash`, `readArkadeCash`, `arkadecash1…`/`tarkadecash1…` y las rutas/funciones existentes.
-- `settings/cash.tsx` lista vales emitidos y reclamados (`action` `issued`/`claimed`) y abre el detalle `/cash/[id]`, con QR, TXID, reclamación y reintento. También permite emitir desde «Vale» en Enviar cuando no hay destino.
-- `cash_tokens` guarda estado real (`available`/`claimed`/`recovering`/`expired`/`exited`/`unissued`), `issues`/`claims`, `funding_txid`/`claim_txid` y nota. El estado se refresca con `readArkadeCash` al enfocar, volver del segundo plano y mientras el detalle está visible.
+- `settings/cash.tsx` lista vales emitidos y reclamados (`action` `issued`/`claimed`), permite emitir y reclamar, y abre el detalle `/cash/[id]` con QR, copiar/compartir token, TXID con explorador, reclamación y reintento. También se emite desde Enviar cuando no hay destino y se reclama desde Recibir → «Reclamar vale».
+- `cash_tokens` guarda estado real (`available`/`claimed`/`recovering`/`expired`/`exited`/`unissued`), `issues`/`claims`, `funding_txid`/`claim_txid` y nota. El estado se refresca con `readArkadeCash` al enfocar, volver del segundo plano y mientras el detalle está visible (`useCashTokens`, `pollMs` en detalle).
 - En estados terminales (`claimed`/`exited`) se borra el nonce/ciphertext y se conserva el historial sin token. La frase de recuperación **no** recupera los vales guardados ni las notas: son datos locales del dispositivo. La UI lo avisa en crear/restaurar y en Configuración → Vales.
+- QR y cámara: `components/QrScannerModal.tsx` usa `expo-camera` (solo `barcodeTypes: ['qr']`, sin permiso de micrófono: `app.json` plugin con `recordAudioAndroid: false` y `cameraPermission` en español). El QR contiene el token en claro y equivale a él; escanearlo no guarda imágenes. Si el permiso de cámara está denegado permanentemente, el modal remite a los ajustes del sistema. Al ser módulo nativo, tras añadirlo o actualizarlo hay que recompilar el APK.
 
 
 ## Refs

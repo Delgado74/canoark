@@ -3,7 +3,8 @@
 Billetera Android de [Arkade](https://docs.arkadeos.com) con Expo, React Native y `@arkade-os/sdk`.
 
 - Pagos instantáneos dentro de Arkade.
-- Envío y recepción de activos Arkade (Arkade Mint) entre billeteras.
+- Envío y recepción de activos Arkade (Arkade Assets) entre billeteras.
+- Vales al portador: emite un vale desde tu saldo Arkade, compártelo por QR o token y reclámalo pegando el token o escaneando su QR con la cámara. Conserva estado real, TXID e historial de emitidos y reclamados.
 - Pagos Lightning vía solvers: factura BOLT11 o Lightning Address (se resuelve a BOLT11 con LNURL-pay).
 - Envíos a direcciones Bitcoin desde la app por salida colaborativa (`wallet.settle`): el operador participa en la liquidación y no interviene un solver. El destino puede ser cualquier dirección Bitcoin, no solo una dirección propia.
 - Recepción onchain por boarding: se deposita en la dirección de boarding y el operador liquida el depósito; no interviene un solver.
@@ -53,13 +54,23 @@ Salida: `android/app/build/outputs/apk/release/app-release.apk`.
 
 Sin keystore de release, Gradle firma con el de debug (instalable, no publicable). Firma real: ver [`AGENTS.md`](AGENTS.md#firma-apk) o los secretos de GitHub Actions.
 
+## Vales al portador
+
+- **Emitir**: desde **Enviar** sin dirección de destino («Emitir un vale») o desde **Configuración → Vales → Emitir**. Se puede emitir cualquier entero positivo; si el importe queda por debajo del dust del operador se avisa, pero no se bloquea.
+- **Reclamar**: desde **Recibir → Reclamar vale** o **Configuración → Vales → Reclamar**, pegando el token o pulsando **Escanear QR del vale**.
+- **Detalle**: cada vale guardado abre `/cash/[id]` con su estado real, QR, copiar/compartir token, TXID de financiación/reclamo con enlace al explorador, y reclamo o reintento en `recovering`.
+- **Privacidad**: los vales se guardan cifrados solo en este dispositivo (`canoark-app.db`); la frase de recuperación restaura la billetera y el saldo, pero no los vales ni las notas. Los estados terminales (`claimed`/`exited`) conservan el historial sin guardar el secreto.
+- **Cámara**: el escáner usa `expo-camera` solo para leer códigos QR, sin permiso de micrófono ni guardar imágenes. Al añadir o cambiar módulos nativos hay que recompilar el APK.
+
 ## GitHub Actions
 
-`.github/workflows/build-apk.yml` compila en push a `main`, tags `v*` o manualmente. Artifact descargable desde la ejecución.
+- `.github/workflows/build-apk.yml`: APK **debug** para pruebas; solo `workflow_dispatch` o cron semanal (lunes 06:00 UTC). Artifact `canoark-debug-*` durante 7 días. No incluye el bundle de JS: para instalarlo hay que servir Metro (`adb reverse tcp:8081 tcp:8081` + `npx expo start`).
+- `.github/workflows/release-apk.yml`: APK **release firmado**; solo `workflow_dispatch` con input `network` (`mainnet`/`mutinynet`). Exige los secretos de firma, comprueba con `apksigner` que no sea clave debug y sube `canoark-<red>-v<version>-code<versionCode>-run<N>.apk` (90 días).
+- Pruebas: `npm run test:compat` (Capa 1, obligatoria): compatibilidad con los paquetes reales de Arkade y SQLite en memoria; `npm run typecheck`. La Capa 2 de regtest se lanza en PRs con etiqueta `arkade`, tags `v*` o manualmente.
 
 Recomendado si tu red tiene geobloqueos: evita 403/timeouts de `services.gradle.org` y Maven.
 
-Secretos opcionales de firma: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+Secretos requeridos para `release-apk.yml`: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Las vars de red son `ARKADE_NETWORK`, `LNURL_BASE_URL` y `LNURL_DOMAIN`.
 
 ## Variables de entorno
 
@@ -74,12 +85,14 @@ Se inlinean al compilar; no son secretos de ejecución.
 ## Estructura
 
 ```text
-src/app/                 Rutas de expo-router
-src/components/          Componentes de interfaz
-src/hooks/useWallet.tsx  Estado central de la billetera
-src/lib/arkade/          Identidad, cliente SDK y Lightning
-src/lib/storage/         Adaptador SQLite y repositorios
-src/constants/           Red y tema
+src/app/                   Rutas de expo-router
+src/app/cash/[id].tsx      Detalle de un vale (QR, estado, TXID y reclamo)
+src/components/            Componentes de interfaz (incluye QrScannerModal)
+src/hooks/useWallet.tsx    Estado central de la billetera
+src/hooks/useCashTokens.ts Lista y refresco de estado de vales
+src/lib/arkade/            Identidad, cliente SDK, Lightning y vales
+src/lib/storage/           Adaptador SQLite y repositorios (notas y vales)
+src/constants/             Red y tema
 ```
 
 ## Aviso
