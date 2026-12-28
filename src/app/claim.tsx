@@ -10,7 +10,7 @@ import {
 } from '../components/ui';
 import { colors, spacing } from '../constants/theme';
 import { useWallet } from '../hooks/useWallet';
-import { normalizeCashToken } from '../lib/arkade/cash';
+import { extractCashToken } from '../lib/arkade/cash';
 import { setPendingClaim } from '../lib/pendingClaim';
 
 /**
@@ -23,7 +23,7 @@ export default function ClaimLinkScreen() {
   const { status } = useWallet();
 
   const token = useMemo(() => {
-    const candidate = normalizeCashToken(raw);
+    const candidate = extractCashToken(raw);
     if (!candidate) return null;
     try {
       ArkadeCash.fromString(candidate);

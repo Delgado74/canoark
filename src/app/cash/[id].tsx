@@ -28,7 +28,7 @@ import { colors, spacing } from '../../constants/theme';
 import { useCashTokens } from '../../hooks/useCashTokens';
 import { useWallet } from '../../hooks/useWallet';
 import {
-  buildCashClaimLink,
+  buildCashShareMessage,
   CASH_ACTION_LABEL,
   CASH_STATUS_LABEL,
   cashStatusTone,
@@ -175,7 +175,7 @@ export default function CashVoucherDetailScreen() {
   const shareLink = async () => {
     if (!entry?.token) return;
     try {
-      await Share.share({ message: buildCashClaimLink(entry.token) });
+      await Share.share({ message: buildCashShareMessage(entry.token) });
     } catch (error) {
       Alert.alert('No se pudo compartir', errorMessage(error));
     }

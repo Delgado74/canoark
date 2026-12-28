@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import * as Clipboard from 'expo-clipboard';
 import {
   ArkadeCash,
   ArkadeCashCreateError,
@@ -27,10 +28,11 @@ import { colors, spacing } from '../../constants/theme';
 import { useCashTokens } from '../../hooks/useCashTokens';
 import { useWallet } from '../../hooks/useWallet';
 import {
-  buildCashClaimLink,
+  buildCashShareMessage,
   CASH_ACTION_LABEL,
   CASH_STATUS_LABEL,
   cashStatusTone,
+  extractCashToken,
   formatCashDate,
 } from '../../lib/arkade/cash';
 import { errorMessage, formatSats, satsFromInput, shorten } from '../../lib/format';
@@ -315,7 +317,7 @@ export default function CashSettingsScreen() {
 
   const shareClaimLink = async (token: string) => {
     try {
-      await Share.share({ message: buildCashClaimLink(token) });
+      await Share.share({ message: buildCashShareMessage(token) });
     } catch (error) {
       Alert.alert('No se pudo compartir', errorMessage(error));
     }
@@ -346,23 +348,34 @@ export default function CashSettingsScreen() {
 
   useEffect(() => {
     if (!requestedToken) return;
-    setCashInput(requestedToken);
+    setCashInput(extractCashToken(requestedToken) ?? requestedToken);
     setMode('claim');
     setClaimError(null);
     setClaimResult(null);
     setClaimedId(null);
   }, [requestedToken]);
 
+  const extractedCash = useMemo(
+    () => extractCashToken(cashInput),
+    [cashInput]
+  );
+
   const parsedCash = useMemo(() => {
     const raw = cashInput.trim();
     if (!raw) return null;
+    const token = extractedCash ?? raw;
     try {
-      const cash = ArkadeCash.fromString(raw);
-      return { cash, error: null as string | null, hrp: cash.hrp };
+      const cash = ArkadeCash.fromString(token);
+      return { cash, token, error: null as string | null, hrp: cash.hrp };
     } catch (error) {
-      return { cash: null, error: errorMessage(error), hrp: null as string | null };
+      return {
+        cash: null,
+        token: null,
+        error: errorMessage(error),
+        hrp: null as string | null,
+      };
     }
-  }, [cashInput]);
+  }, [cashInput, extractedCash]);
 
   const hrpWarning = useMemo(() => {
     if (!parsedCash?.hrp) return null;
@@ -374,7 +387,10 @@ export default function CashSettingsScreen() {
 
   const handleScan = useCallback(
     (data: string): string | null => {
-      const raw = data.trim();
+      const raw = extractCashToken(data);
+      if (!raw) {
+        return 'Ese QR no contiene un vale válido. Prueba con el QR de un vale.';
+      }
       try {
         ArkadeCash.fromString(raw);
       } catch {
@@ -402,10 +418,16 @@ export default function CashSettingsScreen() {
       setClaimError(parsedCash.error);
       return;
     }
+    const token = parsedCash?.token ?? extractCashToken(cashInput);
+    if (!token) {
+      setClaimError(
+        'No se encontró un token de vale en el texto pegado. Pega el token o el enlace completo.'
+      );
+      return;
+    }
 
     setClaimBusy(true);
     try {
-      const token = cashInput.trim();
       const result = await claimCash(token);
       setClaimResult(result);
       setCashInput('');
@@ -753,8 +775,32 @@ export default function CashSettingsScreen() {
                 setScannerOpen(true);
               }}
             />
+            <Button
+              title="Pegar token o enlace"
+              variant="secondary"
+              onPress={() => {
+                void (async () => {
+                  try {
+                    const clip = await Clipboard.getStringAsync();
+                    const token = extractCashToken(clip);
+                    if (!token) {
+                      setClaimError(
+                        'El portapapeles no contiene un token ni un enlace de vale.'
+                      );
+                      return;
+                    }
+                    setCashInput(token);
+                    setClaimError(null);
+                    setClaimResult(null);
+                    setClaimedId(null);
+                  } catch (error) {
+                    setClaimError(errorMessage(error));
+                  }
+                })();
+              }}
+            />
             <Field
-              label="Token del vale"
+              label="Token o enlace del vale"
               value={cashInput}
               onChangeText={value => {
                 setCashInput(value);
@@ -766,7 +812,7 @@ export default function CashSettingsScreen() {
               multiline
               autoCapitalize="none"
               autoCorrect={false}
-              hint="Pega el token completo, uno por vez."
+              hint="Pega el token completo, el enlace o el mensaje que lo contenga. Se extrae el token automáticamente."
             />
             {parsedCash && !parsedCash.error ? (
               <>
@@ -791,7 +837,10 @@ export default function CashSettingsScreen() {
               onPress={submitClaim}
               loading={claimBusy}
               disabled={
-                claimBusy || !cashInput.trim() || Boolean(parsedCash?.error)
+                claimBusy ||
+                !cashInput.trim() ||
+                !extractedCash ||
+                Boolean(parsedCash?.error)
               }
             />
           </Card>
