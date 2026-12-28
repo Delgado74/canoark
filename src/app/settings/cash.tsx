@@ -324,6 +324,7 @@ export default function CashSettingsScreen() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [claimBusy, setClaimBusy] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
+  const [claimWarning, setClaimWarning] = useState<string | null>(null);
   const [claimResult, setClaimResult] = useState<ArkadeCashClaimResult | null>(
     null
   );
@@ -368,6 +369,7 @@ export default function CashSettingsScreen() {
 
   const submitClaim = async () => {
     setClaimError(null);
+    setClaimWarning(null);
     setClaimResult(null);
     setClaimedId(null);
     if (!cashInput.trim()) {
@@ -388,11 +390,19 @@ export default function CashSettingsScreen() {
 
       const total =
         result.swept + result.recovering.amount + result.unclaimed.amount;
-      await saveCashToken({
-        token,
-        amount: total,
-        action: 'claimed',
-      }).catch(() => undefined);
+      try {
+        await saveCashToken({
+          token,
+          amount: total,
+          action: 'claimed',
+        });
+      } catch (err) {
+        setClaimWarning(
+          `El vale se reclamó, pero no se pudo guardar en tus vales: ${errorMessage(
+            err
+          )}`
+        );
+      }
 
       const before = await reload();
       const id = before.find(entry => entry.token === token)?.id ?? null;
@@ -766,6 +776,9 @@ export default function CashSettingsScreen() {
           </Card>
 
           {claimError ? <ErrorBanner message={claimError} /> : null}
+          {claimWarning ? (
+            <Notice tone="warning">{claimWarning}</Notice>
+          ) : null}
 
           {claimResult ? (
             <CashClaimResultCard

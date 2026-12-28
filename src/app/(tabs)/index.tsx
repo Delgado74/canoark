@@ -10,6 +10,7 @@ import {
   Badge,
   Card,
   ErrorBanner,
+  Notice,
   Screen,
 } from '../../components/ui';
 import { colors, spacing } from '../../constants/theme';
@@ -54,6 +55,8 @@ export default function WalletScreen() {
     refresh,
     refreshing,
     error,
+    syncError,
+    syncWarning,
     walletMode,
   } = useWallet();
   const { bitcoinParts, formatFiatValue, preferences } = usePreferences();
@@ -79,6 +82,12 @@ export default function WalletScreen() {
       </View>
 
       {error ? <ErrorBanner message={error} /> : null}
+      {!error && syncError ? (
+        <ErrorBanner
+          message={`No se pudo actualizar el saldo: ${syncError}`}
+        />
+      ) : null}
+      {syncWarning ? <Notice tone="warning">{syncWarning}</Notice> : null}
 
       <Card>
         <View style={styles.balanceHead}>

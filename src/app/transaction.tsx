@@ -1,4 +1,4 @@
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useMemo } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import {
@@ -23,6 +23,7 @@ import {
   arkadeExplorerTxUrl,
   onchainExplorerTxUrl,
 } from '../lib/arkade/explorer';
+import { openExternalUrl } from '../lib/device';
 import { formatSats } from '../lib/format';
 import {
   formatFullDate,
@@ -184,7 +185,7 @@ export default function TransactionDetailScreen() {
                 title="Ver en el explorador"
                 variant="secondary"
                 onPress={() => {
-                  void Linking.openURL(
+                  void openExternalUrl(
                     entry.chain === 'arkade'
                       ? arkadeExplorerTxUrl(entry.value, network)
                       : onchainExplorerTxUrl(entry.value, network)

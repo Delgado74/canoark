@@ -24,6 +24,30 @@ import {
 } from '../../lib/arkade/lightning';
 import { errorMessage, formatSats, satsFromInput } from '../../lib/format';
 
+function outcomeLabel(outcome: string): string {
+  switch (outcome) {
+    case 'accepted':
+      return 'esperando pago';
+    case 'funding':
+    case 'funded':
+    case 'open':
+      return 'procesando pago';
+    case 'claimed':
+    case 'paid':
+      return 'pago recibido';
+    case 'refunded':
+      return 'reembolsado al pagador';
+    case 'lapsed':
+      return 'expirado';
+    case 'failed':
+      return 'falló';
+    case 'needs_recovery':
+      return 'requiere recuperación manual';
+    default:
+      return outcome;
+  }
+}
+
 export default function LightningAddressScreen() {
   const { address, boardingAddress, status, refresh } = useWallet();
   const lnurl = getLnurlConfig();
@@ -36,6 +60,9 @@ export default function LightningAddressScreen() {
     null
   );
   const [capabilitiesLoaded, setCapabilitiesLoaded] = useState(false);
+  const [capabilitiesError, setCapabilitiesError] = useState<string | null>(
+    null
+  );
   const [registerBusy, setRegisterBusy] = useState(false);
   const [lnurlError, setLnurlError] = useState<string | null>(null);
   const [sessionActive, setSessionActive] = useState(false);
@@ -46,15 +73,39 @@ export default function LightningAddressScreen() {
   const sessionGenRef = useRef(0);
   const mountedRef = useRef(true);
 
+  const loadCapabilities = async () => {
+    setCapabilitiesError(null);
+    try {
+      const caps = await getLnurlCapabilities();
+      setCapabilities(caps);
+    } catch (err) {
+      setCapabilitiesError(errorMessage(err));
+    } finally {
+      setCapabilitiesLoaded(true);
+    }
+  };
+
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const stored = await loadLightningAddress();
-      if (!cancelled) setLnurlAddress(stored);
-      const caps = await getLnurlCapabilities();
-      if (!cancelled) {
-        setCapabilities(caps);
-        setCapabilitiesLoaded(true);
+      try {
+        const stored = await loadLightningAddress();
+        if (!cancelled) setLnurlAddress(stored);
+      } catch (err) {
+        if (!cancelled) {
+          setLnurlError(
+            `No se pudo leer la dirección guardada: ${errorMessage(err)}`
+          );
+        }
+      }
+      if (cancelled) return;
+      try {
+        const caps = await getLnurlCapabilities();
+        if (!cancelled) setCapabilities(caps);
+      } catch (err) {
+        if (!cancelled) setCapabilitiesError(errorMessage(err));
+      } finally {
+        if (!cancelled) setCapabilitiesLoaded(true);
       }
     })();
     return () => {
@@ -147,14 +198,14 @@ export default function LightningAddressScreen() {
           },
           onOutcome: (_swapId, outcome) => {
             if (!isCurrent()) return;
-            setLastEvent(`Recepción: ${outcome}`);
+            setLastEvent(`Recepción: ${outcomeLabel(outcome)}`);
             if (outcome === 'claimed' || outcome === 'paid') {
               void refresh();
             }
           },
           onError: err => {
             if (!isCurrent()) return;
-            setLnurlError(err.message);
+            setLnurlError(errorMessage(err));
           },
         },
         { maxFeeSats: feeSats }
@@ -211,6 +262,17 @@ export default function LightningAddressScreen() {
         </>
       ) : !capabilitiesLoaded ? (
         <Paragraph muted>Cargando opciones del servidor…</Paragraph>
+      ) : capabilitiesError ? (
+        <>
+          <ErrorBanner
+            message={`No se pudieron cargar las opciones del servidor LNURL: ${capabilitiesError}`}
+          />
+          <Button
+            title="Reintentar"
+            variant="secondary"
+            onPress={() => void loadCapabilities()}
+          />
+        </>
       ) : (
         <>
           {selfAllowed ? (

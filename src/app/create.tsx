@@ -7,7 +7,6 @@ import {
   View,
 } from 'react-native';
 import { Redirect, router } from 'expo-router';
-import * as Clipboard from 'expo-clipboard';
 import {
   Badge,
   Button,
@@ -35,6 +34,7 @@ import {
   MIN_PASSPHRASE_LENGTH,
 } from '../lib/arkade/identity';
 import type { WalletMode } from '../lib/arkade/walletMode';
+import { copyToClipboard } from '../lib/device';
 import { errorMessage } from '../lib/format';
 
 type Step = 1 | 2 | 3 | 4;
@@ -71,11 +71,11 @@ export default function CreateWalletScreen() {
   };
 
   const copyPhrase = async () => {
-    await Clipboard.setStringAsync(mnemonic);
-    Alert.alert(
-      'Frase copiada',
-      'No la pegues en chats ni la guardes en la nube. Guárdala offline.'
-    );
+    await copyToClipboard(mnemonic, {
+      alertTitle: 'Frase copiada',
+      alertMessage:
+        'No la pegues en chats ni la guardes en la nube. Guárdala offline.',
+    });
   };
 
   const nextFromSeed = () => {

@@ -56,6 +56,8 @@ export function useCashTokens(options?: { pollMs?: number }) {
     try {
       const local = await listCashTokens();
       if (mountedRef.current) setTokens(local);
+      let failedStatuses = 0;
+      let firstFailure: string | null = null;
       for (const entry of local) {
         if (!entry.token || isTerminalCashStatus(entry.status)) continue;
         try {
@@ -68,15 +70,24 @@ export function useCashTokens(options?: { pollMs?: number }) {
               claims: report.claims,
             }
           );
-        } catch {
+        } catch (err) {
           // Un fallo de red o un operador distinto no invalida el registro
-          // local: el siguiente refresco lo vuelve a intentar.
+          // local: el siguiente refresco lo vuelve a intentar, pero avisamos
+          // de que el estado mostrado puede estar desactualizado.
+          failedStatuses += 1;
+          if (!firstFailure) firstFailure = errorMessage(err);
         }
       }
       const next = await listCashTokens();
       if (mountedRef.current) {
         setTokens(next);
-        setError(null);
+        setError(
+          failedStatuses > 0
+            ? `No se pudo actualizar el estado de ${failedStatuses} ${
+                failedStatuses === 1 ? 'vale' : 'vales'
+              }: ${firstFailure}`
+            : null
+        );
       }
     } catch (err) {
       if (mountedRef.current) setError(errorMessage(err));
