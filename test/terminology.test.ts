@@ -21,6 +21,7 @@ const RULES: Rule[] = [
   { name: 'commitment transaction (usar «transacción de compromiso»)', pattern: /\bcommitment transaction\b/i },
   { name: 'batch swap (usar «intercambio por lotes»)', pattern: /\bbatch swap\b/i },
   { name: 'Arkade Mint (usar «Arkade Assets»)', pattern: /\bArkade Mint\b/i },
+  { name: 'Arkade Cash (usar «Vale» o «Vales»)', pattern: /\bArkade Cash\b/i },
   { name: 'ASP / Ark server (usar «operador»)', pattern: /\b(?:ASP|ark server)\b/i },
   { name: 'arkoor / out-of-round (usar «transacción Arkade»)', pattern: /\b(?:arkoor|out-of-round)\b/i },
   { name: 'virtual mempool (usar «ejecución offchain»)', pattern: /\bvirtual mempool\b/i },

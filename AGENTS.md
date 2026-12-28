@@ -58,8 +58,8 @@ En textos visibles, comentarios y docs se usa el término actual. En código se 
 - `src/lib/storage/sqlite.ts` adapta `expo-sqlite` a `SQLExecutor` (`run`/`get`/`all`).
 - `canoark-wallet.db`: `SQLiteWalletRepository`, `SQLiteContractRepository`, `SQLiteIntentRepository`.
 - `canoark-swaps.db`: `SQLiteAssetSwapRepository`.
-- `canoark-app.db` (`src/lib/storage/appData.ts`): notas de movimientos y Arkade Cash guardados. Base y executor propios, abiertos de forma perezosa.
-- Arkade Cash cifrado en reposo: token con XChaCha20-Poly1305 (`nonce`+`ciphertext`), clave 32B en `expo-secure-store` (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`); la tabla guarda `token_hash` (SHA-256) para buscar/marcar/borrar sin descifrar. Las filas antiguas en claro se migran solas en la primera operación de cash, dentro de una transacción. En el SDK 0.5.25 el subdust de un ArkadeCash ya no es un motivo de `unclaimed` (`recovering` lo cubre); los motivos son `already-spent`, `exited`, `has-assets`, `sweep-failed`, `recovery-failed`.
+- `canoark-app.db` (`src/lib/storage/appData.ts`): notas de movimientos y vales guardados. Base y executor propios, abiertos de forma perezosa.
+- Vales cifrados en reposo: token con XChaCha20-Poly1305 (`nonce`+`ciphertext`), clave 32B en `expo-secure-store` (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`); la tabla guarda `token_hash` (SHA-256) para buscar/marcar/borrar sin descifrar. Las filas antiguas en claro se migran solas en la primera operación de cash, dentro de una transacción. En el SDK 0.5.25 el subdust de un vale ya no es un motivo de `unclaimed` (`recovering` lo cubre); los motivos son `already-spent`, `exited`, `has-assets`, `sweep-failed`, `recovery-failed`.
 - **Un executor por archivo durante todo el proceso.** Dos executors = escrituras intercaladas.
 - `wipeStorageDatabases()`: cerrar conexiones + `SQLite.deleteDatabaseAsync()`. Ejecutar tras cerrar sesión SDK.
 
@@ -177,11 +177,12 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 - `src/components/TransactionNote.tsx` permite ver/editar/borrar la nota en el detalle de cualquier movimiento.
 - Enlaces: `src/lib/arkade/explorer.ts` → `arkadeExplorerTxUrl()` (`explorerUrl/tx/…`) y `onchainExplorerTxUrl()` (`onchainExplorerUrl/tx/…`). Se muestran en la pantalla de éxito del envío y en el detalle del historial.
 
-## Arkade Cash guardado
-- `createCash` (`settings/cash.tsx`) guarda cada token en `cash_tokens` (`saveCashToken`) con importe y nota opcional; también los tokens pendientes de confirmación.
-- Modo «Guardados» lista los tokens de la red activa; se pueden compartir por la hoja del sistema (SMS, Bluetooth, etc.) sin conexión, copiar, reclamar o eliminar de la lista.
-- Reclamar un token guardado lo marca como `claimed` (`markCashClaimed`). Borrar la wallet/restaurar también borra esta base.
-- La frase de recuperación **no** recupera los Arkade Cash guardados ni las notas: son datos locales del dispositivo. La UI lo avisa en crear/restaurar y en Configuración → Arkade Cash.
+## Vales guardados
+- Término visible: **vale / vales**. Evitar «Arkade Cash» en textos, comentarios y docs; en código se conservan `ArkadeCash`, `readArkadeCash`, `arkadecash1…`/`tarkadecash1…` y las rutas/funciones existentes.
+- `settings/cash.tsx` lista vales emitidos y reclamados (`action` `issued`/`claimed`) y abre el detalle `/cash/[id]`, con QR, TXID, reclamación y reintento. También permite emitir desde «Vale» en Enviar cuando no hay destino.
+- `cash_tokens` guarda estado real (`available`/`claimed`/`recovering`/`expired`/`exited`/`unissued`), `issues`/`claims`, `funding_txid`/`claim_txid` y nota. El estado se refresca con `readArkadeCash` al enfocar, volver del segundo plano y mientras el detalle está visible.
+- En estados terminales (`claimed`/`exited`) se borra el nonce/ciphertext y se conserva el historial sin token. La frase de recuperación **no** recupera los vales guardados ni las notas: son datos locales del dispositivo. La UI lo avisa en crear/restaurar y en Configuración → Vales.
+
 
 ## Refs
 - <https://docs.arkadeos.com/llms.txt>

@@ -13,9 +13,11 @@ import {
   ArkAddress,
   ArkNote,
   Estimator,
+  readArkadeCash,
   VtxoScript,
   hasBoardingTxExpired,
   type ArkadeCashClaimResult,
+  type ArkadeCashStatusReport,
   type ArkTransaction,
   type ExecutorEvent,
   type ExitQuote,
@@ -200,15 +202,20 @@ type WalletContextValue = {
   loadCoins: () => Promise<CoinView[]>;
   /** Canjea una o varias notas Ark separadas por espacios. */
   redeemNotes: (note: string) => Promise<void>;
-  /** Importe mínimo (dust) que acepta el operador para un ArkadeCash. */
+  /** Dust del operador: por debajo las salidas no son gastables sueltas. */
   cashDustSats: number;
   /**
-   * Crea un ArkadeCash por `amountSats` y devuelve el token bearer
+   * Crea un vale por `amountSats` y devuelve el token bearer
    * (`arkadecash1…` / `tarkadecash1…`). Quien lo tenga puede reclamarlo.
    */
   createCash: (amountSats: number) => Promise<string>;
   /**
-   * Reclama un ArkadeCash: barre lo gastable al saldo y devuelve lo que quedó
+   * Lee el estado real de un vale en el operador/indexer activos
+   * (`available`, `claimed`, `recovering`, `expired`, `exited`, `unissued`).
+   */
+  readCashStatus: (cashString: string) => Promise<ArkadeCashStatusReport>;
+  /**
+   * Reclama un vale: barre lo gastable al saldo y devuelve lo que quedó
    * en recuperación o sin reclamar.
    */
   claimCash: (cashString: string) => Promise<ArkadeCashClaimResult>;
@@ -987,11 +994,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const createCash = useCallback(
     async (amountSats: number) => {
       const session = await ensureSession();
-      const dust = Number(session.wallet.dustAmount);
-      if (!Number.isSafeInteger(amountSats) || amountSats < dust) {
-        throw new Error(
-          `El importe debe ser un número entero de sats igual o mayor que ${dust}.`
-        );
+      if (!Number.isSafeInteger(amountSats) || amountSats <= 0) {
+        throw new Error('El importe debe ser un número entero positivo de sats.');
       }
       try {
         const cash = await session.wallet.createCash(amountSats);
@@ -1007,11 +1011,26 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [ensureSession, refresh]
   );
 
+  const readCashStatus = useCallback(
+    async (cashString: string) => {
+      const session = await ensureSession();
+      const raw = cashString.trim();
+      if (!raw) throw new Error('Introduce un vale.');
+      return readArkadeCash(
+        raw,
+        session.wallet.indexerProvider,
+        await session.wallet.getOperatorInfo(),
+        session.wallet.onchainProvider
+      );
+    },
+    [ensureSession]
+  );
+
   const claimCash = useCallback(
     async (cashString: string) => {
       const session = await ensureSession();
       const raw = cashString.trim();
-      if (!raw) throw new Error('Introduce un ArkadeCash.');
+      if (!raw) throw new Error('Introduce un vale.');
       const result = await session.wallet.claimCash(raw);
       await refresh();
       return result;
@@ -1370,6 +1389,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     redeemNotes,
     cashDustSats,
     createCash,
+    readCashStatus,
     claimCash,
     applyWalletMode,
     settleBoarding,

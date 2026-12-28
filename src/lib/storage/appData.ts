@@ -12,7 +12,7 @@ import { ACTIVE_NETWORK } from '../../constants/network';
 
 /**
  * Datos propios de la app que no pertenecen al SDK: notas de movimientos y
- * Arkade Cash creados por el usuario.
+ * vales creados por el usuario.
  *
  * Vive en su propia base de datos y con un único executor durante todo el
  * proceso, igual que las demás bases: dos conexiones al mismo archivo pueden
@@ -21,7 +21,7 @@ import { ACTIVE_NETWORK } from '../../constants/network';
 export const APP_DB = 'canoark-app.db';
 
 /**
- * Clave local que cifra los Arkade Cash guardados. Vive en SecureStore, no en
+ * Clave local que cifra los vales guardados. Vive en SecureStore, no en
  * la base de datos: los tokens son dinero al portador y no deben quedar
  * legibles aunque alguien copie el archivo SQLite.
  */
@@ -50,9 +50,15 @@ const CASH_SCHEMA = `
     network TEXT NOT NULL,
     amount INTEGER NOT NULL,
     note TEXT NOT NULL DEFAULT '',
-    status TEXT NOT NULL DEFAULT 'active',
+    status TEXT NOT NULL DEFAULT 'available',
+    action TEXT NOT NULL DEFAULT 'issued',
     created_at INTEGER NOT NULL,
     claimed_at INTEGER,
+    updated_at INTEGER NOT NULL DEFAULT 0,
+    funding_txid TEXT,
+    claim_txid TEXT,
+    issues_json TEXT NOT NULL DEFAULT '[]',
+    claims_json TEXT NOT NULL DEFAULT '[]',
     nonce TEXT NOT NULL,
     ciphertext TEXT NOT NULL
   );
@@ -105,6 +111,34 @@ function db(): SQLite.SQLiteDatabase {
     needsCashMigration =
       columns.length > 0 &&
       !columns.some(column => column.name === 'token_hash');
+    if (!needsCashMigration) {
+      // Bases cifradas anteriores a la opción A: añade las columnas nuevas sin
+      // perder los tokens guardados.
+      const existing = new Set(columns.map(column => column.name));
+      const additions: [string, string][] = [
+        ['action', "TEXT NOT NULL DEFAULT 'issued'"],
+        ['updated_at', 'INTEGER NOT NULL DEFAULT 0'],
+        ['funding_txid', 'TEXT'],
+        ['claim_txid', 'TEXT'],
+        ['issues_json', "TEXT NOT NULL DEFAULT '[]'"],
+        ['claims_json', "TEXT NOT NULL DEFAULT '[]'"],
+      ];
+      for (const [name, ddl] of additions) {
+        if (!existing.has(name)) {
+          opened.execSync(`ALTER TABLE cash_tokens ADD COLUMN ${name} ${ddl}`);
+        }
+      }
+      opened.execSync(
+        "UPDATE cash_tokens SET status = 'available' WHERE status = 'active'"
+      );
+      opened.execSync(
+        'UPDATE cash_tokens SET updated_at = created_at WHERE updated_at = 0'
+      );
+      // Los vales ya terminales no deben conservar el secreto tras migrar.
+      opened.execSync(
+        "UPDATE cash_tokens SET nonce = '', ciphertext = '' WHERE status IN ('claimed', 'exited')"
+      );
+    }
     database = opened;
   }
   return database;
@@ -221,26 +255,59 @@ export async function deleteTransactionNote(key: string): Promise<void> {
 }
 
 /* ------------------------------------------------------------------ */
-/* Arkade Cash                                                         */
+/* Vales                                                               */
 /* ------------------------------------------------------------------ */
 
-export type CashTokenStatus = 'active' | 'claimed';
+export type CashTokenStatus =
+  | 'available'
+  | 'claimed'
+  | 'recovering'
+  | 'expired'
+  | 'exited'
+  | 'unissued';
+
+export type CashTokenAction = 'issued' | 'claimed';
+
+/** Importe de la parte del vale que movió una transacción concreta. */
+export type CashTokenTx = { txid: string; amount: number };
 
 export type SavedCashToken = {
-  token: string;
+  /** Hash del token: identifica el registro aunque el secreto se haya borrado. */
+  id: string;
+  /** `null` cuando el vale ya es terminal y su secreto se eliminó. */
+  token: string | null;
   amount: number;
   note: string;
+  action: CashTokenAction;
   status: CashTokenStatus;
+  fundingTxid: string | null;
+  claimTxid: string | null;
+  issues: CashTokenTx[];
+  claims: CashTokenTx[];
   createdAt: number;
   claimedAt: number | null;
+  updatedAt: number;
+};
+
+export type CashStatusUpdate = {
+  status: CashTokenStatus;
+  issues?: CashTokenTx[];
+  claims?: CashTokenTx[];
 };
 
 type CashRow = {
+  token_hash: string;
   amount: number;
   note: string;
   status: string;
+  action: string;
   created_at: number;
   claimed_at: number | null;
+  updated_at: number;
+  funding_txid: string | null;
+  claim_txid: string | null;
+  issues_json: string;
+  claims_json: string;
   nonce: string;
   ciphertext: string;
 };
@@ -258,6 +325,45 @@ type LegacyCashRow = {
 let cashKeyPromise: Promise<Uint8Array> | null = null;
 let cashReadyPromise: Promise<Uint8Array> | null = null;
 
+const CASH_STATUSES: CashTokenStatus[] = [
+  'available',
+  'claimed',
+  'recovering',
+  'expired',
+  'exited',
+  'unissued',
+];
+
+function normalizeCashStatus(value: string): CashTokenStatus {
+  if (value === 'active') return 'available';
+  return CASH_STATUSES.includes(value as CashTokenStatus)
+    ? (value as CashTokenStatus)
+    : 'available';
+}
+
+function parseCashTxs(raw: string): CashTokenTx[] {
+  try {
+    const parsed: unknown = JSON.parse(raw || '[]');
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map(entry => {
+        if (!entry || typeof entry !== 'object') return null;
+        const { txid, amount } = entry as { txid?: unknown; amount?: unknown };
+        if (typeof txid !== 'string' || !txid) return null;
+        return {
+          txid,
+          amount:
+            typeof amount === 'number' && Number.isFinite(amount)
+              ? Math.round(amount)
+              : 0,
+        };
+      })
+      .filter((entry): entry is CashTokenTx => entry !== null);
+  } catch {
+    return [];
+  }
+}
+
 /** Clave XChaCha20 del dispositivo. Se crea una sola vez y queda en SecureStore. */
 function getCashKey(): Promise<Uint8Array> {
   if (cashKeyPromise) return cashKeyPromise;
@@ -267,7 +373,7 @@ function getCashKey(): Promise<Uint8Array> {
     if (stored) {
       const key = hexToBytes(stored);
       if (key.length !== KEY_BYTES) {
-        throw new Error('La clave local de Arkade Cash no es válida.');
+        throw new Error('La clave local de los vales no es válida.');
       }
       return key;
     }
@@ -299,7 +405,8 @@ function encryptToken(
   };
 }
 
-function decryptToken(row: CashRow, key: Uint8Array): string {
+function decryptToken(row: CashRow, key: Uint8Array): string | null {
+  if (!row.ciphertext || !row.nonce) return null;
   const plaintext = xchacha20poly1305(key, hexToBytes(row.nonce)).decrypt(
     hexToBytes(row.ciphertext)
   );
@@ -307,12 +414,19 @@ function decryptToken(row: CashRow, key: Uint8Array): string {
 }
 
 const toCash = (row: CashRow, key: Uint8Array): SavedCashToken => ({
+  id: row.token_hash,
   token: decryptToken(row, key),
   amount: row.amount,
   note: row.note,
-  status: row.status === 'claimed' ? 'claimed' : 'active',
+  action: row.action === 'claimed' ? 'claimed' : 'issued',
+  status: normalizeCashStatus(row.status),
+  fundingTxid: row.funding_txid || null,
+  claimTxid: row.claim_txid || null,
+  issues: parseCashTxs(row.issues_json),
+  claims: parseCashTxs(row.claims_json),
   createdAt: row.created_at,
   claimedAt: row.claimed_at,
+  updatedAt: row.updated_at || row.created_at,
 });
 
 /**
@@ -327,28 +441,36 @@ async function migrateCashTokens(key: Uint8Array): Promise<void> {
        FROM cash_tokens`
   );
 
-  const encrypted = legacy.map(row => ({
-    hash: tokenHash(row.token),
-    network: row.network,
-    amount: row.amount,
-    note: row.note,
-    status: row.status,
-    createdAt: row.created_at,
-    claimedAt: row.claimed_at,
-    ...encryptToken(row.token, key),
-  }));
+  const encrypted = legacy.map(row => {
+    const status = normalizeCashStatus(row.status);
+    const secret =
+      status === 'claimed' || status === 'exited'
+        ? { nonce: '', ciphertext: '' }
+        : encryptToken(row.token, key);
+    return {
+      hash: tokenHash(row.token),
+      network: row.network,
+      amount: row.amount,
+      note: row.note,
+      status,
+      createdAt: row.created_at,
+      claimedAt: row.claimed_at,
+      ...secret,
+    };
+  });
 
   await database.withTransactionAsync(async () => {
-    await database.execAsync(
+    database.execSync(
       'ALTER TABLE cash_tokens RENAME TO cash_tokens_legacy'
     );
-    await database.execAsync(CASH_SCHEMA);
+    database.execSync(CASH_SCHEMA);
     for (const row of encrypted) {
       await database.runAsync(
         `INSERT OR REPLACE INTO cash_tokens
-           (token_hash, network, amount, note, status, created_at, claimed_at,
-            nonce, ciphertext)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (token_hash, network, amount, note, status, action, created_at,
+            claimed_at, updated_at, funding_txid, claim_txid, issues_json,
+            claims_json, nonce, ciphertext)
+         VALUES (?, ?, ?, ?, ?, 'issued', ?, ?, ?, NULL, NULL, '[]', '[]', ?, ?)`,
         [
           row.hash,
           row.network,
@@ -357,12 +479,13 @@ async function migrateCashTokens(key: Uint8Array): Promise<void> {
           row.status,
           row.createdAt,
           row.claimedAt,
+          row.createdAt,
           row.nonce,
           row.ciphertext,
         ]
       );
     }
-    await database.execAsync('DROP TABLE cash_tokens_legacy');
+    database.execSync('DROP TABLE cash_tokens_legacy');
   });
 
   needsCashMigration = false;
@@ -390,26 +513,34 @@ export async function saveCashToken(params: {
   token: string;
   amount: number;
   note?: string;
+  action?: CashTokenAction;
 }): Promise<void> {
   const token = params.token.trim();
   if (!token) return;
 
   const key = await ensureCashReady();
   const { nonce, ciphertext } = encryptToken(token, key);
+  const now = Date.now();
   await db().runAsync(
     `INSERT INTO cash_tokens
-       (token_hash, network, amount, note, status, created_at, claimed_at,
-        nonce, ciphertext)
-     VALUES (?, ?, ?, ?, 'active', ?, NULL, ?, ?)
+       (token_hash, network, amount, note, status, action, created_at,
+        claimed_at, updated_at, funding_txid, claim_txid, issues_json,
+        claims_json, nonce, ciphertext)
+     VALUES (?, ?, ?, ?, 'available', ?, ?, NULL, ?, NULL, NULL, '[]', '[]', ?, ?)
      ON CONFLICT(token_hash) DO UPDATE SET
        amount = excluded.amount,
-       note = CASE WHEN excluded.note <> '' THEN excluded.note ELSE cash_tokens.note END`,
+       note = CASE WHEN excluded.note <> '' THEN excluded.note ELSE cash_tokens.note END,
+       updated_at = excluded.updated_at,
+       nonce = CASE WHEN cash_tokens.ciphertext = '' THEN excluded.nonce ELSE cash_tokens.nonce END,
+       ciphertext = CASE WHEN cash_tokens.ciphertext = '' THEN excluded.ciphertext ELSE cash_tokens.ciphertext END`,
     [
       tokenHash(token),
       ACTIVE_NETWORK.name,
       Math.round(params.amount),
       params.note?.trim() ?? '',
-      Date.now(),
+      params.action === 'claimed' ? 'claimed' : 'issued',
+      now,
+      now,
       nonce,
       ciphertext,
     ]
@@ -419,7 +550,9 @@ export async function saveCashToken(params: {
 export async function listCashTokens(): Promise<SavedCashToken[]> {
   const key = await ensureCashReady();
   const rows = await db().getAllAsync<CashRow>(
-    `SELECT amount, note, status, created_at, claimed_at, nonce, ciphertext
+    `SELECT token_hash, amount, note, status, action, created_at, claimed_at,
+            updated_at, funding_txid, claim_txid, issues_json, claims_json,
+            nonce, ciphertext
        FROM cash_tokens
       WHERE network = ?
       ORDER BY created_at DESC`,
@@ -428,13 +561,103 @@ export async function listCashTokens(): Promise<SavedCashToken[]> {
   return rows.map(row => toCash(row, key));
 }
 
-export async function markCashClaimed(token: string): Promise<void> {
+export async function findCashTokenById(
+  id: string
+): Promise<SavedCashToken | null> {
+  const key = await ensureCashReady();
+  const row = await db().getFirstAsync<CashRow>(
+    `SELECT token_hash, amount, note, status, action, created_at, claimed_at,
+            updated_at, funding_txid, claim_txid, issues_json, claims_json,
+            nonce, ciphertext
+       FROM cash_tokens
+      WHERE network = ? AND token_hash = ?
+      LIMIT 1`,
+    [ACTIVE_NETWORK.name, id]
+  );
+  return row ? toCash(row, key) : null;
+}
+
+/**
+ * Actualiza el estado real del vale con lo que devuelve `readArkadeCash`.
+ * En estados terminales (`claimed`/`exited`) borra el nonce y el ciphertext:
+ * el historial se conserva, pero el secreto deja de estar en el dispositivo.
+ */
+export async function updateCashTokenStatus(
+  target: { id?: string; token?: string },
+  update: CashStatusUpdate
+): Promise<void> {
   await ensureCashReady();
+  const id = target.id ?? (target.token ? tokenHash(target.token.trim()) : '');
+  if (!id) return;
+
+  const now = Date.now();
+  const terminal = update.status === 'claimed' || update.status === 'exited';
+  const issuesJson =
+    update.issues && update.issues.length > 0
+      ? JSON.stringify(update.issues)
+      : null;
+  const claimsJson =
+    update.claims && update.claims.length > 0
+      ? JSON.stringify(update.claims)
+      : null;
+  const fundingTxid = update.issues?.[0]?.txid ?? null;
+  const claimTxid = update.claims?.[0]?.txid ?? null;
+
   await db().runAsync(
     `UPDATE cash_tokens
-        SET status = 'claimed', claimed_at = ?
+        SET status = ?,
+            updated_at = ?,
+            claimed_at = CASE
+              WHEN ? = 'claimed' AND claimed_at IS NULL THEN ?
+              ELSE claimed_at
+            END,
+            funding_txid = CASE
+              WHEN ? IS NOT NULL THEN ?
+              ELSE funding_txid
+            END,
+            claim_txid = CASE
+              WHEN ? IS NOT NULL THEN ?
+              ELSE claim_txid
+            END,
+            issues_json = CASE
+              WHEN ? IS NOT NULL THEN ?
+              ELSE issues_json
+            END,
+            claims_json = CASE
+              WHEN ? IS NOT NULL THEN ?
+              ELSE claims_json
+            END,
+            nonce = CASE WHEN ? THEN '' ELSE nonce END,
+            ciphertext = CASE WHEN ? THEN '' ELSE ciphertext END
       WHERE network = ? AND token_hash = ?`,
-    [Date.now(), ACTIVE_NETWORK.name, tokenHash(token.trim())]
+    [
+      update.status,
+      now,
+      update.status,
+      now,
+      fundingTxid,
+      fundingTxid,
+      claimTxid,
+      claimTxid,
+      issuesJson,
+      issuesJson,
+      claimsJson,
+      claimsJson,
+      terminal ? 1 : 0,
+      terminal ? 1 : 0,
+      ACTIVE_NETWORK.name,
+      id,
+    ]
+  );
+}
+
+export async function markCashClaimed(
+  token: string,
+  params?: { claims?: CashTokenTx[] }
+): Promise<void> {
+  await updateCashTokenStatus(
+    { token },
+    { status: 'claimed', claims: params?.claims }
   );
 }
 
@@ -443,6 +666,14 @@ export async function deleteCashToken(token: string): Promise<void> {
   await db().runAsync(
     'DELETE FROM cash_tokens WHERE network = ? AND token_hash = ?',
     [ACTIVE_NETWORK.name, tokenHash(token.trim())]
+  );
+}
+
+export async function deleteCashTokenById(id: string): Promise<void> {
+  await ensureCashReady();
+  await db().runAsync(
+    'DELETE FROM cash_tokens WHERE network = ? AND token_hash = ?',
+    [ACTIVE_NETWORK.name, id]
   );
 }
 
@@ -578,7 +809,7 @@ export function closeAppDatabase(): void {
   }
 }
 
-/** Borra notas y Arkade Cash guardados. Tras crear/restaurar o eliminar la wallet. */
+/** Borra notas y vales guardados. Tras crear/restaurar o eliminar la wallet. */
 export async function wipeAppDatabase(): Promise<void> {
   closeAppDatabase();
   await SecureStore.deleteItemAsync(CASH_KEY).catch(() => undefined);
