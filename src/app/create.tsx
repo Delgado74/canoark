@@ -98,17 +98,17 @@ export default function CreateWalletScreen() {
     setLocalError(null);
     if (passphrase.length < MIN_PASSPHRASE_LENGTH) {
       setLocalError(
-        `La passphrase debe tener al menos ${MIN_PASSPHRASE_LENGTH} caracteres.`
+        `La contraseña debe tener al menos ${MIN_PASSPHRASE_LENGTH} caracteres.`
       );
       return;
     }
     if (passphrase !== passphraseConfirm) {
-      setLocalError('La passphrase y su confirmación no coinciden.');
+      setLocalError('La contraseña y su confirmación no coinciden.');
       return;
     }
     if (passphraseStrength(passphrase) === 'weak') {
       setLocalError(
-        'Elige una passphrase más fuerte: añade longitud, mayúsculas, números o símbolos.'
+        'Elige una contraseña más fuerte: añade longitud, mayúsculas, números o símbolos.'
       );
       return;
     }
@@ -152,7 +152,7 @@ export default function CreateWalletScreen() {
           onDone={() => router.replace('/(tabs)')}
         />
         <Notice tone="warning">
-          La passphrase protege este dispositivo, pero no sustituye a la frase de
+          La contraseña protege este dispositivo, pero no sustituye a la frase de
           recuperación. Si pierdes ambas, pierdes los fondos.
         </Notice>
         <Notice tone="info">

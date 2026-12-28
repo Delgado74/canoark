@@ -15,17 +15,17 @@ import { ACTIVE_NETWORK } from '../../constants/network';
 
 /**
  * La mnemónica NUNCA se guarda legible: se cifra con una clave derivada de la
- * passphrase del usuario. SecureStore solo actúa como caja fuerte del blob ya
- * cifrado, de modo que la passphrase protege la semilla incluso si alguien
+ * contraseña del usuario. SecureStore solo actúa como caja fuerte del blob ya
+ * cifrado, de modo que la contraseña protege la semilla incluso si alguien
  * consigue leer los datos de la app.
  */
 const VAULT_KEY = 'canoark.vault.v1';
-/** Passphrase cifrada por el Keystore y protegida con biometría (opcional). */
+/** Contraseña cifrada por el Keystore y protegida con biometría (opcional). */
 const BIOMETRIC_KEY = 'canoark.passphraseBio.v1';
 /** Bandera sin autenticación: indica que existe desbloqueo biométrico. */
 const BIOMETRIC_FLAG_KEY = 'canoark.biometricEnabled.v1';
 /**
- * Passphrase cifrada por el Keystore sin prompt biométrico. Solo se usa en
+ * Contraseña cifrada por el Keystore sin prompt biométrico. Solo se usa en
  * dispositivos sin biometría Class 3, cuando el usuario elige guardarla.
  */
 const DEVICE_PASSPHRASE_KEY = 'canoark.passphraseDevice.v1';
@@ -91,7 +91,7 @@ export function normalizeMnemonic(mnemonic: string): string {
 export function validatePassphrase(passphrase: string): void {
   if (passphrase.length < MIN_PASSPHRASE_LENGTH) {
     throw new Error(
-      `La passphrase debe tener al menos ${MIN_PASSPHRASE_LENGTH} caracteres.`
+      `La contraseña debe tener al menos ${MIN_PASSPHRASE_LENGTH} caracteres.`
     );
   }
 }
@@ -188,7 +188,7 @@ function decryptVault(blob: VaultBlob, passphrase: string): string {
     );
     phrase = decodePhrase(plaintext);
   } catch {
-    throw new Error('Passphrase incorrecta. Inténtalo de nuevo.');
+    throw new Error('Contraseña incorrecta. Inténtalo de nuevo.');
   } finally {
     key?.fill(0);
     plaintext?.fill(0);
@@ -215,7 +215,7 @@ async function deleteLegacySecrets(): Promise<void> {
 
 /**
  * Lee una wallet del esquema antiguo (semilla guardada directamente en
- * SecureStore). Solo sirve para migrarla al esquema cifrado con passphrase.
+ * SecureStore). Solo sirve para migrarla al esquema cifrado con contraseña.
  */
 async function readLegacyMnemonic(): Promise<string | null> {
   const needsAuth =
@@ -284,11 +284,26 @@ export async function getSavedPassphraseMode(): Promise<SavedPassphraseMode> {
   }
 }
 
+/**
+ * Devuelve la contraseña guardada en modo `device` para autorrellenar el campo
+ * al desbloquear. En modo biométrico devuelve null: leerla exige autenticación
+ * y el botón Desbloquear la solicita directamente.
+ */
+export async function readSavedPassphraseForUnlock(): Promise<string | null> {
+  const mode = await getSavedPassphraseMode();
+  if (mode !== 'device') return null;
+  try {
+    return await SecureStore.getItemAsync(DEVICE_PASSPHRASE_KEY, secureOptions);
+  } catch {
+    return null;
+  }
+}
+
 export interface CreateWalletOptions {
   mnemonic: string;
   passphrase: string;
   /**
-   * Guarda la passphrase para desbloquear sin escribirla. Con biometría
+   * Guarda la contraseña para desbloquear sin escribirla. Con biometría
    * Class 3 se protege con `requireAuthentication`; sin ella, queda cifrada
    * por el Keystore del dispositivo.
    */
@@ -333,13 +348,13 @@ function modeResult(mode: SavedPassphraseMode): SavedPassphraseResult {
   return { savedPassphraseMode: mode, biometricEnabled: mode === 'biometric' };
 }
 
-/** Guarda la passphrase (previa verificación) para desbloqueo sin escribirla. */
+/** Guarda la contraseña (previa verificación) para desbloqueo sin escribirla. */
 export async function savePassphraseForUnlock(
   passphrase: string,
   options: { useBiometrics?: boolean } = {}
 ): Promise<SavedPassphraseResult> {
   validatePassphrase(passphrase);
-  // Verifica que la passphrase descifra la bóveda antes de guardarla.
+  // Verifica que la contraseña descifra la bóveda antes de guardarla.
   await loadWalletMnemonicWithPassphrase(passphrase);
 
   if (!(await SecureStore.isAvailableAsync())) {
@@ -357,19 +372,19 @@ export async function savePassphraseForUnlock(
   } catch {
     await clearSavedPassphraseSecrets();
     throw new Error(
-      'No se pudo guardar la passphrase en el almacenamiento seguro.'
+      'No se pudo guardar la contraseña en el almacenamiento seguro.'
     );
   }
   return modeResult(mode);
 }
 
-/** Deja de guardar la passphrase para desbloqueo rápido. */
+/** Deja de guardar la contraseña para desbloqueo rápido. */
 export async function disableSavedPassphrase(): Promise<void> {
   await clearSavedPassphraseSecrets();
 }
 
 /**
- * Crea la bóveda cifrada. La passphrase es siempre obligatoria; guardarla es
+ * Crea la bóveda cifrada. La contraseña es siempre obligatoria; guardarla es
  * opcional (biometría Class 3 si está disponible; si no, Keystore del equipo).
  */
 export async function createWalletSecrets({
@@ -398,7 +413,7 @@ export async function createWalletSecrets({
     try {
       mode = await writeSavedPassphrase(passphrase, true);
     } catch {
-      // Si guardar falla, la wallet sigue siendo usable con passphrase.
+      // Si guardar falla, la wallet sigue siendo usable con contraseña.
       await clearSavedPassphraseSecrets();
       mode = 'none';
     }
@@ -448,13 +463,13 @@ export async function loadWalletMnemonicWithBiometrics(): Promise<string> {
   } catch {
     // Huellas cambiadas o clave invalidada por el Keystore.
     throw new Error(
-      'No se pudo usar la biometría. Introduce tu passphrase para desbloquear.'
+      'No se pudo usar la biometría. Introduce tu contraseña para desbloquear.'
     );
   }
 
   if (!passphrase) {
     throw new Error(
-      'No se pudo recuperar la passphrase biométrica. Introduce tu passphrase.'
+      'No se pudo recuperar la contraseña biométrica. Introduce tu contraseña.'
     );
   }
 
@@ -462,7 +477,7 @@ export async function loadWalletMnemonicWithBiometrics(): Promise<string> {
 }
 
 /**
- * Desbloquea con la passphrase guardada en el dispositivo. Si el modo es
+ * Desbloquea con la contraseña guardada en el dispositivo. Si el modo es
  * biométrico, se pide autenticación; si es `device`, se lee del Keystore.
  */
 export async function loadWalletMnemonicWithSavedPassphrase(): Promise<string> {
@@ -471,7 +486,7 @@ export async function loadWalletMnemonicWithSavedPassphrase(): Promise<string> {
     return loadWalletMnemonicWithBiometrics();
   }
   if (mode !== 'device') {
-    throw new Error('No hay una passphrase guardada en este dispositivo.');
+    throw new Error('No hay una contraseña guardada en este dispositivo.');
   }
 
   let passphrase: string | null = null;
@@ -482,12 +497,12 @@ export async function loadWalletMnemonicWithSavedPassphrase(): Promise<string> {
     );
   } catch {
     throw new Error(
-      'No se pudo leer la passphrase guardada. Introduce tu passphrase.'
+      'No se pudo leer la contraseña guardada. Introduce tu contraseña.'
     );
   }
   if (!passphrase) {
     throw new Error(
-      'No se pudo recuperar la passphrase guardada. Introduce tu passphrase.'
+      'No se pudo recuperar la contraseña guardada. Introduce tu contraseña.'
     );
   }
   return loadWalletMnemonicWithPassphrase(passphrase);
@@ -496,7 +511,7 @@ export async function loadWalletMnemonicWithSavedPassphrase(): Promise<string> {
 export interface ChangePassphraseResult extends SavedPassphraseResult {}
 
 /**
- * Re-cifra la MISMA semilla con una passphrase nueva. No cambia el esquema de
+ * Re-cifra la MISMA semilla con una contraseña nueva. No cambia el esquema de
  * custodia: sigue siendo PBKDF2 + XChaCha20-Poly1305 en SecureStore.
  */
 export async function changeWalletPassphrase(

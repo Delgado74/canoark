@@ -160,10 +160,10 @@ export default function SettingsScreen() {
       });
       setPassToSave('');
       Alert.alert(
-        'Passphrase guardada',
+        'Contraseña guardada',
         mode === 'biometric'
           ? 'La próxima vez podrás desbloquear con huella o rostro.'
-          : 'La passphrase quedó cifrada por el Keystore del dispositivo. Podrás desbloquear con un toque.'
+          : 'La contraseña quedó cifrada por el Keystore del dispositivo. Podrás desbloquear con un toque.'
       );
     } catch (err) {
       Alert.alert('Error', errorMessage(err));
@@ -174,8 +174,8 @@ export default function SettingsScreen() {
 
   const forgetPassphrase = () => {
     Alert.alert(
-      'Olvidar passphrase guardada',
-      'Tendrás que escribir tu passphrase la próxima vez que se bloquee la billetera.',
+      'Olvidar contraseña guardada',
+      'Tendrás que escribir tu contraseña la próxima vez que se bloquee la billetera.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -375,8 +375,8 @@ export default function SettingsScreen() {
             savedPassphraseMode === 'biometric'
               ? 'Biometría'
               : savedPassphraseMode === 'device'
-                ? 'Passphrase guardada'
-                : 'Passphrase'
+                ? 'Contraseña guardada'
+                : 'Contraseña'
           }
           open={open === 'lock'}
           onToggle={() => toggle('lock')}
@@ -388,8 +388,8 @@ export default function SettingsScreen() {
             {savedPassphraseMode === 'biometric'
               ? 'huella o rostro.'
               : savedPassphraseMode === 'device'
-                ? 'un toque usando la passphrase guardada.'
-                : 'tu passphrase.'}
+                ? 'un toque usando la contraseña guardada.'
+                : 'tu contraseña.'}
           </Paragraph>
           <Segmented
             value={preferences.autoLockMinutes}
@@ -400,14 +400,14 @@ export default function SettingsScreen() {
             <>
               <Paragraph muted>
                 {biometricAvailable
-                  ? 'Guarda tu passphrase para desbloquear con huella o rostro sin escribirla. Se cifra con el Keystore del dispositivo y exige biometría al usarla.'
-                  : 'Sin biometría compatible, puedes guardar la passphrase cifrada por el Keystore del dispositivo para desbloquear sin escribirla. Cualquiera con acceso al teléfono desbloqueado y a CanoArk podría abrirla.'}
+                  ? 'Marca Recordar contraseña para desbloquear con huella o rostro sin escribirla. Se cifra con el Keystore del dispositivo y exige biometría al usarla.'
+                  : 'Sin biometría compatible, puedes marcar Recordar contraseña para guardarla cifrada por el Keystore del dispositivo y desbloquear sin escribirla. Cualquiera con acceso al teléfono desbloqueado y a CanoArk podría abrirla.'}
               </Paragraph>
               <Field
-                label="Passphrase actual"
+                label="Contraseña actual"
                 value={passToSave}
                 onChangeText={setPassToSave}
-                placeholder="Escribe tu passphrase para guardarla"
+                placeholder="Escribe tu contraseña para guardarla"
                 secureTextEntry
                 showPasswordToggle
                 autoCapitalize="none"
@@ -417,8 +417,8 @@ export default function SettingsScreen() {
               <Button
                 title={
                   biometricAvailable
-                    ? 'Guardar passphrase con biometría'
-                    : 'Guardar passphrase en este dispositivo'
+                    ? 'Recordar contraseña con biometría'
+                    : 'Recordar contraseña en este dispositivo'
                 }
                 onPress={rememberPassphrase}
                 loading={savingPassphrase}
@@ -429,11 +429,11 @@ export default function SettingsScreen() {
             <>
               <Paragraph muted>
                 {savedPassphraseMode === 'biometric'
-                  ? 'Tu passphrase está guardada cifrada y protegida por biometría. Puedes olvidarla y volver a escribirla siempre que quieras.'
-                  : 'Tu passphrase está guardada cifrada por el Keystore del dispositivo. Cualquiera con acceso al teléfono desbloqueado y a CanoArk puede abrir la billetera.'}
+                  ? 'Tu contraseña está guardada cifrada y protegida por biometría. Puedes olvidarla y volver a escribirla siempre que quieras.'
+                  : 'Tu contraseña está guardada cifrada por el Keystore del dispositivo. Cualquiera con acceso al teléfono desbloqueado y a CanoArk puede abrir la billetera.'}
               </Paragraph>
               <Button
-                title="Olvidar passphrase guardada"
+                title="Olvidar contraseña guardada"
                 variant="secondary"
                 onPress={forgetPassphrase}
               />

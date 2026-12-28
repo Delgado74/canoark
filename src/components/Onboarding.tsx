@@ -193,7 +193,7 @@ export function PassphraseStrengthBar({ value }: { value: string }) {
 const strengthTip: Record<PassphraseStrength, string> = {
   weak: `Usa al menos ${MIN_PASSPHRASE_LENGTH} caracteres. Mejor si mezclas mayúsculas, números y símbolos.`,
   fair: 'Puedes mejorarla añadiendo más longitud o símbolos.',
-  strong: 'Buena passphrase: larga y con varios tipos de carácter.',
+  strong: 'Buena contraseña: larga y con varios tipos de carácter.',
 };
 
 export function SecuritySetup({
@@ -223,11 +223,11 @@ export function SecuritySetup({
   return (
     <>
       <Card
-        title="Passphrase de desbloqueo"
+        title="Contraseña de desbloqueo"
         subtitle="Cifra la frase de recuperación en este dispositivo. No se guarda en claro."
       >
         <Field
-          label="Passphrase"
+          label="Contraseña"
           value={passphrase}
           onChangeText={onChangePassphrase}
           placeholder={`Mínimo ${MIN_PASSPHRASE_LENGTH} caracteres`}
@@ -242,10 +242,10 @@ export function SecuritySetup({
           <Text style={styles.tip}>{strengthTip[level]}</Text>
         ) : null}
         <Field
-          label="Confirmar passphrase"
+          label="Confirmar contraseña"
           value={confirm}
           onChangeText={onChangeConfirm}
-          placeholder="Repite la passphrase"
+          placeholder="Repite la contraseña"
           secureTextEntry
           showPasswordToggle
           autoCapitalize="none"
@@ -253,11 +253,11 @@ export function SecuritySetup({
           autoComplete="off"
         />
         {confirm && confirm !== passphrase ? (
-          <Text style={styles.mismatch}>Las passphrases no coinciden.</Text>
+          <Text style={styles.mismatch}>Las contraseñas no coinciden.</Text>
         ) : null}
         <Paragraph muted>
           Si la olvidas, necesitarás la frase de recuperación para volver a
-          entrar. No hay recuperación de la passphrase.
+          entrar. No hay recuperación de la contraseña.
         </Paragraph>
       </Card>
 
@@ -295,15 +295,18 @@ export function SecuritySetup({
         <View style={[styles.checkbox, useBiometrics && styles.checkboxChecked]}>
           <Text style={styles.checkboxMark}>{useBiometrics ? '✓' : ''}</Text>
         </View>
-        <Text style={styles.checkLabel}>
-          {biometricAvailable
-            ? 'Guardar la passphrase para desbloquear con huella o rostro en este dispositivo.'
-            : 'Guardar la passphrase cifrada en el Keystore para desbloquear sin escribirla.'}
-        </Text>
+        <View style={styles.checkText}>
+          <Text style={styles.checkLabel}>Recordar contraseña</Text>
+          <Text style={styles.checkHint}>
+            {biometricAvailable
+              ? 'Se guardará para desbloquear con huella o rostro en este dispositivo.'
+              : 'Se guardará cifrada en el Keystore para desbloquear sin escribirla.'}
+          </Text>
+        </View>
       </Pressable>
       {useBiometrics && !biometricAvailable ? (
         <Notice tone="warning">
-          Este dispositivo no ofrece biometría compatible. La passphrase quedará
+          Este dispositivo no ofrece biometría compatible. La contraseña quedará
           cifrada por el Keystore: cualquiera que desbloquee el teléfono y abra
           CanoArk podrá entrar. Puedes desactivarlo y escribirla cada vez.
         </Notice>
@@ -311,7 +314,7 @@ export function SecuritySetup({
       {!biometricAvailable && !useBiometrics ? (
         <Notice tone="info">
           Este dispositivo no ofrece biometría compatible con SecureStore. Puedes
-          escribir la passphrase al desbloquear o guardarla cifrada en el
+          escribir la contraseña al desbloquear o guardarla cifrada en el
           dispositivo.
         </Notice>
       ) : null}
@@ -442,11 +445,19 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
   },
-  checkLabel: {
+  checkText: {
     flex: 1,
+    gap: 2,
+  },
+  checkLabel: {
     color: colors.text,
     fontSize: 14,
-    lineHeight: 20,
+    fontWeight: '600',
+  },
+  checkHint: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 16,
   },
   strengthRow: {
     flexDirection: 'row',

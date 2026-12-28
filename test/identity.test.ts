@@ -12,6 +12,7 @@ import {
   isValidMnemonic,
   loadWalletMnemonicWithPassphrase,
   loadWalletMnemonicWithSavedPassphrase,
+  readSavedPassphraseForUnlock,
   normalizeMnemonic,
   savePassphraseForUnlock,
 } from '../src/lib/arkade/identity';
@@ -67,7 +68,7 @@ describe('identidad Arkade', () => {
     expect(isValidMnemonic('no es una frase')).toBe(false);
   });
 
-  it('cifra la bóveda con passphrase y la restaura sin exponer la frase', async () => {
+  it('cifra la bóveda con contraseña y la restaura sin exponer la frase', async () => {
     const passphrase = 'passphrase-de-prueba';
     await createWalletSecrets({ mnemonic: MNEMONIC, passphrase });
 
@@ -75,7 +76,7 @@ describe('identidad Arkade', () => {
     expect(restored).toBe(MNEMONIC);
     await expect(
       loadWalletMnemonicWithPassphrase('passphrase-equivocada')
-    ).rejects.toThrow('Passphrase incorrecta');
+    ).rejects.toThrow('Contraseña incorrecta');
   });
 
   it('distingue una bóveda dañada de la ausencia de billetera', async () => {
@@ -111,7 +112,7 @@ describe('identidad Arkade', () => {
     }
   });
 
-  it('guarda la passphrase cifrada en el Keystore y desbloquea sin escribirla', async () => {
+  it('guarda la contraseña cifrada en el Keystore y desbloquea sin escribirla', async () => {
     const passphrase = 'passphrase-de-prueba';
     await createWalletSecrets({ mnemonic: MNEMONIC, passphrase });
     expect(await getSavedPassphraseMode()).toBe('none');
@@ -123,26 +124,28 @@ describe('identidad Arkade', () => {
     expect(saved.biometricEnabled).toBe(false);
     expect(await getSavedPassphraseMode()).toBe('device');
     expect(await loadWalletMnemonicWithSavedPassphrase()).toBe(MNEMONIC);
+    expect(await readSavedPassphraseForUnlock()).toBe(passphrase);
 
     await disableSavedPassphrase();
     expect(await getSavedPassphraseMode()).toBe('none');
+    expect(await readSavedPassphraseForUnlock()).toBeNull();
     await expect(loadWalletMnemonicWithSavedPassphrase()).rejects.toThrow(
-      'No hay una passphrase guardada'
+      'No hay una contraseña guardada'
     );
   });
 
-  it('no guarda una passphrase incorrecta', async () => {
+  it('no guarda una contraseña incorrecta', async () => {
     await createWalletSecrets({
       mnemonic: MNEMONIC,
       passphrase: 'passphrase-de-prueba',
     });
     await expect(
       savePassphraseForUnlock('passphrase-equivocada')
-    ).rejects.toThrow('Passphrase incorrecta');
+    ).rejects.toThrow('Contraseña incorrecta');
     expect(await getSavedPassphraseMode()).toBe('none');
   });
 
-  it('al cambiar la passphrase actualiza la copia guardada', async () => {
+  it('al cambiar la contraseña actualiza la copia guardada', async () => {
     await createWalletSecrets({
       mnemonic: MNEMONIC,
       passphrase: 'passphrase-de-prueba',
@@ -162,10 +165,10 @@ describe('identidad Arkade', () => {
     ).toBe(MNEMONIC);
     await expect(
       loadWalletMnemonicWithPassphrase('passphrase-de-prueba')
-    ).rejects.toThrow('Passphrase incorrecta');
+    ).rejects.toThrow('Contraseña incorrecta');
   });
 
-  it('deja de guardar la passphrase al desactivar la opción', async () => {
+  it('deja de guardar la contraseña al desactivar la opción', async () => {
     await createWalletSecrets({
       mnemonic: MNEMONIC,
       passphrase: 'passphrase-de-prueba',
@@ -181,7 +184,7 @@ describe('identidad Arkade', () => {
     expect(changed.savedPassphraseMode).toBe('none');
     expect(await getSavedPassphraseMode()).toBe('none');
     await expect(loadWalletMnemonicWithSavedPassphrase()).rejects.toThrow(
-      'No hay una passphrase guardada'
+      'No hay una contraseña guardada'
     );
   });
 
@@ -200,6 +203,7 @@ describe('identidad Arkade', () => {
       expect(created.savedPassphraseMode).toBe('biometric');
       expect(created.biometricEnabled).toBe(true);
       expect(await getSavedPassphraseMode()).toBe('biometric');
+      expect(await readSavedPassphraseForUnlock()).toBeNull();
       expect(await loadWalletMnemonicWithSavedPassphrase()).toBe(MNEMONIC);
 
       const changed = await changeWalletPassphrase(

@@ -146,7 +146,7 @@ type WalletContextValue = {
   biometricAvailable: boolean;
   /** true si la wallet guardada tiene desbloqueo biométrico configurado. */
   biometricEnabled: boolean;
-  /** Cómo está guardada la passphrase para desbloqueo rápido. */
+  /** Cómo está guardada la contraseña para desbloqueo rápido. */
   savedPassphraseMode: SavedPassphraseMode;
   clearError: () => void;
   createWallet: (input: {
@@ -158,17 +158,17 @@ type WalletContextValue = {
   unlock: (options?: {
     passphrase?: string;
     useBiometrics?: boolean;
-    /** Usa la passphrase guardada en el dispositivo (modo `device`). */
+    /** Usa la contraseña guardada en el dispositivo (modo `device`). */
     useSavedPassphrase?: boolean;
-    /** Tras verificar la passphrase escrita, guárdala para desbloquear sin escribirla. */
+    /** Tras verificar la contraseña escrita, guárdala para desbloquear sin escribirla. */
     savePassphrase?: boolean;
   }) => Promise<void>;
-  /** Guarda la passphrase (verificada) para desbloquear sin escribirla. */
+  /** Guarda la contraseña (verificada) para desbloquear sin escribirla. */
   savePassphrase: (
     passphrase: string,
     options?: { useBiometrics?: boolean }
   ) => Promise<SavedPassphraseMode>;
-  /** Olvida la passphrase guardada. */
+  /** Olvida la contraseña guardada. */
   forgetSavedPassphrase: () => Promise<void>;
   lock: () => Promise<void>;
   wipe: () => Promise<void>;
@@ -227,8 +227,8 @@ type WalletContextValue = {
    */
   settleBoarding: () => Promise<number>;
   /**
-   * Cambia la passphrase que cifra la semilla en este dispositivo. Si
-   * `savePassphrase` es true, actualiza también la passphrase guardada.
+   * Cambia la contraseña que cifra la semilla en este dispositivo. Si
+   * `savePassphrase` es true, actualiza también la contraseña guardada.
    */
   changePassphrase: (
     currentPassphrase: string,

@@ -44,15 +44,15 @@ En textos visibles, comentarios y docs se usa el término actual. En código se 
 - `index.js` debe polyfillear `crypto.getRandomValues` con `require` (no `import`) antes de `expo-router/entry`. `package.json`: `"main": "index.js"`.
 
 ## Mnemónica (no tocar sin migración + test de restore)
-- 12 palabras (`@scure/bip39`), passphrase obligatoria ≥8, nunca en claro.
+- 12 palabras (`@scure/bip39`), contraseña obligatoria ≥8, nunca en claro. El término visible es **contraseña** (no «passphrase»); los identificadores internos (`Passphrase`, `savedPassphraseMode`, claves `canoark.passphrase*.v1`) se conservan.
 - Cifrado: PBKDF2-HMAC-SHA256 210000 iter, salt 16B + XChaCha20-Poly1305.
 - Blob `{v,kdf,iter,salt,nonce,ciphertext}` en `expo-secure-store` `WHEN_UNLOCKED_THIS_DEVICE_ONLY`.
-- Guardar passphrase es opcional (`canoark.passphraseSaved.v1`): con `canUseBiometricAuthentication()` (BIOMETRIC_STRONG/Class3) se guarda con `requireAuthentication:true` (`mode='biometric'`); sin biometría se guarda cifrada por el Keystore (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`, `mode='device'`) con aviso explícito. Se activa/olvida en Configuración → Seguridad → Bloqueo, en `unlock` (casilla) o al crear/restaurar; se actualiza al cambiar passphrase.
+- Recordar contraseña es opcional (`canoark.passphraseSaved.v1`): con `canUseBiometricAuthentication()` (BIOMETRIC_STRONG/Class3) se guarda con `requireAuthentication:true` (`mode='biometric'`); sin biometría se guarda cifrada por el Keystore (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`, `mode='device'`) con aviso explícito. Se activa/olvida en Configuración → Seguridad → Bloqueo, en `unlock` (casilla «Recordar contraseña») o al crear/restaurar; se actualiza al cambiar contraseña. Al reabrir con modo `device`, la contraseña se autorrellena y solo hay un botón **Desbloquear**; con `biometric`, ese botón pide huella/rostro. Si en `unlock` se desmarca la casilla con una contraseña guardada, se avisa y se olvida.
 - Android 10: `canUseBiometricAuthentication()` = false → sin prompt biométrico (evita `Biometric authentication status is unknown`); el modo `device` permite desbloquear con un toque.
 - Marcador `canoark.hasWallet.v1` (no dispara prompt biométrico al arrancar).
-- Migrar `canoark.mnemonic.v1` → esquema cifrado en primer unlock con passphrase.
-- Huellas invalidadas → avisar, desbloquear con passphrase, no perder wallet.
-- Bloqueo configurable en background (`AppState`; 2 min, 5 min, 10 min, 1 h, 6 h, 12 h o 24 h; por defecto 6 h): cierra sesión SDK + borra mnemónica de memoria. Con passphrase guardada el desbloqueo es con huella (`biometric`) o un toque (`device`); tras cerrar sesión a mano o vencer el bloqueo no se desbloquea solo.
+- Migrar `canoark.mnemonic.v1` → esquema cifrado en primer unlock con contraseña.
+- Huellas invalidadas → avisar, desbloquear con contraseña, no perder wallet.
+- Bloqueo configurable en background (`AppState`; 2 min, 5 min, 10 min, 1 h, 6 h, 12 h o 24 h; por defecto 6 h): cierra sesión SDK + borra mnemónica de memoria. Con contraseña guardada el desbloqueo es con huella (`biometric`) o un toque (`device`); tras cerrar sesión a mano o vencer el bloqueo no se desbloquea solo.
 
 ## SQLite
 - `src/lib/storage/sqlite.ts` adapta `expo-sqlite` a `SQLExecutor` (`run`/`get`/`all`).
@@ -154,8 +154,8 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 | `ERESOLVE` nostr-tools | Fijar `"nostr-tools":"2.24.1"`. No `--legacy-peer-deps`. |
 | `crypto.getRandomValues is not a function` | `"main":"index.js"` + polyfill con `require`. |
 | No conecta al operador | Verificar red compilada + internet. Mutinynet puede caer. Endpoints inlineados. |
-| Biometría falla tras cambiar huellas | Desbloquear con passphrase; reactivar recreando bóveda o reimportando frase. |
-| Sin opción biometría (Xiaomi/Android10) | Esperado (BIOMETRIC_STRONG/Class3). Escribir passphrase o guardarla en Keystore (modo `device`, un toque). |
+| Biometría falla tras cambiar huellas | Desbloquear con contraseña; reactivar recreando bóveda o reimportando frase. |
+| Sin opción biometría (Xiaomi/Android10) | Esperado (BIOMETRIC_STRONG/Class3). Escribir contraseña o marcarla para recordarla en Keystore (modo `device`, se autorrellena). |
 | Recepción Lightning pendiente | Reabrir app: cliente swaps restaura registros; sincronizar + esperar. |
 | Lightning Address no emite facturas | Sin SSE activa. Mantener Recibir abierta o usar dirección Arkade offline. |
 | Escáner QR sin cámara | Rechazar/aceptar el permiso en el diálogo o abrir Ajustes desde el propio escáner; si se añadió `expo-camera` sin recompilar, reconstruir el APK. |
@@ -168,7 +168,7 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 - La Billetera muestra el **saldo total** (`available + recoverable`): un subdust recibido sube el total y aparece como «Recuperable» en el desglose, con la parte «Gastable» aparte. El popup usa el mismo criterio.
 
 ## Pantallas
-- `welcome` (nueva/restaurar), `create` (seed+confirm+passphrase guardada opcional), `restore`, `unlock` (passphrase, recordar passphrase, biometría o passphrase guardada).
+- `welcome` (nueva/restaurar), `create` (seed+confirm+contraseña guardada opcional), `restore`, `unlock` (contraseña autorrellenada si está recordada, casilla Recordar contraseña, un solo botón Desbloquear; biometría en modo `biometric`).
 - Tabs: Billetera (saldo, Recibir/Enviar), Historial (`wallet.getTransactionHistory()`), Configuración (General/Seguridad/Avanzado, filas expandibles).
 - Stack: `receive` (tabs Arkade/Lightning/Onchain, QR, Copiar/Compartir; acceso «Reclamar vale»), `send` (salida del operador; escáner QR para destino/importe y acceso para emitir un vale si no hay destino), `swap` (BTC/USD en Mutinynet y BTC → onchain con el solver en ambas redes), `cash/[id]` (detalle de vale), `settings/cash` (Configuración → Vales).
 
