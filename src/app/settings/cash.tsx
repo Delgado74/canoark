@@ -22,6 +22,7 @@ import {
 } from '../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
 import { CashClaimResultCard } from '../../components/CashClaimResult';
+import { QrScannerModal } from '../../components/QrScannerModal';
 import { colors, spacing } from '../../constants/theme';
 import { useCashTokens } from '../../hooks/useCashTokens';
 import { useWallet } from '../../hooks/useWallet';
@@ -320,6 +321,7 @@ export default function CashSettingsScreen() {
   /* -------------------------------------------------------------- */
 
   const [cashInput, setCashInput] = useState('');
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [claimBusy, setClaimBusy] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
   const [claimResult, setClaimResult] = useState<ArkadeCashClaimResult | null>(
@@ -345,6 +347,24 @@ export default function CashSettingsScreen() {
     }
     return null;
   }, [parsedCash, expectedHrp, network.label]);
+
+  const handleScan = useCallback(
+    (data: string): string | null => {
+      const raw = data.trim();
+      try {
+        ArkadeCash.fromString(raw);
+      } catch {
+        return 'Ese QR no contiene un vale válido. Prueba con el QR de un vale.';
+      }
+      setCashInput(raw);
+      setClaimError(null);
+      setClaimResult(null);
+      setClaimedId(null);
+      setScannerOpen(false);
+      return null;
+    },
+    []
+  );
 
   const submitClaim = async () => {
     setClaimError(null);
@@ -695,6 +715,13 @@ export default function CashSettingsScreen() {
         <>
           <SectionLabel>RECLAMAR UN VALE</SectionLabel>
           <Card>
+            <Button
+              title="Escanear QR del vale"
+              variant="secondary"
+              onPress={() => {
+                setScannerOpen(true);
+              }}
+            />
             <Field
               label="Token del vale"
               value={cashInput}
@@ -765,6 +792,14 @@ export default function CashSettingsScreen() {
             operador puede barrerlo y el barrido directo ya no es posible: el
             SDK intenta recuperarlo, pero no está garantizado.
           </Notice>
+
+          <QrScannerModal
+            visible={scannerOpen}
+            title="Escanear QR del vale"
+            hint="Apunta la cámara al QR que te compartieron. Al detectarlo se rellena el token para que lo reclames."
+            onClose={() => setScannerOpen(false)}
+            onScanned={handleScan}
+          />
         </>
       )}
     </SettingsScreen>

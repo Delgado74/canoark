@@ -24,6 +24,13 @@
           "faceIDPermission": "CanoArk usa Face ID para desbloquear tu billetera."
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "CanoArk usa la cámara para escanear el QR de un vale.",
+          "recordAudioAndroid": false
+        }
+      ],
       "expo-sqlite",
       [
         "expo-splash-screen",
