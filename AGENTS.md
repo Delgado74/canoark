@@ -170,7 +170,7 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 ## Pantallas
 - `welcome` (nueva/restaurar), `create` (seed+confirm+passphrase guardada opcional), `restore`, `unlock` (passphrase, recordar passphrase, biometría o passphrase guardada).
 - Tabs: Billetera (saldo, Recibir/Enviar), Historial (`wallet.getTransactionHistory()`), Configuración (General/Seguridad/Avanzado, filas expandibles).
-- Stack: `receive` (tabs Arkade/Lightning/Onchain, QR, Copiar/Compartir; acceso «Reclamar vale»), `send` (salida del operador; acceso para emitir un vale si no hay destino), `swap` (BTC/USD en Mutinynet y BTC → onchain con el solver en ambas redes), `cash/[id]` (detalle de vale), `settings/cash` (Configuración → Vales).
+- Stack: `receive` (tabs Arkade/Lightning/Onchain, QR, Copiar/Compartir; acceso «Reclamar vale»), `send` (salida del operador; escáner QR para destino/importe y acceso para emitir un vale si no hay destino), `swap` (BTC/USD en Mutinynet y BTC → onchain con el solver en ambas redes), `cash/[id]` (detalle de vale), `settings/cash` (Configuración → Vales).
 
 ## Notas y explorador
 - `send` y la factura Lightning aceptan una nota opcional; se guarda en `canoark-app.db` con `saveTransactionNote({key,note,direction,amount,createdAt})`.
@@ -183,7 +183,7 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 - `settings/cash.tsx` lista vales emitidos y reclamados (`action` `issued`/`claimed`), permite emitir y reclamar, y abre el detalle `/cash/[id]` con QR, copiar/compartir token, TXID con explorador, reclamación y reintento. También se emite desde Enviar cuando no hay destino y se reclama desde Recibir → «Reclamar vale».
 - `cash_tokens` guarda estado real (`available`/`claimed`/`recovering`/`expired`/`exited`/`unissued`), `issues`/`claims`, `funding_txid`/`claim_txid` y nota. El estado se refresca con `readArkadeCash` al enfocar, volver del segundo plano y mientras el detalle está visible (`useCashTokens`, `pollMs` en detalle).
 - En estados terminales (`claimed`/`exited`) se borra el nonce/ciphertext y se conserva el historial sin token. La frase de recuperación **no** recupera los vales guardados ni las notas: son datos locales del dispositivo. La UI lo avisa en crear/restaurar y en Configuración → Vales.
-- QR y cámara: `components/QrScannerModal.tsx` usa `expo-camera` (solo `barcodeTypes: ['qr']`, sin permiso de micrófono: `app.json` plugin con `recordAudioAndroid: false` y `cameraPermission` en español). El QR contiene el token en claro y equivale a él; escanearlo no guarda imágenes. Si el permiso de cámara está denegado permanentemente, el modal remite a los ajustes del sistema. Al ser módulo nativo, tras añadirlo o actualizarlo hay que recompilar el APK.
+- QR y cámara: `components/QrScannerModal.tsx` usa `expo-camera` (solo `barcodeTypes: ['qr']`, sin permiso de micrófono: `app.json` plugin con `recordAudioAndroid: false` y `cameraPermission` en español). Se usa en Vales → Reclamar (el QR contiene el token en claro y equivale a él) y en Enviar → Escanear QR del destino (`parseDestination` valida dirección Arkade/onchain, factura Lightning, BIP21 o Lightning Address; en modo activo exige Arkade y rellena importe si el QR lo trae). Escanear no guarda imágenes. Si el permiso de cámara está denegado permanentemente, el modal remite a los ajustes del sistema. Al ser módulo nativo, tras añadirlo o actualizarlo hay que recompilar el APK.
 
 
 ## Refs

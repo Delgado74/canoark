@@ -60,7 +60,7 @@ Sin keystore de release, Gradle firma con el de debug (instalable, no publicable
 - **Reclamar**: desde **Recibir → Reclamar vale** o **Configuración → Vales → Reclamar**, pegando el token o pulsando **Escanear QR del vale**.
 - **Detalle**: cada vale guardado abre `/cash/[id]` con su estado real, QR, copiar/compartir token, TXID de financiación/reclamo con enlace al explorador, y reclamo o reintento en `recovering`.
 - **Privacidad**: los vales se guardan cifrados solo en este dispositivo (`canoark-app.db`); la frase de recuperación restaura la billetera y el saldo, pero no los vales ni las notas. Los estados terminales (`claimed`/`exited`) conservan el historial sin guardar el secreto.
-- **Cámara**: el escáner usa `expo-camera` solo para leer códigos QR, sin permiso de micrófono ni guardar imágenes. Al añadir o cambiar módulos nativos hay que recompilar el APK.
+- **Cámara**: el escáner usa `expo-camera` solo para leer códigos QR, sin permiso de micrófono ni guardar imágenes. Además del QR de un vale, **Enviar → Escanear QR** lee direcciones Arkade, direcciones onchain, facturas Lightning, BIP21 y Lightning Address y rellena el destino (y el importe si el QR lo incluye). Al añadir o cambiar módulos nativos hay que recompilar el APK.
 
 ## GitHub Actions
 
