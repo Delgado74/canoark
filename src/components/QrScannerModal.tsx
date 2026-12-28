@@ -125,8 +125,8 @@ export function QrScannerModal({
                   </Text>
                   <Text style={styles.permissionText}>
                     {permission.canAskAgain
-                      ? 'CanoArk necesita la cámara solo para leer el código QR de un vale. No se guarda ninguna imagen.'
-                      : 'Activa el permiso de cámara en los ajustes del sistema para escanear el QR de un vale.'}
+                      ? 'CanoArk necesita la cámara solo para leer códigos QR. No se guarda ninguna imagen.'
+                      : 'Activa el permiso de cámara en los ajustes del sistema para escanear códigos QR.'}
                   </Text>
                   {permission.canAskAgain ? (
                     <Button
@@ -153,7 +153,7 @@ export function QrScannerModal({
         <View style={styles.footer}>
           {scanError ? <ErrorBanner message={scanError} /> : null}
           <Text style={styles.hint}>
-            {hint ?? 'Apunta la cámara al código QR del vale. Solo se leen códigos QR.'}
+            {hint ?? 'Apunta la cámara al código QR. Solo se leen códigos QR.'}
           </Text>
         </View>
       </SafeAreaView>

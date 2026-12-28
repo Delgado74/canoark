@@ -17,6 +17,7 @@ import {
   Title,
 } from '../components/ui';
 import { colors, spacing } from '../constants/theme';
+import { QrScannerModal } from '../components/QrScannerModal';
 import { useAssetInfo } from '../hooks/useAssetInfo';
 import { useWallet } from '../hooks/useWallet';
 import { usePreferences } from '../hooks/usePreferences';
@@ -127,6 +128,7 @@ export default function SendScreen() {
   const [localError, setLocalError] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const [result, setResult] = useState<SendResult | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
   const unsubscribeRef = useRef<null | (() => void)>(null);
 
   const assetAmountAtomic =
@@ -179,6 +181,29 @@ export default function SendScreen() {
     } catch (error) {
       setLocalError(errorMessage(error));
     }
+  };
+
+  const handleScanDestination = (data: string): string | null => {
+    const raw = data.trim();
+    if (!raw) return 'El QR está vacío.';
+    const next = parseDestination(raw);
+    if (next.kind === 'unknown') {
+      const hrp = arkadeAddressHrp(raw);
+      if (hrp) {
+        return `Esa dirección Arkade es de ${
+          hrp === 'ark' ? 'Bitcoin mainnet' : 'otra red de pruebas'
+        }. CanoArk está conectado a ${network.label}: usa una dirección ${network.addressPrefix}….`;
+      }
+      return 'Ese QR no contiene una dirección, factura Lightning ni BIP21 compatible.';
+    }
+    if (assetMode && next.kind !== 'arkade') {
+      return `Los activos sólo se pueden enviar a una dirección Arkade. Una ${destinationKindLabel(
+        next.kind
+      ).toLowerCase()} no puede llevarlos.`;
+    }
+    fillFromParsed(raw);
+    setScannerOpen(false);
+    return null;
   };
 
   const validate = (): string | null => {
@@ -712,9 +737,17 @@ export default function SendScreen() {
               Pega una factura o dirección; CanoArk detectará el tipo.
             </Text>
           )}
-          <Pressable onPress={paste} style={styles.linkRow}>
-            <Text style={styles.link}>Pegar</Text>
-          </Pressable>
+          <View style={styles.destinationActions}>
+            <Pressable
+              onPress={() => setScannerOpen(true)}
+              style={styles.linkRow}
+            >
+              <Text style={styles.link}>Escanear QR</Text>
+            </Pressable>
+            <Pressable onPress={paste} style={styles.linkRow}>
+              <Text style={styles.link}>Pegar</Text>
+            </Pressable>
+          </View>
         </View>
 
         <Field
@@ -863,6 +896,14 @@ export default function SendScreen() {
         Antes de confirmar, compara el destino y la red con los datos que te dio
         el destinatario. Una dirección de otra red puede no aceptar el pago.
       </Notice>
+
+      <QrScannerModal
+        visible={scannerOpen}
+        title="Escanear QR del destino"
+        hint="Apunta al QR con una dirección Arkade, onchain, factura Lightning o BIP21."
+        onClose={() => setScannerOpen(false)}
+        onScanned={handleScanDestination}
+      />
     </Screen>
   );
 }
@@ -892,6 +933,12 @@ const styles = StyleSheet.create({
   metaMuted: {
     color: colors.textMuted,
     fontSize: 12,
+    flexShrink: 1,
+  },
+  destinationActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
   },
   linkRow: {
     paddingVertical: spacing.xs,
