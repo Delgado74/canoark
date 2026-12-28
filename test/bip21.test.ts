@@ -28,6 +28,24 @@ describe('parseDestination y BIP21', () => {
     expect(parsed.amountSats).toBe(5_000);
   });
 
+  it('normaliza el prefijo lightning: en BIP21 y en facturas sueltas', () => {
+    const bip21 = parseDestination(
+      `bitcoin:${TESTNET_ONCHAIN}?lightning=lightning:lntbs10u1p5xyz`
+    );
+    expect(bip21.kind).toBe('lightning');
+    expect(bip21.raw).toBe('lntbs10u1p5xyz');
+
+    const upper = parseDestination('LIGHTNING:LNTBS10U1P5XYZ');
+    expect(upper.kind).toBe('lightning');
+    expect(upper.raw).toBe('LNTBS10U1P5XYZ');
+
+    const lnurl = parseDestination(
+      `bitcoin:${TESTNET_ONCHAIN}?lightning=lightning:alice@arkade.money`
+    );
+    expect(lnurl.kind).toBe('lnurl');
+    expect(lnurl.raw).toBe('alice@arkade.money');
+  });
+
   it('ignora amount=0 o negativos en BIP21', () => {
     expect(
       parseDestination(`bitcoin:${TESTNET_ONCHAIN}?amount=0`).amountSats

@@ -36,7 +36,7 @@ const MARKER_KEY = 'canoark.hasWallet.v1';
 const LEGACY_MNEMONIC_KEY = 'canoark.mnemonic.v1';
 const LEGACY_AUTH_KEY = 'canoark.mnemonicAuth.v1';
 
-export const MIN_PASSPHRASE_LENGTH = 8;
+export const MIN_PASSPHRASE_LENGTH = 10;
 
 const KDF_ITERATIONS = 210_000;
 const SALT_BYTES = 16;
@@ -353,8 +353,9 @@ export async function savePassphraseForUnlock(
   passphrase: string,
   options: { useBiometrics?: boolean } = {}
 ): Promise<SavedPassphraseResult> {
-  validatePassphrase(passphrase);
-  // Verifica que la contraseña descifra la bóveda antes de guardarla.
+  // Verifica que la contraseña descifra la bóveda antes de guardarla. No se
+  // revalida la longitud aquí: una wallet antigua con una contraseña más corta
+  // debe poder activar «Recordar contraseña» sin cambiarla.
   await loadWalletMnemonicWithPassphrase(passphrase);
 
   if (!(await SecureStore.isAvailableAsync())) {

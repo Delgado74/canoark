@@ -76,6 +76,7 @@ import {
   prepareExit,
 } from '../lib/arkade/exit';
 import {
+  closeAppDatabase,
   deleteExitPackage as deleteStoredExitPackage,
   listExitPackages as listStoredExitPackages,
   saveExitPackage,
@@ -285,11 +286,6 @@ type WalletContextValue = {
 };
 
 const WalletContext = createContext<WalletContextValue | null>(null);
-
-/** Ventana extra sin bloquear cuando hay un swap pendiente: cerrar la sesión
- * detiene el drive que reclama el HTLC (onchain) o el lockup (Lightning).
- */
-const SWAP_KEEPALIVE_MS = 30 * 60 * 1000;
 
 /** Hex de un script, sin depender de utilidades externas al SDK. */
 const toHex = (bytes: Uint8Array): string =>
@@ -848,6 +844,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       syncTimerRef.current = null;
     }
     await closeArkadeSession();
+    closeAppDatabase();
     resetState();
     setStatus('locked');
   }, [resetState, stopIncomingWatcher]);
@@ -1333,12 +1330,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           ) {
             void (async () => {
               // Cerrar la sesión detiene el drive de swaps. Un envío onchain
-              // necesita reclamar su HTLC y una recepción Lightning su lockup,
-              // así que se da una ventana extra antes de bloquear.
-              const grace =
-                Date.now() - since <= SWAP_KEEPALIVE_MS &&
-                (await hasPendingSwaps());
-              if (grace) {
+              // necesita reclamar su HTLC y una recepción Lightning su lockup:
+              // mientras quede algún swap pendiente no se bloquea la wallet.
+              if (await hasPendingSwaps()) {
                 if (appStateRef.current === 'active') void syncBalance();
                 return;
               }

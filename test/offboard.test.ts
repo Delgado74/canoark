@@ -53,18 +53,31 @@ const fakeWallet = () => {
 };
 
 describe('salida colaborativa a L1 (offboarding nativo)', () => {
-  it('deduce la red L1 del destino sin asumir la red activa', () => {
+  it('deduce la red L1 del destino y rechaza direcciones de otra red', () => {
     expect(onchainNetworkOf(REGTEST_DESTINATION)).toBe('regtest');
     expect(onchainNetworkOf(DESTINATION)).toBe('testnet');
-    expect(onchainNetworkOf('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq')).toBe(
-      'bitcoin'
-    );
-    expect(onchainNetworkOf('1BoatSLRHtKNngkdXEeobR76b53LETtpyT')).toBe(
-      'bitcoin'
-    );
     expect(onchainNetworkOf('mipcBbFg9gMiCh81Kj8tqqdgoZub1ZJRfn')).toBe(
       'testnet'
     );
+    // La app de tests está compilada para Mutinynet: una dirección mainnet
+    // no se puede decodificar con los parámetros correctos y perdería fondos.
+    expect(() =>
+      onchainNetworkOf('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq')
+    ).toThrow('no pertenece');
+    expect(() =>
+      onchainNetworkOf('1BoatSLRHtKNngkdXEeobR76b53LETtpyT')
+    ).toThrow('no pertenece');
+  });
+
+  it('no cotiza una salida a una dirección de otra red', async () => {
+    const { wallet } = fakeWallet();
+    await expect(
+      quoteCollaborativeExit(
+        wallet,
+        'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq',
+        10_000
+      )
+    ).rejects.toThrow('no pertenece');
   });
 
   it('cotiza una salida a una dirección de regtest (bcrt1…)', async () => {

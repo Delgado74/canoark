@@ -47,7 +47,9 @@ export function parseDestination(input: string): ParsedDestination {
           : undefined;
       const ark = typeof params.ark === 'string' ? params.ark : undefined;
       const lightning =
-        typeof params.lightning === 'string' ? params.lightning : undefined;
+        typeof params.lightning === 'string'
+          ? params.lightning.trim().replace(/^lightning:/i, '')
+          : undefined;
       const address =
         typeof params.address === 'string' ? params.address : undefined;
 

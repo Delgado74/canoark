@@ -15,6 +15,7 @@ import {
   readSavedPassphraseForUnlock,
   normalizeMnemonic,
   savePassphraseForUnlock,
+  validatePassphrase,
 } from '../src/lib/arkade/identity';
 import { __resetSecureStore } from './mocks/expoSecureStore';
 
@@ -66,6 +67,11 @@ describe('identidad Arkade', () => {
       true
     );
     expect(isValidMnemonic('no es una frase')).toBe(false);
+  });
+
+  it('exige una contraseña de al menos 10 caracteres', () => {
+    expect(() => validatePassphrase('123456789')).toThrow('al menos 10');
+    expect(() => validatePassphrase('1234567890')).not.toThrow();
   });
 
   it('cifra la bóveda con contraseña y la restaura sin exponer la frase', async () => {

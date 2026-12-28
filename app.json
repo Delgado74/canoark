@@ -14,7 +14,8 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B0E11"
-      }
+      },
+      "allowBackup": false
     },
     "plugins": [
       "expo-router",
