@@ -27,6 +27,7 @@ import { colors, spacing } from '../../constants/theme';
 import { useCashTokens } from '../../hooks/useCashTokens';
 import { useWallet } from '../../hooks/useWallet';
 import {
+  buildCashClaimLink,
   CASH_ACTION_LABEL,
   CASH_STATUS_LABEL,
   cashStatusTone,
@@ -122,10 +123,16 @@ function VoucherRow({
 }
 
 export default function CashSettingsScreen() {
-  const params = useLocalSearchParams<{ mode?: string | string[] }>();
+  const params = useLocalSearchParams<{
+    mode?: string | string[];
+    token?: string | string[];
+  }>();
   const requestedMode = Array.isArray(params.mode)
     ? params.mode[0]
     : params.mode;
+  const requestedToken = Array.isArray(params.token)
+    ? params.token[0]
+    : params.token;
   const {
     createCash,
     readCashStatus,
@@ -146,10 +153,10 @@ export default function CashSettingsScreen() {
   } = useCashTokens();
 
   const [mode, setMode] = useState<Mode>(() =>
-    requestedMode === 'create'
-      ? 'create'
-      : requestedMode === 'claim'
-        ? 'claim'
+    requestedToken || requestedMode === 'claim'
+      ? 'claim'
+      : requestedMode === 'create'
+        ? 'create'
         : 'vouchers'
   );
 
@@ -306,6 +313,14 @@ export default function CashSettingsScreen() {
     }
   };
 
+  const shareClaimLink = async (token: string) => {
+    try {
+      await Share.share({ message: buildCashClaimLink(token) });
+    } catch (error) {
+      Alert.alert('No se pudo compartir', errorMessage(error));
+    }
+  };
+
   const resetCreate = () => {
     setAmount('');
     setCreateNote('');
@@ -328,6 +343,15 @@ export default function CashSettingsScreen() {
     null
   );
   const [claimedId, setClaimedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!requestedToken) return;
+    setCashInput(requestedToken);
+    setMode('claim');
+    setClaimError(null);
+    setClaimResult(null);
+    setClaimedId(null);
+  }, [requestedToken]);
 
   const parsedCash = useMemo(() => {
     const raw = cashInput.trim();
@@ -678,6 +702,13 @@ export default function CashSettingsScreen() {
                   />
                 ) : null}
               </View>
+              <Button
+                title="Compartir enlace"
+                variant="secondary"
+                onPress={() =>
+                  void shareClaimLink(created ?? pendingCash ?? '')
+                }
+              />
               <View style={styles.inlineButtons}>
                 {created ? (
                   <Button

@@ -50,3 +50,24 @@ export function formatCashDate(timestamp: number): string {
     minute: '2-digit',
   });
 }
+
+/** Prefijo de los enlaces que abren un vale en CanoArk. */
+export const CASH_CLAIM_LINK_SCHEME = 'canoark';
+
+const CASH_TOKEN_PATTERN = /^t?arkadecash1[0-9a-z]+$/i;
+
+/**
+ * Normaliza el contenido de un QR, un enlace o un campo pegado y comprueba
+ * que tenga forma de token de vale. La validación completa (bech32m y red) la
+ * hace `ArkadeCash.fromString`.
+ */
+export function normalizeCashToken(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const value = raw.trim();
+  return CASH_TOKEN_PATTERN.test(value) ? value : null;
+}
+
+/** Enlace entrante que abre CanoArk en el reclamo de un vale. */
+export function buildCashClaimLink(token: string): string {
+  return `${CASH_CLAIM_LINK_SCHEME}://claim?token=${encodeURIComponent(token)}`;
+}

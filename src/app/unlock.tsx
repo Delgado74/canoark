@@ -15,6 +15,7 @@ import {
 import { colors, spacing } from '../constants/theme';
 import { useWallet } from '../hooks/useWallet';
 import { errorMessage } from '../lib/format';
+import { hasPendingClaim, usePendingClaim } from '../lib/pendingClaim';
 
 export default function UnlockScreen() {
   const {
@@ -29,8 +30,10 @@ export default function UnlockScreen() {
   const [localError, setLocalError] = useState<string | null>(null);
   const [passphrase, setPassphrase] = useState('');
   const [remember, setRemember] = useState(false);
+  const pendingClaim = usePendingClaim();
 
-  if (status === 'unlocked') return <Redirect href="/(tabs)" />;
+  if (status === 'unlocked')
+    return pendingClaim ? null : <Redirect href="/(tabs)" />;
   if (status === 'empty') return <Redirect href="/welcome" />;
 
   const onUnlockWithPassphrase = async () => {
@@ -41,7 +44,7 @@ export default function UnlockScreen() {
     }
     try {
       await unlock({ passphrase, savePassphrase: remember });
-      router.replace('/(tabs)');
+      if (!hasPendingClaim()) router.replace('/(tabs)');
     } catch (err) {
       setLocalError(errorMessage(err));
     }
@@ -51,7 +54,7 @@ export default function UnlockScreen() {
     setLocalError(null);
     try {
       await unlock({ useBiometrics: true });
-      router.replace('/(tabs)');
+      if (!hasPendingClaim()) router.replace('/(tabs)');
     } catch (err) {
       setLocalError(errorMessage(err));
     }
@@ -61,7 +64,7 @@ export default function UnlockScreen() {
     setLocalError(null);
     try {
       await unlock({ useSavedPassphrase: true });
-      router.replace('/(tabs)');
+      if (!hasPendingClaim()) router.replace('/(tabs)');
     } catch (err) {
       setLocalError(errorMessage(err));
     }
