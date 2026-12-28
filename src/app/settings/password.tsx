@@ -44,7 +44,7 @@ export default function ChangePasswordScreen() {
     }
     if (passphraseStrength(next) === 'weak') {
       setError(
-        'La nueva contraseña es demasiado débil. Usa al menos 8 caracteres combinando letras, números o símbolos.'
+        `La nueva contraseña es demasiado débil. Usa al menos ${MIN_PASSPHRASE_LENGTH} caracteres combinando mayúsculas, minúsculas, números o símbolos.`
       );
       return;
     }

@@ -25,20 +25,35 @@ import { ACTIVE_NETWORK } from '../../constants/network';
 /**
  * Red L1 del destino onchain.
  *
- * Se deduce del prefijo de la dirección en vez de asumir siempre la red activa:
- * `l1ScriptForAddress` rechaza el HRP equivocado y una salida a una dirección
- * `bcrt1…` (regtest de CI) no se puede ni cotizar con los parámetros de
- * testnet. El script resultante es idéntico entre redes; el prefijo solo sirve
- * para decodificar la dirección.
+ * Solo admite direcciones de la red activa (más `bcrt1…` de regtest en builds
+ * de prueba para la Capa 2): `l1ScriptForAddress` rechaza el HRP equivocado y
+ * una salida desde mainnet a una dirección de testnet perdería los fondos.
+ * El prefijo `bcrt` se decodifica como regtest porque los parámetros de
+ * testnet no reconocen ese HRP.
  */
 export function onchainNetworkOf(address: string): OnchainNetwork {
-  const lower = address.toLowerCase();
-  if (lower.startsWith('bcrt1')) return 'regtest';
-  if (lower.startsWith('bc1') || lower.startsWith('1') || lower.startsWith('3')) {
-    return 'bitcoin';
+  const value = address.trim();
+  const lower = value.toLowerCase();
+  if (lower.startsWith('bcrt1')) {
+    if (ACTIVE_NETWORK.isMainnet) {
+      throw new Error(
+        'La dirección onchain es de regtest y la app está conectada a Bitcoin mainnet.'
+      );
+    }
+    return 'regtest';
   }
-  if (lower.startsWith('tb1') || /^[mn2]/.test(address)) return 'testnet';
-  return ACTIVE_NETWORK.isMainnet ? 'bitcoin' : 'testnet';
+
+  const network: OnchainNetwork = ACTIVE_NETWORK.isMainnet
+    ? 'bitcoin'
+    : 'testnet';
+  try {
+    l1ScriptForAddress(value, network);
+  } catch {
+    throw new Error(
+      `La dirección onchain no pertenece a ${ACTIVE_NETWORK.label}.`
+    );
+  }
+  return network;
 }
 
 const toHex = (bytes: Uint8Array): string =>

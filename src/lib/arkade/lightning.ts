@@ -25,6 +25,7 @@ import { errorMessage } from '../format';
 import { getArkadeSession } from './client';
 import { compressedPublicKeyHex } from './identity';
 import { isLightningAddress, resolveLightningAddress } from './lnurl-pay';
+import { isTerminalSwapOutcome } from './assets';
 
 /** Asset id del BTC dentro de Arkade, en la red configurada. */
 function btcAsset() {
@@ -140,7 +141,7 @@ export async function payThroughSolver(
 ): Promise<PayResult> {
   const { swaps } = getArkadeSession();
 
-  const target = destination.trim();
+  const target = destination.trim().replace(/^lightning:/i, '');
   const invoice = isLightningAddress(target)
     ? await resolveLightningAddress(target, amountSats)
     : target;
@@ -234,7 +235,6 @@ export const PENDING_SWAP_OUTCOMES = [
   'funding',
   'funded',
   'open',
-  'filled',
   'cancelling',
   'refunding',
 ] as const;
@@ -572,12 +572,18 @@ export type LightningAddressSessionHandlers = {
   onError?: (error: Error) => void;
 };
 
+export type LightningAddressSessionOptions = {
+  /** Techo de comisión del solver al crear cada factura (sats). */
+  maxFeeSats?: number;
+};
+
 /**
  * Abre la sesión SSE que recibe los `invoice_request` del servidor LNURL.
  * Hay que mantenerla abierta para recibir mientras la app está en primer plano.
  */
 export async function openLightningAddressSession(
-  handlers: LightningAddressSessionHandlers = {}
+  handlers: LightningAddressSessionHandlers = {},
+  options: LightningAddressSessionOptions = {}
 ): Promise<LnurlSession> {
   const config = getLnurlConfig();
   if (!config) {
@@ -588,7 +594,9 @@ export async function openLightningAddressSession(
 
   const client = createLnurlClient({ baseUrl: config.baseUrl });
   const token = await getOrCreateLnurlToken(config.domain);
+  const maxFeeSats = options.maxFeeSats ?? 500;
   let session: LnurlSession | null = null;
+  let closed = false;
   const activeSubscriptions = new Set<() => void>();
 
   const opened = await client.openSession(
@@ -600,9 +608,11 @@ export async function openLightningAddressSession(
           await respond.rejectInvoice('El importe debe ser al menos 1 sat.');
           return;
         }
+        if (closed) return;
 
         try {
-          const invoice = await receiveExactForLnurl(sats);
+          const invoice = await receiveExactForLnurl(sats, maxFeeSats);
+          if (closed) return;
           await respond.answerInvoice(invoice.invoice);
           handlers.onInvoice?.({ ...invoice, sats });
 
@@ -617,8 +627,9 @@ export async function openLightningAddressSession(
           unsubscribe = watchSwap(invoice.id, outcome => {
             handlers.onOutcome?.(invoice.id, outcome);
 
+            if (!isTerminalSwapOutcome(outcome)) return;
+            cleanupSub();
             if (outcome === 'claimed') {
-              cleanupSub();
               void (async () => {
                 try {
                   const preimage = await settlementPreimage(invoice.id);
@@ -631,17 +642,15 @@ export async function openLightningAddressSession(
                   );
                 }
               })();
-            } else if (
-              outcome === 'lapsed' ||
-              outcome === 'refunded' ||
-              outcome === 'failed' ||
-              outcome === 'needs_recovery'
-            ) {
-              cleanupSub();
             }
           });
-          activeSubscriptions.add(unsubscribe);
+          if (closed) {
+            unsubscribe();
+          } else {
+            activeSubscriptions.add(unsubscribe);
+          }
         } catch (error) {
+          if (closed) return;
           await respond.rejectInvoice(
             swapErrorMessage(error).slice(0, 500)
           );
@@ -655,6 +664,7 @@ export async function openLightningAddressSession(
   session = opened;
   const originalClose = opened.close.bind(opened);
   opened.close = () => {
+    closed = true;
     for (const unsub of activeSubscriptions) {
       try {
         unsub();

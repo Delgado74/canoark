@@ -150,7 +150,7 @@ export function passphraseStrength(value: string): PassphraseStrength {
     (/[0-9]/.test(value) ? 1 : 0) +
     (/[^A-Za-z0-9]/.test(value) ? 1 : 0);
   if (value.length >= 14 && classes >= 3) return 'strong';
-  if (value.length >= 10 && classes >= 2) return 'fair';
+  if (value.length >= MIN_PASSPHRASE_LENGTH && classes >= 2) return 'fair';
   return 'weak';
 }
 

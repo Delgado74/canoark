@@ -72,5 +72,8 @@ describe('destinos y estados de pago', () => {
 
     expect(isPendingSwapOutcome('funding')).toBe(true);
     expect(isPendingSwapOutcome('claimed')).toBe(false);
+    // `filled` es terminal para las ofertas y no debe retener la sesión.
+    expect(isPendingSwapOutcome('filled')).toBe(false);
+    expect(isPendingSwapOutcome('open')).toBe(true);
   });
 });

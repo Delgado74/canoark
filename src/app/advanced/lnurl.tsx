@@ -22,7 +22,7 @@ import {
   registerLightningAddress,
   type LnurlCapabilities,
 } from '../../lib/arkade/lightning';
-import { errorMessage, formatSats } from '../../lib/format';
+import { errorMessage, formatSats, satsFromInput } from '../../lib/format';
 
 export default function LightningAddressScreen() {
   const { address, boardingAddress, status, refresh } = useWallet();
@@ -41,7 +41,10 @@ export default function LightningAddressScreen() {
   const [sessionActive, setSessionActive] = useState(false);
   const [sessionBusy, setSessionBusy] = useState(false);
   const [lastEvent, setLastEvent] = useState<string | null>(null);
+  const [maxFee, setMaxFee] = useState('500');
   const sessionRef = useRef<LnurlSession | null>(null);
+  const sessionGenRef = useRef(0);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,6 +64,8 @@ export default function LightningAddressScreen() {
 
   useEffect(
     () => () => {
+      mountedRef.current = false;
+      sessionGenRef.current += 1;
       sessionRef.current?.close();
       sessionRef.current = null;
     },
@@ -69,6 +74,7 @@ export default function LightningAddressScreen() {
 
   useEffect(() => {
     if (status === 'unlocked') return;
+    sessionGenRef.current += 1;
     sessionRef.current?.close();
     sessionRef.current = null;
     setSessionActive(false);
@@ -113,6 +119,7 @@ export default function LightningAddressScreen() {
   const toggleSession = async () => {
     setLnurlError(null);
     if (sessionRef.current) {
+      sessionGenRef.current += 1;
       sessionRef.current.close();
       sessionRef.current = null;
       setSessionActive(false);
@@ -120,29 +127,49 @@ export default function LightningAddressScreen() {
       return;
     }
 
+    const feeSats = satsFromInput(maxFee);
+    if (feeSats <= 0) {
+      setLnurlError('Indica una comisión máxima válida en sats.');
+      return;
+    }
+
+    const generation = ++sessionGenRef.current;
+    const isCurrent = () =>
+      mountedRef.current && sessionGenRef.current === generation;
+
     setSessionBusy(true);
     try {
-      const session = await openLightningAddressSession({
-        onInvoice: ({ sats }) => {
-          setLastEvent(`Factura de ${formatSats(sats)} sats enviada.`);
+      const session = await openLightningAddressSession(
+        {
+          onInvoice: ({ sats }) => {
+            if (!isCurrent()) return;
+            setLastEvent(`Factura de ${formatSats(sats)} sats enviada.`);
+          },
+          onOutcome: (_swapId, outcome) => {
+            if (!isCurrent()) return;
+            setLastEvent(`Recepción: ${outcome}`);
+            if (outcome === 'claimed' || outcome === 'paid') {
+              void refresh();
+            }
+          },
+          onError: err => {
+            if (!isCurrent()) return;
+            setLnurlError(err.message);
+          },
         },
-        onOutcome: (_swapId, outcome) => {
-          setLastEvent(`Recepción: ${outcome}`);
-          if (outcome === 'claimed' || outcome === 'paid') {
-            void refresh();
-          }
-        },
-        onError: err => {
-          setLnurlError(err.message);
-        },
-      });
+        { maxFeeSats: feeSats }
+      );
+      if (!isCurrent()) {
+        session.close();
+        return;
+      }
       sessionRef.current = session;
       setSessionActive(true);
       setLastEvent('Escuchando pagos…');
     } catch (err) {
-      setLnurlError(errorMessage(err));
+      if (isCurrent()) setLnurlError(errorMessage(err));
     } finally {
-      setSessionBusy(false);
+      if (mountedRef.current) setSessionBusy(false);
     }
   };
 
@@ -161,6 +188,13 @@ export default function LightningAddressScreen() {
       {lnurlAddress ? (
         <>
           <Row label="Tu dirección" value={lnurlAddress} mono />
+          <Field
+            label="Comisión máxima por factura (sats)"
+            value={maxFee}
+            onChangeText={setMaxFee}
+            hint="Techo de la comisión del solver al crear cada factura."
+            keyboardType="number-pad"
+          />
           <Button
             title={
               sessionActive
