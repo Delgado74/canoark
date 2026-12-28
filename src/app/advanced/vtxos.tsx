@@ -77,12 +77,15 @@ export default function VtxosScreen() {
     includesSubdust: boolean;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
 
   const loadRecovery = useCallback(async () => {
     try {
       setRecovery(await quoteVtxoRecovery());
-    } catch {
+      setRecoveryError(null);
+    } catch (err) {
       setRecovery(null);
+      setRecoveryError(errorMessage(err));
     }
   }, [quoteVtxoRecovery]);
 
@@ -257,6 +260,11 @@ export default function VtxosScreen() {
       <Row label="Esplora" value={network.esploraUrl} mono />
 
       {error ? <ErrorBanner message={error} /> : null}
+      {recoveryError ? (
+        <ErrorBanner
+          message={`No se pudo calcular el neto tras comisiones: ${recoveryError}`}
+        />
+      ) : null}
 
       <SectionLabel>Optimizar</SectionLabel>
       {consolidation ? (

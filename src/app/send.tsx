@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import {
@@ -28,13 +28,20 @@ import {
   arkadeExplorerTxUrl,
   onchainExplorerTxUrl,
 } from '../lib/arkade/explorer';
-import { arkadeAddressHrp, swapErrorMessage } from '../lib/arkade/lightning';
+import { arkadeAddressHrp } from '../lib/arkade/lightning';
 import {
   destinationKindLabel,
   parseDestination,
   type ParsedDestinationKind,
 } from '../lib/bip21';
-import { errorMessage, formatSats, satsFromInput, shorten } from '../lib/format';
+import { openExternalUrl } from '../lib/device';
+import {
+  errorMessage,
+  formatSats,
+  parseSatsInput,
+  satsFromInput,
+  shorten,
+} from '../lib/format';
 import { saveTransactionNote } from '../lib/storage/appData';
 
 type Stage = 'form' | 'confirm' | 'success';
@@ -127,6 +134,7 @@ export default function SendScreen() {
     useState<CollaborativeExitPlan | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
+  const [noteWarning, setNoteWarning] = useState<string | null>(null);
   const [result, setResult] = useState<SendResult | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const unsubscribeRef = useRef<null | (() => void)>(null);
@@ -247,8 +255,12 @@ export default function SendScreen() {
       }
       return 'Destino no reconocido. Usa una factura Lightning (lnbc…), una dirección onchain (bc1… / tb1…), una dirección Arkade (ark1… / tark1…) o una Lightning Address (usuario@dominio). También puedes pegar un BIP21.';
     }
-    if (needsAmount && amountSats <= 0) {
-      return 'Indica cuántos sats quieres enviar.';
+    if (needsAmount) {
+      const checked = parseSatsInput(
+        amount,
+        'Indica cuántos sats quieres enviar.'
+      );
+      if (!checked.ok) return checked.message;
     }
     if (!isArkade && feeSats <= 0) {
       return 'Indica una comisión máxima en sats.';
@@ -302,16 +314,24 @@ export default function SendScreen() {
     setStage('confirm');
   };
 
-  const persistNote = (key: string, sats: number) => {
+  const persistNote = async (key: string, sats: number) => {
     const text = note.trim();
     if (!text) return;
-    void saveTransactionNote({
-      key,
-      note: text,
-      direction: 'sent',
-      amount: sats,
-      createdAt: Date.now(),
-    }).catch(() => undefined);
+    try {
+      await saveTransactionNote({
+        key,
+        note: text,
+        direction: 'sent',
+        amount: sats,
+        createdAt: Date.now(),
+      });
+    } catch (error) {
+      setNoteWarning(
+        `El envío se completó, pero no se pudo guardar la nota: ${errorMessage(
+          error
+        )}`
+      );
+    }
   };
 
   const sendInFlightRef = useRef(false);
@@ -320,6 +340,8 @@ export default function SendScreen() {
     if (sendInFlightRef.current) return;
     sendInFlightRef.current = true;
     setLocalError(null);
+    setErrorDetails(null);
+    setNoteWarning(null);
     setBusy(true);
     unsubscribeRef.current?.();
     unsubscribeRef.current = null;
@@ -383,8 +405,7 @@ export default function SendScreen() {
         });
       }
     } catch (error) {
-      console.error('[send] fallo al enviar', error);
-      setLocalError(swapErrorMessage(error));
+      setLocalError(errorMessage(error));
       setErrorDetails(describeError(error));
       setStage('form');
     } finally {
@@ -401,6 +422,8 @@ export default function SendScreen() {
     setNote('');
     setResult(null);
     setLocalError(null);
+    setErrorDetails(null);
+    setNoteWarning(null);
     setOnchainQuote(null);
   };
 
@@ -476,6 +499,8 @@ export default function SendScreen() {
           <CopyField label="TXID" value={result.txid} />
         )}
 
+        {noteWarning ? <Notice tone="warning">{noteWarning}</Notice> : null}
+
         {note.trim() ? (
           <Card title="Nota">
             <Paragraph>{note.trim()}</Paragraph>
@@ -494,7 +519,7 @@ export default function SendScreen() {
             title="Ver en el explorador Arkade"
             variant="secondary"
             onPress={() => {
-              void Linking.openURL(arkadeExplorerTxUrl(result.txid, network));
+              void openExternalUrl(arkadeExplorerTxUrl(result.txid, network));
             }}
           />
         ) : null}
@@ -504,7 +529,7 @@ export default function SendScreen() {
             title="Ver en el explorador onchain"
             variant="secondary"
             onPress={() => {
-              void Linking.openURL(onchainExplorerTxUrl(result.txid, network));
+              void openExternalUrl(onchainExplorerTxUrl(result.txid, network));
             }}
           />
         ) : null}
@@ -691,12 +716,14 @@ export default function SendScreen() {
         />
       </View>
 
-      {localError ? <ErrorBanner message={localError} /> : null}
-      {errorDetails ? (
-        <CopyField
-          label="Copiar detalles del error"
-          value={errorDetails}
-          displayValue={errorDetails.split('\n').slice(0, 3).join('\n')}
+      {localError ? (
+        <ErrorBanner
+          message={localError}
+          detail={errorDetails}
+          onDismiss={() => {
+            setLocalError(null);
+            setErrorDetails(null);
+          }}
         />
       ) : null}
 
@@ -756,6 +783,8 @@ export default function SendScreen() {
           onChangeText={value => {
             setAmount(value);
             setOnchainQuote(null);
+            if (localError) setLocalError(null);
+            if (errorDetails) setErrorDetails(null);
           }}
           placeholder="0"
           keyboardType={assetMode ? 'decimal-pad' : 'number-pad'}

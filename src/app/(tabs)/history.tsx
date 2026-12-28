@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import type { ArkTransaction } from '@arkade-os/sdk';
 import {
   Card,
+  ErrorBanner,
   Screen,
   SectionLabel,
   Segmented,
@@ -15,7 +16,7 @@ import {
   TransactionRow,
   transactionKey,
 } from '../../components/TransactionRow';
-import { formatSats } from '../../lib/format';
+import { errorMessage, formatSats } from '../../lib/format';
 import { CashMovementRow } from '../../components/CashMovementRow';
 import {
   listCashTokens,
@@ -107,12 +108,18 @@ export default function HistoryScreen() {
   const { history, refresh, refreshing } = useWallet();
   const [filter, setFilter] = useState<Filter>('all');
   const [cashTokens, setCashTokens] = useState<SavedCashToken[]>([]);
+  const [cashError, setCashError] = useState<string | null>(null);
 
   const loadCash = useCallback(async () => {
     try {
       setCashTokens(await listCashTokens());
-    } catch {
-      // El historial del SDK sigue disponible aunque falle la base local.
+      setCashError(null);
+    } catch (err) {
+      // El historial del SDK sigue disponible aunque falle la base local,
+      // pero avisamos de que los vales guardados pueden faltar.
+      setCashError(
+        `No se pudieron leer los vales guardados: ${errorMessage(err)}`
+      );
     }
   }, []);
 

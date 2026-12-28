@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
-  Linking,
   Share,
   StyleSheet,
   Text,
@@ -34,6 +33,7 @@ import {
   formatCashDate,
 } from '../../lib/arkade/cash';
 import { arkadeExplorerTxUrl } from '../../lib/arkade/explorer';
+import { openExternalUrl } from '../../lib/device';
 import { errorMessage, formatSats } from '../../lib/format';
 import {
   deleteCashTokenById,
@@ -186,8 +186,15 @@ export default function CashVoucherDetailScreen() {
           style: 'destructive',
           onPress: () => {
             void (async () => {
-              await deleteCashTokenById(entry.id).catch(() => undefined);
-              router.back();
+              try {
+                await deleteCashTokenById(entry.id);
+                router.back();
+              } catch (err) {
+                Alert.alert(
+                  'No se pudo eliminar el vale',
+                  errorMessage(err)
+                );
+              }
             })();
           },
         },
@@ -352,7 +359,7 @@ export default function CashVoucherDetailScreen() {
               }
               tx={tx}
               onExplorer={() => {
-                void Linking.openURL(arkadeExplorerTxUrl(tx.txid, network));
+                void openExternalUrl(arkadeExplorerTxUrl(tx.txid, network));
               }}
             />
           ))
@@ -376,7 +383,7 @@ export default function CashVoucherDetailScreen() {
               }
               tx={tx}
               onExplorer={() => {
-                void Linking.openURL(arkadeExplorerTxUrl(tx.txid, network));
+                void openExternalUrl(arkadeExplorerTxUrl(tx.txid, network));
               }}
             />
           ))

@@ -29,10 +29,35 @@ function isExpired(seconds: number | null): boolean {
   return Boolean(seconds && Date.now() > seconds * 1000);
 }
 
+const EXIT_KIND_LABELS: Record<string, string> = {
+  broadcast: 'Difusión',
+  confirm: 'Confirmación',
+  wait: 'Espera',
+  sweep: 'Barrido',
+  unroll: 'Despliegue',
+  claim: 'Reclamo',
+  fee_bump: 'Ajuste de comisión',
+};
+
+const EXIT_STATUS_LABELS: Record<string, string> = {
+  pending: 'pendiente',
+  running: 'en curso',
+  broadcast: 'difundida',
+  broadcasted: 'difundida',
+  confirmed: 'confirmada',
+  completed: 'completada',
+  done: 'completada',
+  skipped: 'omitida',
+  waiting: 'esperando',
+  failed: 'fallida',
+};
+
 function eventLabel(event: ExecutorEvent): string {
+  const kind = EXIT_KIND_LABELS[event.kind] ?? event.kind;
+  const status = EXIT_STATUS_LABELS[event.status] ?? event.status;
   const tx = event.txid ? ` · ${event.txid.slice(0, 12)}…` : '';
-  const reason = event.reason ? ` · ${event.reason}` : '';
-  return `[${event.stepIndex + 1}] ${event.kind} · ${event.status}${tx}${reason}`;
+  const reason = event.reason ? ` · ${errorMessage(event.reason)}` : '';
+  return `[${event.stepIndex + 1}] ${kind} · ${status}${tx}${reason}`;
 }
 
 export default function ExitScreen() {
@@ -236,7 +261,9 @@ export default function ExitScreen() {
         rutina.
       </Notice>
 
-      {error ? <ErrorBanner message={error} /> : null}
+      {error ? (
+        <ErrorBanner message={error} onDismiss={() => setError(null)} />
+      ) : null}
 
       <SectionLabel>Fondo de salida</SectionLabel>
       <Card
@@ -384,7 +411,7 @@ export default function ExitScreen() {
         </View>
       )}
 
-      {executingId ? (
+      {executingId || log.length > 0 ? (
         <Card title="Progreso de la salida">
           {log.length === 0 ? (
             <Paragraph muted>Esperando el primer paso…</Paragraph>
@@ -395,15 +422,26 @@ export default function ExitScreen() {
               </Text>
             ))
           )}
-          <Button
-            title="Detener"
-            variant="danger"
-            onPress={() => abortRef.current?.abort()}
-          />
-          <Paragraph muted>
-            Detener no revierte lo ya difundido. Puedes reanudar más tarde: el
-            ejecutor comprueba el estado de la cadena antes de repetir un paso.
-          </Paragraph>
+          {executingId ? (
+            <>
+              <Button
+                title="Detener"
+                variant="danger"
+                onPress={() => abortRef.current?.abort()}
+              />
+              <Paragraph muted>
+                Detener no revierte lo ya difundido. Puedes reanudar más tarde:
+                el ejecutor comprueba el estado de la cadena antes de repetir un
+                paso.
+              </Paragraph>
+            </>
+          ) : (
+            <Button
+              title="Ocultar progreso"
+              variant="secondary"
+              onPress={() => setLog([])}
+            />
+          )}
         </Card>
       ) : null}
 

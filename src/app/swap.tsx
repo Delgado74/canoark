@@ -7,7 +7,6 @@ import {
 } from 'react';
 import {
   ActivityIndicator,
-  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -58,9 +57,9 @@ import {
   type OnchainSwapQuote,
 } from '../lib/arkade/onchainSend';
 import { onchainExplorerTxUrl } from '../lib/arkade/explorer';
-import { swapErrorMessage } from '../lib/arkade/lightning';
+import { openExternalUrl } from '../lib/device';
 import { parseDestination } from '../lib/bip21';
-import { formatSats, shorten } from '../lib/format';
+import { errorMessage, formatSats, shorten } from '../lib/format';
 import { fetchBtcRates, type BtcRates } from '../lib/rates';
 
 type Stage = 'form' | 'confirm' | 'sending' | 'result';
@@ -151,6 +150,7 @@ export default function SwapScreen() {
 
   const [amountText, setAmountText] = useState('');
   const [usdBalance, setUsdBalance] = useState<bigint>(0n);
+  const [usdBalanceError, setUsdBalanceError] = useState<string | null>(null);
 
   const [onchainAddress, setOnchainAddress] = useState('');
   const [onchainQuote, setOnchainQuote] = useState<OnchainSwapQuote | null>(
@@ -170,6 +170,8 @@ export default function SwapScreen() {
 
   const [stage, setStage] = useState<Stage>('form');
   const [actionError, setActionError] = useState<string | null>(null);
+  const [watchError, setWatchError] = useState<string | null>(null);
+  const [claimError, setClaimError] = useState<string | null>(null);
   const [swap, setSwap] = useState<Swap | null>(null);
   const [outcome, setOutcome] = useState('accepted');
   const [result, setResult] = useState<{
@@ -199,7 +201,7 @@ export default function SwapScreen() {
         );
       }
     } catch (error) {
-      setMarketsError(swapErrorMessage(error));
+      setMarketsError(errorMessage(error));
     } finally {
       setLoadingMarkets(false);
     }
@@ -208,11 +210,13 @@ export default function SwapScreen() {
   const loadUsdBalance = useCallback(async () => {
     if (!market) {
       setUsdBalance(0n);
+      setUsdBalanceError(null);
       return;
     }
     const usdLeg = market.market.legs[market.usdIndex];
     if (!usdLeg.asset) {
       setUsdBalance(0n);
+      setUsdBalanceError(null);
       return;
     }
     try {
@@ -222,8 +226,13 @@ export default function SwapScreen() {
         usdLeg.asset?.endsWith(asset.assetId)
       );
       setUsdBalance(entry?.amount ?? 0n);
-    } catch {
-      setUsdBalance(0n);
+      setUsdBalanceError(null);
+    } catch (err) {
+      // Conservar el último saldo conocido evita mostrar 0 y sugerir que no
+      // hay fondos cuando en realidad falló la lectura.
+      setUsdBalanceError(
+        `No se pudo leer el saldo de ${market.usdTicker}: ${errorMessage(err)}`
+      );
     }
   }, [market]);
 
@@ -334,7 +343,7 @@ export default function SwapScreen() {
         } catch (error) {
           if (cancelled) return;
           setQuote(null);
-          setQuoteError(swapErrorMessage(error));
+          setQuoteError(errorMessage(error));
         } finally {
           if (!cancelled) setQuoteLoading(false);
         }
@@ -398,9 +407,7 @@ export default function SwapScreen() {
         } catch (error) {
           if (cancelled) return;
           setOnchainQuote(null);
-          setOnchainError(
-            error instanceof Error ? error.message : String(error)
-          );
+          setOnchainError(errorMessage(error));
         } finally {
           if (!cancelled) setOnchainLoading(false);
         }
@@ -528,12 +535,23 @@ export default function SwapScreen() {
       setSwap(accepted);
       setOutcome(accepted.outcome);
       setStage('result');
+      setWatchError(null);
+      setClaimError(null);
 
       const readClaimTxid = () => {
         if (!onchainMode) return;
-        void onchainSwapClaimTxid(accepted.id).then(txid => {
-          if (txid) setClaimTxid(txid);
-        });
+        void onchainSwapClaimTxid(accepted.id)
+          .then(txid => {
+            if (txid) {
+              setClaimTxid(txid);
+              setClaimError(null);
+            }
+          })
+          .catch(err => {
+            setClaimError(
+              `No se pudo leer el TXID del claim: ${errorMessage(err)}`
+            );
+          });
       };
 
       try {
@@ -549,7 +567,11 @@ export default function SwapScreen() {
           }
         });
       } catch {
-        // El drive sigue trabajando aunque la UI no reciba el stream.
+        // El drive sigue trabajando aunque la UI no reciba el stream; avisamos
+        // para que el usuario no interprete un estado congelado como definitivo.
+        setWatchError(
+          'No se pueden recibir actualizaciones en vivo del swap. El cliente sigue trabajando; mantén la app abierta y vuelve a abrir la pantalla para ver el estado.'
+        );
       }
 
       readClaimTxid();
@@ -576,7 +598,7 @@ export default function SwapScreen() {
         const { swaps } = getArkadeSession();
         accepted = await sendOnchainSwap(swaps, onchainQuote);
       } catch (error) {
-        setActionError(swapErrorMessage(error));
+        setActionError(errorMessage(error));
         setStage('confirm');
         return;
       } finally {
@@ -602,7 +624,7 @@ export default function SwapScreen() {
     try {
       accepted = await acceptBtcUsd(quote);
     } catch (error) {
-      setActionError(swapErrorMessage(error));
+      setActionError(errorMessage(error));
       setStage('confirm');
       return;
     } finally {
@@ -626,6 +648,8 @@ export default function SwapScreen() {
     setOnchainAddress('');
     setClaimTxid(null);
     setActionError(null);
+    setWatchError(null);
+    setClaimError(null);
     setResult(null);
     setAmountText('');
     setStage('form');
@@ -720,6 +744,19 @@ export default function SwapScreen() {
 
         <CopyField label="ID del swap" value={swap.id} />
 
+        {watchError ? (
+          <ErrorBanner
+            message={watchError}
+            onDismiss={() => setWatchError(null)}
+          />
+        ) : null}
+        {claimError ? (
+          <ErrorBanner
+            message={claimError}
+            onDismiss={() => setClaimError(null)}
+          />
+        ) : null}
+
         {onchainMode ? (
           claimTxid ? (
             <>
@@ -728,7 +765,7 @@ export default function SwapScreen() {
                 title="Ver el claim en el explorador onchain"
                 variant="secondary"
                 onPress={() => {
-                  void Linking.openURL(onchainExplorerTxUrl(claimTxid, network));
+                  void openExternalUrl(onchainExplorerTxUrl(claimTxid, network));
                 }}
               />
             </>
@@ -936,6 +973,10 @@ export default function SwapScreen() {
           <Badge label={networkLabel} tone="primary" />
         </View>
       </View>
+
+      {!onchainMode && usdBalanceError ? (
+        <ErrorBanner message={usdBalanceError} />
+      ) : null}
 
       {available ? (
         <Paragraph muted>

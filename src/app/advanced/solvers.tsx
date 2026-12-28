@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { Market, Swap } from '@arkade-os/swap';
 import { EsploraProvider } from '@arkade-os/sdk';
 import type { CorridorSwapRecord } from '@arkade-os/swap/advanced';
@@ -17,7 +17,8 @@ import { colors, spacing } from '../../constants/theme';
 import { useWallet } from '../../hooks/useWallet';
 import { getArkadeSession } from '../../lib/arkade/client';
 import { isPendingSwapOutcome } from '../../lib/arkade/lightning';
-import { errorMessage, shorten } from '../../lib/format';
+import { openExternalUrl } from '../../lib/device';
+import { errorMessage, formatSats, shorten } from '../../lib/format';
 
 const assetLabel = (asset: unknown): string => {
   if (!asset) return '—';
@@ -28,7 +29,7 @@ const assetLabel = (asset: unknown): string => {
 
 const limitLabel = (limit: { min: bigint; max: bigint } | null): string => {
   if (!limit) return 'No paga esta pata';
-  return `${Number(limit.min)} – ${Number(limit.max)} sats`;
+  return `${formatSats(Number(limit.min))} – ${formatSats(Number(limit.max))} sats`;
 };
 
 const outcomeTone = (
@@ -66,7 +67,7 @@ const outcomeLabel = (outcome: string): string => {
     case 'open':
       return 'Abierto';
     case 'filled':
-      return 'Rellenado';
+      return 'Completado';
     case 'claimed':
       return 'Reclamado';
     case 'paid':
@@ -91,7 +92,7 @@ const outcomeLabel = (outcome: string): string => {
 };
 
 const sats = (amount: bigint | number | undefined): string =>
-  amount === undefined ? '—' : `${Number(amount)} sats`;
+  amount === undefined ? '—' : `${formatSats(Number(amount))} sats`;
 
 /** Campos que el corredor onchain escribe en `profile` al avanzar el drive. */
 type OnchainProfile = {
@@ -199,7 +200,11 @@ export default function SolversScreen() {
       const provider = new EsploraProvider(network.esploraUrl);
       const entries = await Promise.all(
         corridor
-          .filter(record => record.kind === 'onchain_send')
+          .filter(
+            record =>
+              record.kind === 'onchain_send' &&
+              isPendingSwapOutcome(record.state)
+          )
           .slice(0, 5)
           .map(async record => {
             const detail = onchainProfile(record);
@@ -220,12 +225,12 @@ export default function SolversScreen() {
                   : 0;
               return [
                 record.rfqId,
-                `${coins.length} output${coins.length === 1 ? '' : 's'} onchain · ${confirmations} conf · ${best.value} sats`,
+                `${coins.length} output${coins.length === 1 ? '' : 's'} onchain · ${confirmations} conf · ${formatSats(best.value)} sats`,
               ] as const;
             } catch (err) {
               return [
                 record.rfqId,
-                `no se pudo leer Esplora: ${errorMessage(err)}`,
+                `No se pudo comprobar en la cadena (${errorMessage(err)})`,
               ] as const;
             }
           })
@@ -258,12 +263,14 @@ export default function SolversScreen() {
         title="Abrir registro de solvers"
         variant="secondary"
         onPress={() => {
-          void Linking.openURL(network.solverRegistryUrl);
+          void openExternalUrl(network.solverRegistryUrl);
         }}
       />
       <Button title="Actualizar" onPress={load} loading={loading} />
 
-      {error ? <ErrorBanner message={error} /> : null}
+      {error ? (
+        <ErrorBanner message={error} onDismiss={() => setError(null)} />
+      ) : null}
 
       <SectionLabel>Swaps</SectionLabel>
       {swaps.length === 0 && !loading ? (

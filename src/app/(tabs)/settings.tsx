@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
 import {
@@ -21,6 +21,7 @@ import { colors, spacing } from '../../constants/theme';
 import { useWallet } from '../../hooks/useWallet';
 import { usePreferences } from '../../hooks/usePreferences';
 import { walletModeLabel, type WalletMode } from '../../lib/arkade/walletMode';
+import { openExternalUrl } from '../../lib/device';
 import { errorMessage } from '../../lib/format';
 import { AUTO_LOCK_OPTIONS, autoLockLabel } from '../../lib/preferences';
 
@@ -297,7 +298,7 @@ export default function SettingsScreen() {
             title="Abrir explorador"
             variant="secondary"
             onPress={() => {
-              void Linking.openURL(network.explorerUrl);
+              void openExternalUrl(network.explorerUrl);
             }}
           />
         </SettingsItem>
@@ -315,7 +316,7 @@ export default function SettingsScreen() {
             title="Abrir GitHub"
             variant="secondary"
             onPress={() => {
-              void Linking.openURL(REPO_URL);
+              void openExternalUrl(REPO_URL);
             }}
           />
         </SettingsItem>

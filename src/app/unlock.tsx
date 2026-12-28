@@ -134,13 +134,21 @@ export default function UnlockScreen() {
       >
         <Text style={styles.lockIcon}>🔒</Text>
         <Paragraph muted>{unlockDescription}</Paragraph>
-        {localError ? <ErrorBanner message={localError} /> : null}
+        {localError ? (
+          <ErrorBanner
+            message={localError}
+            onDismiss={() => setLocalError(null)}
+          />
+        ) : null}
         {!localError && error ? <ErrorBanner message={error} /> : null}
 
         <Field
           label="Contraseña"
           value={passphrase}
-          onChangeText={setPassphrase}
+          onChangeText={value => {
+            setPassphrase(value);
+            if (localError) setLocalError(null);
+          }}
           placeholder={
             savedPassphraseMode === 'biometric'
               ? 'Huella, rostro o tu contraseña'
@@ -151,6 +159,8 @@ export default function UnlockScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="off"
+          returnKeyType="done"
+          onSubmitEditing={() => void onUnlock()}
         />
         <Pressable
           onPress={onToggleRemember}

@@ -14,8 +14,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import * as Clipboard from 'expo-clipboard';
 import { colors, radius, spacing } from '../constants/theme';
+import { copyToClipboard } from '../lib/device';
 
 /* ------------------------------------------------------------------ */
 /* Layout                                                              */
@@ -353,7 +353,8 @@ export function CopyField({
   );
 
   const copy = async () => {
-    await Clipboard.setStringAsync(value);
+    const ok = await copyToClipboard(value);
+    if (!ok) return;
     setCopied(true);
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setCopied(false), 1800);
@@ -438,14 +439,101 @@ export function Button({
   );
 }
 
-export function ErrorBanner({ message }: { message: string }) {
+export function ErrorBanner({
+  message,
+  detail,
+  onDismiss,
+}: {
+  message: string;
+  detail?: string | null;
+  onDismiss?: () => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setExpanded(false);
+    setCopied(false);
+  }, [message, detail]);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    []
+  );
+
+  const cleanDetail =
+    detail && detail.trim() && detail.trim() !== message.trim()
+      ? detail.trim()
+      : null;
+
+  const copyDetail = async () => {
+    if (!cleanDetail) return;
+    const ok = await copyToClipboard(cleanDetail);
+    if (!ok) return;
+    setCopied(true);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setCopied(false), 1800);
+  };
+
   return (
     <View
       style={styles.errorBanner}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
     >
-      <Text style={styles.errorText}>{message}</Text>
+      <View style={styles.errorHeader}>
+        <Text style={[styles.errorText, styles.errorMessage]}>{message}</Text>
+        {onDismiss ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar aviso de error"
+            onPress={onDismiss}
+            hitSlop={10}
+            style={({ pressed }) => [
+              styles.errorDismiss,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.errorDismissText}>✕</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {cleanDetail ? (
+        <View style={styles.errorDetailWrap}>
+          <View style={styles.errorDetailActions}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setExpanded(prev => !prev)}
+              hitSlop={8}
+              style={({ pressed }) => [pressed && styles.pressed]}
+            >
+              <Text style={styles.errorDetailToggle}>
+                {expanded ? 'Ocultar detalle técnico' : 'Ver detalle técnico'}
+              </Text>
+            </Pressable>
+            {expanded ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void copyDetail()}
+                hitSlop={8}
+                style={({ pressed }) => [pressed && styles.pressed]}
+              >
+                <Text style={styles.errorDetailToggle}>
+                  {copied ? 'Copiado ✓' : 'Copiar detalle'}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+          {expanded ? (
+            <Text style={styles.errorDetailText} selectable>
+              {cleanDetail}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -761,11 +849,58 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.danger,
     padding: spacing.md,
+    gap: spacing.xs,
+  },
+  errorHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  errorMessage: {
+    flex: 1,
+  },
+  errorDismiss: {
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+  },
+  errorDismissText: {
+    color: colors.danger,
+    fontSize: 14,
+    fontWeight: '700',
   },
   errorText: {
     color: colors.danger,
     fontSize: 14,
     lineHeight: 20,
+  },
+  errorDetailWrap: {
+    gap: spacing.xs,
+    marginTop: 2,
+  },
+  errorDetailActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  errorDetailToggle: {
+    color: colors.danger,
+    fontSize: 12,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+  },
+  errorDetailText: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 16,
+    fontFamily: Platform.select({
+      ios: 'Menlo',
+      android: 'monospace',
+      default: 'monospace',
+    }),
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.sm,
+    padding: spacing.sm,
   },
   notice: {
     backgroundColor: colors.surfaceAlt,

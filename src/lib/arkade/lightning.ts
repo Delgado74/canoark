@@ -393,14 +393,8 @@ async function saveToken(domain: string, token: string): Promise<void> {
 export async function loadLightningAddress(): Promise<string | null> {
   const config = getLnurlConfig();
   if (!config) return null;
-  try {
-    const value = await SecureStore.getItemAsync(
-      addressStorageKey(config.domain)
-    );
-    return value || null;
-  } catch {
-    return null;
-  }
+  const value = await SecureStore.getItemAsync(addressStorageKey(config.domain));
+  return value || null;
 }
 
 async function saveLightningAddress(address: string): Promise<void> {
@@ -516,18 +510,15 @@ export type LnurlCapabilities = {
 export async function getLnurlCapabilities(): Promise<LnurlCapabilities | null> {
   const config = getLnurlConfig();
   if (!config) return null;
-  try {
-    const client = createLnurlClient({ baseUrl: config.baseUrl });
-    const capabilities = await client.domainCapabilities();
-    return {
-      domain: config.domain,
-      allocationModes: capabilities.allocationModes,
-      usernameRules: capabilities.usernameRules,
-    };
-  } catch {
-    // Servidor caído o build antiguo: la pantalla cae al formulario clásico.
-    return null;
-  }
+  // Los fallos de red se propagan: la pantalla debe avisar en vez de fingir
+  // que el servidor es antiguo y ofrecer un formulario que no funcionará.
+  const client = createLnurlClient({ baseUrl: config.baseUrl });
+  const capabilities = await client.domainCapabilities();
+  return {
+    domain: config.domain,
+    allocationModes: capabilities.allocationModes,
+    usernameRules: capabilities.usernameRules,
+  };
 }
 
 const LNURL_ERROR_MESSAGES: Partial<Record<LnurlAddressErrorCode, string>> = {

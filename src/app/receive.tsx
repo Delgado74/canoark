@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
-  Linking,
   Share,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
 import {
   Redirect,
   router,
@@ -34,11 +32,7 @@ import { colors, spacing } from '../constants/theme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
 import { useWallet } from '../hooks/useWallet';
 import { bareAssetId, shortAssetId } from '../lib/arkade/assetInfo';
-import {
-  getLnurlConfig,
-  loadLightningAddress,
-  swapErrorMessage,
-} from '../lib/arkade/lightning';
+import { getLnurlConfig, loadLightningAddress } from '../lib/arkade/lightning';
 import {
   addressNetworkWarning,
   esploraAddressUrl,
@@ -47,7 +41,15 @@ import {
   type OnchainAddressStatus,
 } from '../lib/arkade/onchain';
 import { buildOnchainUri } from '../lib/bip21';
-import { errorMessage, formatSats, satsFromInput, shorten } from '../lib/format';
+import { copyToClipboard, openExternalUrl } from '../lib/device';
+import {
+  errorMessage,
+  formatSats,
+  parseSatsInput,
+  rawErrorMessage,
+  satsFromInput,
+  shorten,
+} from '../lib/format';
 import { saveTransactionNote } from '../lib/storage/appData';
 
 type ReceiveTab = 'arkade' | 'lightning' | 'onchain';
@@ -95,6 +97,8 @@ export default function ReceiveScreen() {
     address,
     boardingAddress,
     boardingAddresses,
+    error: walletError,
+    syncError,
     createInvoice,
     watchOutcome,
     refresh,
@@ -120,6 +124,8 @@ export default function ReceiveScreen() {
   const [invoiceBusy, setInvoiceBusy] = useState(false);
   const [invoice, setInvoice] = useState<InvoiceState | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [localErrorDetail, setLocalErrorDetail] = useState<string | null>(null);
+  const [noteWarning, setNoteWarning] = useState<string | null>(null);
   const [lnurlAddress, setLnurlAddress] = useState<string | null>(null);
   const [onchainAmount, setOnchainAmount] = useState('');
   const [depositStatuses, setDepositStatuses] = useState<
@@ -133,8 +139,18 @@ export default function ReceiveScreen() {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const stored = await loadLightningAddress();
-      if (!cancelled) setLnurlAddress(stored);
+      try {
+        const stored = await loadLightningAddress();
+        if (!cancelled) setLnurlAddress(stored);
+      } catch (error) {
+        if (!cancelled) {
+          setLocalError(
+            `No se pudo leer tu dirección Lightning guardada: ${errorMessage(
+              error
+            )}`
+          );
+        }
+      }
     })();
     return () => {
       cancelled = true;
@@ -155,50 +171,88 @@ export default function ReceiveScreen() {
     invoiceUnsubscribeRef.current = null;
   }, [status]);
 
-  const requestInvoice = useCallback(async () => {
-    const sats = satsFromInput(amount);
+  const executeRequestInvoice = useCallback(
+    async (sats: number) => {
+      setInvoiceBusy(true);
+      invoiceUnsubscribeRef.current?.();
+      invoiceUnsubscribeRef.current = null;
+      try {
+        const request = await createInvoice(sats);
+        const savedNote = note.trim();
+        setInvoice({ ...request, sats, outcome: 'accepted', note: savedNote });
+        if (savedNote) {
+          void saveTransactionNote({
+            key: `invoice:${request.id}`,
+            note: savedNote,
+            direction: 'received',
+            amount: sats,
+            createdAt: Date.now(),
+          }).catch(error => {
+            setNoteWarning(
+              `La factura se creó, pero no se pudo guardar la nota: ${errorMessage(
+                error
+              )}`
+            );
+          });
+        }
+        invoiceUnsubscribeRef.current = watchOutcome(request.id, outcome => {
+          setInvoice(previous =>
+            previous && previous.id === request.id
+              ? { ...previous, outcome }
+              : previous
+          );
+          if (outcome === 'claimed' || outcome === 'paid') {
+            void refresh();
+          }
+          if (isTerminal(outcome)) {
+            invoiceUnsubscribeRef.current?.();
+            invoiceUnsubscribeRef.current = null;
+          }
+        });
+      } catch (error) {
+        setLocalError(errorMessage(error));
+        setLocalErrorDetail(rawErrorMessage(error));
+      } finally {
+        setInvoiceBusy(false);
+      }
+    },
+    [createInvoice, note, refresh, watchOutcome]
+  );
+
+  const requestInvoice = useCallback(() => {
+    const parsedAmount = parseSatsInput(
+      amount,
+      'Indica cuántos sats quieres recibir.'
+    );
     setLocalError(null);
-    if (sats <= 0) {
-      setLocalError('Indica cuántos sats quieres recibir.');
+    setLocalErrorDetail(null);
+    setNoteWarning(null);
+    if (!parsedAmount.ok) {
+      setLocalError(parsedAmount.message);
       return;
     }
 
-    setInvoiceBusy(true);
-    invoiceUnsubscribeRef.current?.();
-    invoiceUnsubscribeRef.current = null;
-    try {
-      const request = await createInvoice(sats);
-      const savedNote = note.trim();
-      setInvoice({ ...request, sats, outcome: 'accepted', note: savedNote });
-      if (savedNote) {
-        void saveTransactionNote({
-          key: `invoice:${request.id}`,
-          note: savedNote,
-          direction: 'received',
-          amount: sats,
-          createdAt: Date.now(),
-        }).catch(() => undefined);
-      }
-      invoiceUnsubscribeRef.current = watchOutcome(request.id, outcome => {
-        setInvoice(previous =>
-          previous && previous.id === request.id
-            ? { ...previous, outcome }
-            : previous
-        );
-        if (outcome === 'claimed' || outcome === 'paid') {
-          void refresh();
-        }
-        if (isTerminal(outcome)) {
-          invoiceUnsubscribeRef.current?.();
-          invoiceUnsubscribeRef.current = null;
-        }
-      });
-    } catch (error) {
-      setLocalError(swapErrorMessage(error));
-    } finally {
-      setInvoiceBusy(false);
+    if (
+      invoice &&
+      !isTerminal(invoice.outcome) &&
+      (invoice.outcome === 'funded' || invoice.outcome === 'funding')
+    ) {
+      Alert.alert(
+        'Factura en curso',
+        'La factura actual ya tiene un pago en progreso. Si generas otra, esta pantalla dejará de mostrar su estado. ¿Quieres continuar?',
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          {
+            text: 'Generar nueva',
+            onPress: () => void executeRequestInvoice(parsedAmount.sats),
+          },
+        ]
+      );
+      return;
     }
-  }, [amount, createInvoice, note, refresh, watchOutcome]);
+
+    void executeRequestInvoice(parsedAmount.sats);
+  }, [amount, executeRequestInvoice, invoice]);
 
   const lightningValue = invoice?.invoice ?? lnurlAddress ?? '';
 
@@ -238,7 +292,7 @@ export default function ReceiveScreen() {
       setDepositStatuses(next);
       if (failures.length > 0) {
         setDepositError(
-          `No se pudo consultar Esplora para ${failures.join(' · ')}`
+          `No se pudo comprobar el depósito en la cadena para ${failures.join(' · ')}`
         );
       }
     } finally {
@@ -273,8 +327,13 @@ export default function ReceiveScreen() {
 
   const copy = async () => {
     if (!activeValue) return;
-    await Clipboard.setStringAsync(activeValue);
-    Alert.alert('Copiado', 'La dirección se copió al portapapeles.');
+    await copyToClipboard(activeValue, {
+      alertTitle: 'Copiado',
+      alertMessage:
+        tab === 'lightning' && invoice
+          ? 'La factura se copió al portapapeles.'
+          : 'La dirección se copió al portapapeles.',
+    });
   };
 
   const share = async () => {
@@ -286,11 +345,16 @@ export default function ReceiveScreen() {
     }
   };
 
+  const syncFailure = walletError ?? syncError;
   const emptyLabel =
     tab === 'arkade'
-      ? 'Generando dirección Arkade…'
+      ? syncFailure
+        ? `No se pudo obtener la dirección Arkade: ${syncFailure}`
+        : 'Generando dirección Arkade…'
       : tab === 'onchain'
-        ? 'Generando dirección onchain…'
+        ? syncFailure
+          ? `No se pudo obtener la dirección onchain: ${syncFailure}`
+          : 'Generando dirección onchain…'
         : 'Genera una factura para recibir por Lightning.';
 
   if (status === 'empty') return <Redirect href="/welcome" />;
@@ -329,7 +393,16 @@ export default function ReceiveScreen() {
         />
       </Card>
 
-      {localError ? <ErrorBanner message={localError} /> : null}
+      {localError ? (
+        <ErrorBanner
+          message={localError}
+          detail={localErrorDetail}
+          onDismiss={() => {
+            setLocalError(null);
+            setLocalErrorDetail(null);
+          }}
+        />
+      ) : null}
 
       {tab === 'arkade' && !assetId ? (
         <Notice tone="info">
@@ -359,7 +432,13 @@ export default function ReceiveScreen() {
             value={amount}
             onChangeText={value => {
               setAmount(value);
-              setInvoice(null);
+              if (localError) setLocalError(null);
+              if (localErrorDetail) setLocalErrorDetail(null);
+              if (invoice) {
+                invoiceUnsubscribeRef.current?.();
+                invoiceUnsubscribeRef.current = null;
+                setInvoice(null);
+              }
             }}
             placeholder="0"
             keyboardType="number-pad"
@@ -379,6 +458,12 @@ export default function ReceiveScreen() {
             onPress={requestInvoice}
             loading={invoiceBusy}
           />
+          {invoice && !isTerminal(invoice.outcome) ? (
+            <Paragraph muted>
+              Generar otra factura reemplaza la actual y deja de escuchar su
+              pago en esta pantalla.
+            </Paragraph>
+          ) : null}
           {!invoice ? (
             <Notice tone="info">
               {lnurlAddress
@@ -396,6 +481,7 @@ export default function ReceiveScreen() {
           {invoice?.note ? (
             <Row label="Nota" value={invoice.note} />
           ) : null}
+          {noteWarning ? <Notice tone="warning">{noteWarning}</Notice> : null}
           {invoice &&
           (invoice.outcome === 'claimed' || invoice.outcome === 'paid') ? (
             <Card title="Pago recibido" tone="alt">
@@ -581,7 +667,7 @@ export default function ReceiveScreen() {
             title="Ver dirección en el explorador"
             variant="secondary"
             onPress={() => {
-              void Linking.openURL(
+              void openExternalUrl(
                 onchainExplorerAddressUrl(boardingAddress, network)
               );
             }}
@@ -590,7 +676,7 @@ export default function ReceiveScreen() {
             title="Ver respuesta de Esplora"
             variant="ghost"
             onPress={() => {
-              void Linking.openURL(esploraAddressUrl(boardingAddress, network));
+              void openExternalUrl(esploraAddressUrl(boardingAddress, network));
             }}
           />
 

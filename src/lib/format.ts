@@ -28,17 +28,7 @@ export function shorten(value: string, head = 12, tail = 10): string {
   return `${value.slice(0, head)}…${value.slice(-tail)}`;
 }
 
-export function errorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message || error.name;
-  }
-  if (typeof error === 'string') return error;
-  try {
-    return JSON.stringify(error);
-  } catch {
-    return 'Error desconocido';
-  }
-}
+export { errorMessage, rawErrorMessage } from './errors';
 
 export function satsFromInput(value: string): number {
   // Coma para los miles y punto para los decimales: `10,000` y `10,000.50`.
@@ -47,6 +37,33 @@ export function satsFromInput(value: string): number {
   const parsed = Number(cleaned.replace(/,/g, ''));
   if (!Number.isFinite(parsed) || parsed <= 0) return 0;
   return Math.floor(parsed);
+}
+
+export type ParsedSatsInput =
+  | { ok: true; sats: number }
+  | { ok: false; reason: 'empty' | 'invalid'; message: string };
+
+/**
+ * Distingue importe vacío de formato inválido para mostrar mensajes claros
+ * en todos los formularios de envío, cobro, swap y vales.
+ */
+export function parseSatsInput(
+  value: string,
+  emptyMessage = 'Indica cuántos sats.'
+): ParsedSatsInput {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return { ok: false, reason: 'empty', message: emptyMessage };
+  }
+  const sats = satsFromInput(trimmed);
+  if (sats <= 0) {
+    return {
+      ok: false,
+      reason: 'invalid',
+      message: 'Importe no válido. Usa coma para miles y punto para decimales.',
+    };
+  }
+  return { ok: true, sats };
 }
 
 /**

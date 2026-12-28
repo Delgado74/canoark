@@ -126,6 +126,10 @@ type WalletContextValue = {
   busy: boolean;
   refreshing: boolean;
   error: string | null;
+  /** Aviso no destructivo si la sincronización automática falla repetidamente. */
+  syncError: string | null;
+  /** El saldo se actualizó, pero falló historial o el detalle de salidas. */
+  syncWarning: string | null;
   balance: BalanceView | null;
   address: string | null;
   boardingAddress: string | null;
@@ -426,6 +430,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncWarning, setSyncWarning] = useState<string | null>(null);
   const [balance, setBalance] = useState<BalanceView | null>(null);
   const [address, setAddress] = useState<string | null>(null);
   const [boardingAddress, setBoardingAddress] = useState<string | null>(null);
@@ -452,6 +458,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
   const stopIncomingRef = useRef<(() => void) | null>(null);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncFailuresRef = useRef(0);
   const sessionPromiseRef = useRef<Promise<ArkadeSession> | null>(null);
   /**
    * Nº de la sincronización en curso. Sólo la más reciente puede mover la línea
@@ -512,6 +519,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setSessionReady(false);
     setCashDustSats(330);
     setError(null);
+    setSyncError(null);
+    setSyncWarning(null);
+    syncFailuresRef.current = 0;
     setReceivedPayment(null);
   }, []);
 
@@ -639,6 +649,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setBoardingAddresses([nextBoardingAddress]);
     }
 
+    let historyFailed = false;
     try {
       const transactions = await session.wallet.getTransactionHistory();
       if (isStale()) return;
@@ -646,16 +657,35 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         [...transactions].sort((a, b) => b.createdAt - a.createdAt)
       );
     } catch {
-      // El historial es secundario: no debe tumbar la sincronización.
+      // El historial es secundario: no debe tumbar la sincronización, pero sí
+      // avisar de que puede estar desactualizado.
+      historyFailed = true;
     }
 
+    let coinsFailed = false;
     try {
       await loadCoins();
     } catch {
       // El listado de coins es secundario; el saldo ya está actualizado.
+      coinsFailed = true;
     }
 
     if (isStale()) return;
+    if (historyFailed && coinsFailed) {
+      setSyncWarning(
+        'El saldo se actualizó, pero no se pudieron cargar el historial ni el detalle de salidas virtuales.'
+      );
+    } else if (historyFailed) {
+      setSyncWarning(
+        'El saldo se actualizó, pero no se pudo cargar el historial.'
+      );
+    } else if (coinsFailed) {
+      setSyncWarning(
+        'El saldo se actualizó, pero no se pudo cargar el detalle de salidas virtuales.'
+      );
+    } else {
+      setSyncWarning(null);
+    }
     setSessionReady(true);
   }, [ensureSession, loadCoins, observeBalance]);
 
@@ -664,6 +694,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     try {
       await connect();
       setError(null);
+      setSyncError(null);
+      syncFailuresRef.current = 0;
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -678,8 +710,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const syncBalance = useCallback(async () => {
     try {
       await connect();
-    } catch {
-      // Un fallo de red transitorio no debe borrar el saldo ya mostrado.
+      syncFailuresRef.current = 0;
+      setSyncError(null);
+    } catch (err) {
+      // Un fallo transitorio no debe borrar el saldo ya mostrado; si se repite,
+      // avisamos para que el usuario no confíe en un saldo desactualizado.
+      syncFailuresRef.current += 1;
+      if (syncFailuresRef.current >= 2) {
+        setSyncError(errorMessage(err));
+      }
     }
   }, [connect]);
 
@@ -756,7 +795,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           await connect();
         } catch (err) {
           // La wallet existe y está desbloqueada; el error es de red.
-          setError(errorMessage(err));
+          setError(
+            `La billetera se creó, pero no se pudo sincronizar con el operador: ${errorMessage(
+              err
+            )}`
+          );
         }
         return result;
       } finally {
@@ -797,7 +840,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             });
             setSavedPassphraseMode(mode.savedPassphraseMode);
           } catch (err) {
-            setError(errorMessage(err));
+            setError(
+              `La billetera se desbloqueó, pero no se pudo guardar la contraseña en este dispositivo: ${errorMessage(
+                err
+              )}`
+            );
           }
         }
 
@@ -1353,6 +1400,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     busy,
     refreshing,
     error,
+    syncError,
+    syncWarning,
     balance,
     address,
     boardingAddress,

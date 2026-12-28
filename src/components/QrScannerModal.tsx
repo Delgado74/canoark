@@ -15,6 +15,7 @@ import {
 } from 'expo-camera';
 import { Button, ErrorBanner } from './ui';
 import { colors, spacing } from '../constants/theme';
+import { errorMessage } from '../lib/format';
 
 /**
  * Escáner QR a pantalla completa. Solo admite códigos QR y entrega el
@@ -50,6 +51,28 @@ export function QrScannerModal({
     lastScanRef.current = null;
   }, [visible]);
 
+  const askPermission = useCallback(async () => {
+    setScanError(null);
+    try {
+      await requestPermission();
+    } catch (err) {
+      setScanError(
+        `No se pudo solicitar el permiso de cámara: ${errorMessage(err)}`
+      );
+    }
+  }, [requestPermission]);
+
+  const openSystemSettings = useCallback(async () => {
+    setScanError(null);
+    try {
+      await Linking.openSettings();
+    } catch (err) {
+      setScanError(
+        `No se pudieron abrir los ajustes del sistema: ${errorMessage(err)}`
+      );
+    }
+  }, []);
+
   useEffect(() => {
     if (
       visible &&
@@ -59,9 +82,9 @@ export function QrScannerModal({
       !requestedRef.current
     ) {
       requestedRef.current = true;
-      void requestPermission();
+      void askPermission();
     }
-  }, [visible, permission, requestPermission]);
+  }, [visible, permission, askPermission]);
 
   const handleScanned = useCallback(
     (result: BarcodeScanningResult) => {
@@ -102,13 +125,13 @@ export function QrScannerModal({
         </View>
 
         <View style={styles.viewport}>
-          {granted ? (
+          {visible && granted ? (
             <>
               <CameraView
                 style={StyleSheet.absoluteFill}
                 facing="back"
                 barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                onBarcodeScanned={visible ? handleScanned : undefined}
+                onBarcodeScanned={handleScanned}
               />
               <View pointerEvents="none" style={styles.overlay}>
                 <View style={styles.frame} />
@@ -131,13 +154,13 @@ export function QrScannerModal({
                   {permission.canAskAgain ? (
                     <Button
                       title="Permitir cámara"
-                      onPress={() => void requestPermission()}
+                      onPress={() => void askPermission()}
                     />
                   ) : (
                     <Button
                       title="Abrir ajustes"
                       variant="secondary"
-                      onPress={() => void Linking.openSettings()}
+                      onPress={() => void openSystemSettings()}
                     />
                   )}
                 </>
@@ -151,7 +174,12 @@ export function QrScannerModal({
         </View>
 
         <View style={styles.footer}>
-          {scanError ? <ErrorBanner message={scanError} /> : null}
+          {scanError ? (
+            <ErrorBanner
+              message={scanError}
+              onDismiss={() => setScanError(null)}
+            />
+          ) : null}
           <Text style={styles.hint}>
             {hint ?? 'Apunta la cámara al código QR. Solo se leen códigos QR.'}
           </Text>
