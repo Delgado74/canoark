@@ -184,7 +184,7 @@ export default function ArkadeMintScreen() {
       </Notice>
       <Paragraph muted>
         La cantidad se expresa en unidades base (sin aplicar decimales). Por
-        ejemplo, con 2 decimales, 100 unidades base equivalen a 1,00.
+        ejemplo, con 2 decimales, 100 unidades base equivalen a 1.00.
       </Paragraph>
     </SettingsScreen>
   );

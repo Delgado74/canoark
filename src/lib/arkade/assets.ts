@@ -243,11 +243,15 @@ export function legsFor(
       };
 }
 
-/** Convierte unidades decimales (texto de usuario) a unidades atómicas. */
+/**
+ * Convierte unidades decimales (texto de usuario) a unidades atómicas.
+ * Acepta coma para los miles y punto para los decimales: `1,000.50`.
+ */
 export function parseUnits(text: string, decimals: number): bigint | null {
-  const normalized = text.trim().replace(',', '.');
-  if (!/^\d*(\.\d*)?$/.test(normalized)) return null;
-  if (normalized === '' || normalized === '.') return null;
+  const cleaned = text.trim().replace(/\s/g, '');
+  if (!/^(\d{1,3}(,\d{3})+|\d+)?(\.\d*)?$/.test(cleaned)) return null;
+  if (cleaned === '' || cleaned === '.') return null;
+  const normalized = cleaned.replace(/,/g, '');
 
   const [whole = '0', fraction = ''] = normalized.split('.');
   if (fraction.length > decimals) return null;
@@ -260,7 +264,7 @@ export function parseUnits(text: string, decimals: number): bigint | null {
   }
 }
 
-/** Formatea unidades atómicas con separadores es-ES, sin ceros sobrantes. */
+/** Formatea unidades atómicas con coma para los miles y punto decimal, sin ceros sobrantes. */
 export function formatUnits(
   amount: bigint,
   decimals: number,
@@ -277,9 +281,9 @@ export function formatUnits(
 
   const grouped = whole
     .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return `${negative ? '-' : ''}${grouped}${
-    fraction ? `,${fraction}` : ''
+    fraction ? `.${fraction}` : ''
   }`;
 }
 
