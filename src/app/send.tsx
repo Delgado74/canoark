@@ -18,6 +18,7 @@ import {
 } from '../components/ui';
 import { colors, spacing } from '../constants/theme';
 import { QrScannerModal } from '../components/QrScannerModal';
+import { Icon } from '../components/Icon';
 import { useAssetInfo } from '../hooks/useAssetInfo';
 import { useWallet } from '../hooks/useWallet';
 import { usePreferences } from '../hooks/usePreferences';
@@ -450,15 +451,23 @@ export default function SendScreen() {
               pending && styles.successIconPending,
             ]}
           >
-            <Text
-              style={[
-                styles.successMark,
-                failed && styles.successMarkFailed,
-                pending && styles.successMarkPending,
-              ]}
-            >
-              {failed ? '!' : pending ? '…' : '✓'}
-            </Text>
+            <Icon
+              name={
+                failed
+                  ? 'alert-circle-outline'
+                  : pending
+                    ? 'time-outline'
+                    : 'checkmark'
+              }
+              size={44}
+              color={
+                failed
+                  ? colors.danger
+                  : pending
+                    ? colors.warning
+                    : colors.success
+              }
+            />
           </View>
           <Title>
             {result.kind === 'swap'
@@ -768,10 +777,19 @@ export default function SendScreen() {
             <Pressable
               onPress={() => setScannerOpen(true)}
               style={styles.linkRow}
+              accessibilityRole="button"
+              accessibilityLabel="Escanear código QR del destino"
+              hitSlop={8}
             >
               <Text style={styles.link}>Escanear QR</Text>
             </Pressable>
-            <Pressable onPress={paste} style={styles.linkRow}>
+            <Pressable
+              onPress={paste}
+              style={styles.linkRow}
+              accessibilityRole="button"
+              accessibilityLabel="Pegar destino"
+              hitSlop={8}
+            >
               <Text style={styles.link}>Pegar</Text>
             </Pressable>
           </View>
@@ -1000,17 +1018,6 @@ const styles = StyleSheet.create({
   successIconFailed: {
     backgroundColor: 'rgba(240, 97, 109, 0.12)',
     borderColor: colors.danger,
-  },
-  successMark: {
-    color: colors.success,
-    fontSize: 42,
-    fontWeight: '800',
-  },
-  successMarkPending: {
-    color: colors.warning,
-  },
-  successMarkFailed: {
-    color: colors.danger,
   },
   successAmount: {
     color: colors.text,

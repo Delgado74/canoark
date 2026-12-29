@@ -7,6 +7,7 @@ Fuentes: APIs/términos Arkade → skill + MCP `arkade-docs`. Este archivo → d
 - `@arkade-os/sdk` 0.5.25, `@arkade-os/swap` 0.1.27, `@arkade-os/lnurl-client` 0.9.4
 - Migración al HTLC unificado (`unified-htlc-v1`, issue #33): verificado el 2026-12-26 en Mutinynet y mainnet que ambos solvers sirven el corredor `arkade → onchain` (`claimCovenantOnchainFill` no es export público; el claim por defecto del drive ya lo usa). Los swaps guardados con contratos anteriores a `unified-htlc-v1` no se reconstruyen y el cliente los marca `needs_recovery`. Dependabot ignora `@arkade-os/sdk` y `swap` por completo (los 0.x rompen en parches): actualizar a mano con versión exacta y ejecutar Capa 1 (y Capa 2 si toca swaps). `@arkade-os/sdk@0.5.25`/`swap@0.1.27` traen el cambio rupturante «connect by network, read the chain over Electrum by default».
 - `nostr-tools` **exacto `2.24.1`** (swap lo fija como dependency; antes era peer exacto). No `^2.26.0`. No `--legacy-peer-deps`.
+- `@expo/vector-icons` `^15.1.1` (Ionicons mediante `src/components/Icon.tsx`) y `react-native-svg` **exacto `15.16.0`** (QR en `src/components/QrCode.tsx`).
 - Node 22, JDK 17
 
 ## Terminología (doc oficial Arkade)
@@ -42,6 +43,7 @@ En textos visibles, comentarios y docs se usa el término actual. En código se 
 - Usar `ExpoOperatorProvider` + `ExpoIndexerProvider` (`@arkade-os/sdk/adapters/expo`).
 - **Obsoleto:** `ExpoArkProvider`, `arkProvider`. Migrar a `ExpoOperatorProvider`/`operatorProvider`.
 - `index.js` debe polyfillear `crypto.getRandomValues` con `require` (no `import`) antes de `expo-router/entry`. `package.json`: `"main": "index.js"`.
+- Iconos decorativos con `Icon` (Ionicons); el significado va en el texto o `accessibilityLabel` del control. El QR se dibuja con `react-native-svg` (un solo `Svg`/`Path`). Listas largas: `SectionList` en Historial; polling de billetera/vales conserva referencias si los datos no cambian.
 
 ## Mnemónica (no tocar sin migración + test de restore)
 - 12 palabras (`@scure/bip39`), contraseña obligatoria ≥10, nunca en claro. El término visible es **contraseña** (no «passphrase»); los identificadores internos (`Passphrase`, `savedPassphraseMode`, claves `canoark.passphrase*.v1`) se conservan.

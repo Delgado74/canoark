@@ -17,6 +17,7 @@ import {
   Segmented,
   Title,
 } from '../../components/ui';
+import type { IconName } from '../../components/Icon';
 import { colors, spacing } from '../../constants/theme';
 import { useWallet } from '../../hooks/useWallet';
 import { usePreferences } from '../../hooks/usePreferences';
@@ -35,7 +36,7 @@ function SettingsItem({
   onToggle,
   children,
 }: {
-  icon: string;
+  icon: IconName;
   label: string;
   value?: string;
   open: boolean;
@@ -231,20 +232,20 @@ export default function SettingsScreen() {
       <SectionLabel>General</SectionLabel>
       <View style={styles.group}>
         <MenuRow
-          icon="💶"
+          icon="cash-outline"
           label="Moneda"
           value={preferences.currency}
           onPress={() => router.push('/settings/currency')}
         />
         <MenuRow
-          icon="🖥"
+          icon="phone-portrait-outline"
           label="Pantalla"
           value={unitValue}
           onPress={() => router.push('/settings/display')}
         />
 
         <SettingsItem
-          icon="🔔"
+          icon="notifications-outline"
           label="Notificaciones"
           value="Desactivadas"
           open={open === 'notifications'}
@@ -257,7 +258,7 @@ export default function SettingsScreen() {
         </SettingsItem>
 
         <SettingsItem
-          icon="🌐"
+          icon="language-outline"
           label="Idioma"
           value="Español"
           open={open === 'language'}
@@ -267,21 +268,21 @@ export default function SettingsScreen() {
         </SettingsItem>
 
         <MenuRow
-          icon="📝"
+          icon="document-text-outline"
           label="Notas"
           value="Canjear ArkNote"
           onPress={() => router.push('/settings/notes')}
         />
 
         <MenuRow
-          icon="◆"
+          icon="ticket-outline"
           label="Vales"
           value="Emitir y reclamar"
           onPress={() => router.push('/settings/cash')}
         />
 
         <SettingsItem
-          icon="ℹ"
+          icon="information-circle-outline"
           label="Acerca de"
           value={`v${version}`}
           open={open === 'about'}
@@ -304,7 +305,7 @@ export default function SettingsScreen() {
         </SettingsItem>
 
         <SettingsItem
-          icon="🛟"
+          icon="help-buoy-outline"
           label="Soporte"
           open={open === 'support'}
           onToggle={() => toggle('support')}
@@ -322,7 +323,7 @@ export default function SettingsScreen() {
         </SettingsItem>
 
         <MenuRow
-          icon="🧩"
+          icon="extension-puzzle-outline"
           label="Avanzado"
           value="Mint, monedas, solvers, LNURL"
           onPress={() => router.push('/advanced')}
@@ -332,7 +333,7 @@ export default function SettingsScreen() {
       <SectionLabel>Seguridad</SectionLabel>
       <View style={styles.group}>
         <SettingsItem
-          icon="🔑"
+          icon="key-outline"
           label="Respaldo"
           value={revealed ? 'Visible' : 'Frase de recuperación'}
           open={open === 'backup'}
@@ -370,7 +371,7 @@ export default function SettingsScreen() {
         </SettingsItem>
 
         <SettingsItem
-          icon="🔒"
+          icon="lock-closed-outline"
           label="Bloqueo"
           value={
             savedPassphraseMode === 'biometric'
@@ -448,7 +449,7 @@ export default function SettingsScreen() {
         </SettingsItem>
 
         <SettingsItem
-          icon="🧭"
+          icon="navigate-outline"
           label="Direcciones"
           value={walletModeLabel(walletMode)}
           open={open === 'addresses'}
@@ -469,7 +470,7 @@ export default function SettingsScreen() {
         </SettingsItem>
 
         <SettingsItem
-          icon="🗑"
+          icon="trash-outline"
           label="Reset"
           value="Borrar billetera"
           open={open === 'reset'}

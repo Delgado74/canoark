@@ -21,6 +21,7 @@
     "@arkade-os/lnurl-client": "0.9.4",
     "@arkade-os/sdk": "0.5.25",
     "@arkade-os/swap": "0.1.27",
+    "@expo/vector-icons": "^15.1.1",
     "@noble/ciphers": "^2.5.0",
     "@noble/hashes": "^2.5.1",
     "@scure/bip39": "^2.5.0",
@@ -47,6 +48,7 @@
     "react-native": "0.88.2",
     "react-native-safe-area-context": "5.11.1",
     "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0",
     "react-native-web": "0.21.4"
   },
   "devDependencies": {

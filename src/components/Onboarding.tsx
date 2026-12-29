@@ -8,6 +8,7 @@ import {
   Paragraph,
   Segmented,
 } from './ui';
+import { Icon } from './Icon';
 import { colors, spacing } from '../constants/theme';
 import {
   MIN_PASSPHRASE_LENGTH,
@@ -41,8 +42,10 @@ export function StepHeader({
             style={styles.back}
             accessibilityRole="button"
             accessibilityLabel="Volver"
+            hitSlop={8}
           >
-            <Text style={styles.backText}>{'<VOLVER'}</Text>
+            <Icon name="chevron-back" size={18} color={colors.primary} />
+            <Text style={styles.backText}>Volver</Text>
           </Pressable>
         ) : (
           <View />
@@ -51,7 +54,9 @@ export function StepHeader({
           <Badge label={`Paso ${step} de ${total}`} tone="neutral" />
         ) : null}
       </View>
-      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        {title}
+      </Text>
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
     </View>
   );
@@ -290,10 +295,13 @@ export function SecuritySetup({
         onPress={onToggleBiometrics}
         style={styles.checkRow}
         accessibilityRole="checkbox"
+        accessibilityLabel="Recordar contraseña"
         accessibilityState={{ checked: useBiometrics }}
       >
         <View style={[styles.checkbox, useBiometrics && styles.checkboxChecked]}>
-          <Text style={styles.checkboxMark}>{useBiometrics ? '✓' : ''}</Text>
+          {useBiometrics ? (
+            <Icon name="checkmark" size={16} color={colors.primaryText} />
+          ) : null}
         </View>
         <View style={styles.checkText}>
           <Text style={styles.checkLabel}>Recordar contraseña</Text>
@@ -343,9 +351,11 @@ export function OnboardingSuccess({
     <>
       <View style={styles.success}>
         <View style={styles.successIcon}>
-          <Text style={styles.successMark}>✓</Text>
+          <Icon name="checkmark" size={30} color={colors.success} />
         </View>
-        <Text style={styles.successTitle}>{title}</Text>
+        <Text style={styles.successTitle} accessibilityRole="header">
+          {title}
+        </Text>
         <Text style={styles.successText}>{text}</Text>
       </View>
       {address ? (
@@ -372,7 +382,10 @@ const styles = StyleSheet.create({
   },
   back: {
     alignSelf: 'flex-start',
-    paddingVertical: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: 6,
   },
   backText: {
     color: colors.primary,
@@ -440,11 +453,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
-  checkboxMark: {
-    color: colors.primaryText,
-    fontSize: 14,
-    fontWeight: '800',
-  },
   checkText: {
     flex: 1,
     gap: 2,
@@ -505,11 +513,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(60, 203, 127, 0.14)',
     borderWidth: 1,
     borderColor: colors.success,
-  },
-  successMark: {
-    color: colors.success,
-    fontSize: 42,
-    fontWeight: '800',
   },
   successTitle: {
     color: colors.text,

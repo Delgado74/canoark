@@ -14,48 +14,48 @@ export default function AdvancedSettingsScreen() {
       <SectionLabel>Avanzado</SectionLabel>
       <SettingsGroup>
         <MenuRow
-          icon="🏦"
+          icon="diamond-outline"
           label="Arkade Assets"
           value="Activos"
           onPress={() => router.push('/advanced/mint')}
         />
         <MenuRow
-          icon="🔐"
+          icon="key-outline"
           label="Cambiar contraseña"
           onPress={() => router.push('/settings/password')}
         />
         <MenuRow
-          icon="◫"
+          icon="layers-outline"
           label="Salidas virtuales"
           value={`${coins.length} salidas`}
           onPress={() => router.push('/advanced/vtxos')}
         />
         <MenuRow
-          icon="🤝"
+          icon="sync-outline"
           label="Renovación delegada"
           value={network.delegateUrl ? 'Configurado' : 'Desactivado'}
           onPress={() => router.push('/advanced/delegates')}
         />
         <MenuRow
-          icon="🪂"
+          icon="exit-outline"
           label="Salida unilateral"
           value="Plan de emergencia"
           onPress={() => router.push('/advanced/exit')}
         />
         <MenuRow
-          icon="🛰"
+          icon="server-outline"
           label="Operador"
           value={network.label}
           onPress={() => router.push('/advanced/server')}
         />
         <MenuRow
-          icon="🔀"
+          icon="swap-horizontal-outline"
           label="Solvers"
           value="Mercados de swap"
           onPress={() => router.push('/advanced/solvers')}
         />
         <MenuRow
-          icon="⚡"
+          icon="flash-outline"
           label="Dirección Lightning"
           value={network.lnurlDomain}
           onPress={() => router.push('/advanced/lnurl')}

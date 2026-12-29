@@ -1,16 +1,16 @@
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { SectionList, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import type { ArkTransaction } from '@arkade-os/sdk';
 import {
   Card,
   ErrorBanner,
-  Screen,
   SectionLabel,
   Segmented,
   Title,
 } from '../../components/ui';
-import { colors, spacing } from '../../constants/theme';
+import { colors, radius, spacing } from '../../constants/theme';
 import { useWallet } from '../../hooks/useWallet';
 import {
   TransactionRow,
@@ -43,6 +43,12 @@ type HistoryEntry =
       createdAt: number;
       type: 'RECEIVED' | 'SENT';
     };
+
+type HistorySection = {
+  key: string;
+  title: string;
+  data: HistoryEntry[];
+};
 
 const dayKey = (timestamp: number): string => {
   const date = new Date(timestamp);
@@ -175,13 +181,19 @@ export default function HistoryScreen() {
     [entries, filter]
   );
 
-  const groups = useMemo(() => {
-    const map = new Map<string, { label: string; items: HistoryEntry[] }>();
+  const sections = useMemo<HistorySection[]>(() => {
+    const map = new Map<string, HistorySection>();
     for (const entry of filtered) {
       const key = dayKey(entry.createdAt);
-      const group = map.get(key);
-      if (group) group.items.push(entry);
-      else map.set(key, { label: dayLabel(entry.createdAt), items: [entry] });
+      const section = map.get(key);
+      if (section) section.data.push(entry);
+      else {
+        map.set(key, {
+          key,
+          title: dayLabel(entry.createdAt),
+          data: [entry],
+        });
+      }
     }
     return Array.from(map.values());
   }, [filtered]);
@@ -200,13 +212,62 @@ export default function HistoryScreen() {
     return { received, sent };
   }, [filtered]);
 
-  return (
-    <Screen
-      refreshing={refreshing}
-      onRefresh={handleRefresh}
-      bottomInset={false}
-    >
-      <View style={styles.header}>
+  const keyExtractor = useCallback((entry: HistoryEntry, index: number) => {
+    return entry.kind === 'tx'
+      ? `tx-${transactionKey(entry.tx)}-${index}`
+      : `cash-${entry.cash.entry.id}-${entry.cash.txid}-${index}`;
+  }, []);
+
+  const renderItem = useCallback(
+    ({
+      item,
+      index,
+      section,
+    }: {
+      item: HistoryEntry;
+      index: number;
+      section: HistorySection;
+    }) => {
+      const first = index === 0;
+      const last = index === section.data.length - 1;
+      return (
+        <View
+          style={[
+            styles.itemWrap,
+            first && styles.itemFirst,
+            last && styles.itemLast,
+          ]}
+        >
+          {item.kind === 'tx' ? (
+            <TransactionRow tx={item.tx} />
+          ) : (
+            <CashMovementRow
+              entry={item.cash.entry}
+              txid={item.cash.txid}
+              amount={item.cash.amount}
+              direction={item.cash.direction}
+              label={item.cash.label}
+              createdAt={item.cash.createdAt}
+            />
+          )}
+        </View>
+      );
+    },
+    []
+  );
+
+  const renderSectionHeader = useCallback(
+    ({ section }: { section: HistorySection }) => (
+      <View style={styles.group}>
+        <SectionLabel>{section.title}</SectionLabel>
+      </View>
+    ),
+    []
+  );
+
+  const header = (
+    <View style={styles.headerWrap}>
+      <View style={styles.topRow}>
         <Title>Historial</Title>
         <Text style={styles.count}>
           {entries.length} {entries.length === 1 ? 'movimiento' : 'movimientos'}
@@ -222,6 +283,8 @@ export default function HistoryScreen() {
           { value: 'sent', label: 'Enviados' },
         ]}
       />
+
+      {cashError ? <ErrorBanner message={cashError} /> : null}
 
       {filtered.length > 0 ? (
         <Card tone="alt">
@@ -241,48 +304,55 @@ export default function HistoryScreen() {
           </View>
         </Card>
       ) : null}
+    </View>
+  );
 
-      {filtered.length === 0 ? (
-        <Card>
-          <Text style={styles.muted}>
-            {entries.length === 0
-              ? 'Todavía no hay movimientos en esta billetera. Cuando envíes o recibas sats aparecerán aquí.'
-              : 'No hay movimientos con este filtro. Cambia a «Todos» para verlos.'}
-          </Text>
-        </Card>
-      ) : (
-        groups.map(group => (
-          <View key={group.label} style={styles.group}>
-            <SectionLabel>{group.label}</SectionLabel>
-            <View style={styles.list}>
-              {group.items.map((entry, index) =>
-                entry.kind === 'tx' ? (
-                  <TransactionRow
-                    key={`${transactionKey(entry.tx)}-${index}`}
-                    tx={entry.tx}
-                  />
-                ) : (
-                  <CashMovementRow
-                    key={`cash-${entry.cash.txid}-${index}`}
-                    entry={entry.cash.entry}
-                    txid={entry.cash.txid}
-                    amount={entry.cash.amount}
-                    direction={entry.cash.direction}
-                    label={entry.cash.label}
-                    createdAt={entry.cash.createdAt}
-                  />
-                )
-              )}
-            </View>
-          </View>
-        ))
-      )}
-    </Screen>
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <SectionList<HistoryEntry, HistorySection>
+        sections={sections}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        renderSectionHeader={renderSectionHeader}
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          <Card>
+            <Text style={styles.muted}>
+              {entries.length === 0
+                ? 'Todavía no hay movimientos en esta billetera. Cuando envíes o recibas sats aparecerán aquí.'
+                : 'No hay movimientos con este filtro. Cambia a «Todos» para verlos.'}
+            </Text>
+          </Card>
+        }
+        stickySectionHeadersEnabled={false}
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={12}
+        windowSize={7}
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
+  safe: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  scroll: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+    padding: spacing.md,
+    paddingBottom: spacing.xl,
+  },
+  headerWrap: {
+    gap: spacing.md,
+  },
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -314,14 +384,24 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   group: {
-    gap: spacing.xs,
+    paddingTop: spacing.xs,
   },
-  list: {
+  itemWrap: {
     backgroundColor: colors.surface,
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     overflow: 'hidden',
+  },
+  itemFirst: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+  },
+  itemLast: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
   },
   muted: {
     color: colors.textMuted,

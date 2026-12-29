@@ -32,6 +32,7 @@ import {
   Title,
 } from '../components/ui';
 import { ChoiceRow } from '../components/SettingsScreen';
+import { Icon } from '../components/Icon';
 import { colors, spacing } from '../constants/theme';
 import { usePreferences } from '../hooks/usePreferences';
 import { useWallet } from '../hooks/useWallet';
@@ -255,13 +256,30 @@ export default function SwapScreen() {
     };
   }, []);
 
-  useEffect(() => {
-    const timer = setInterval(
-      () => setNow(Math.floor(Date.now() / 1000)),
-      1000
+  /*
+   * El contador solo debe latir mientras hay una cotización viva. Antes el
+   * intervalo de 1 s re-renderizaba toda la pantalla incluso en el formulario
+   * vacío o cuando ya no había nada que contar.
+   */
+  const activeExpiry = useMemo(() => {
+    const expiries = [quote?.expiresAt, onchainQuote?.quote.expiresAt].filter(
+      (value): value is number => typeof value === 'number'
     );
+    return expiries.length > 0 ? Math.max(...expiries) : null;
+  }, [quote, onchainQuote]);
+
+  useEffect(() => {
+    if (activeExpiry === null) return;
+    const initial = Math.floor(Date.now() / 1000);
+    setNow(initial);
+    if (initial >= activeExpiry) return;
+    const timer = setInterval(() => {
+      const current = Math.floor(Date.now() / 1000);
+      setNow(prev => (prev === current ? prev : current));
+      if (current >= activeExpiry) clearInterval(timer);
+    }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [activeExpiry]);
 
   useEffect(
     () => () => {
@@ -356,10 +374,12 @@ export default function SwapScreen() {
     };
   }, [market, direction, amountAtomic, exceedsBalance, quoteNonce, onchainMode]);
 
+  const onchainParsed = useMemo(
+    () => parseDestination(onchainAddress),
+    [onchainAddress]
+  );
   const onchainTarget =
-    parseDestination(onchainAddress).kind === 'onchain'
-      ? parseDestination(onchainAddress).raw
-      : '';
+    onchainParsed.kind === 'onchain' ? onchainParsed.raw : '';
 
   /*
    * El corredor onchain paga una dirección Bitcoin: el cliente suma el
@@ -711,9 +731,23 @@ export default function SwapScreen() {
                 (failed || needsRecovery) && styles.resultIconFailed,
               ]}
             >
-              <Text style={styles.resultMark}>
-                {success ? '✓' : needsRecovery ? '!' : failed ? '!' : '…'}
-              </Text>
+              <Icon
+                name={
+                  success
+                    ? 'checkmark'
+                    : needsRecovery || failed
+                      ? 'alert-circle-outline'
+                      : 'time-outline'
+                }
+                size={22}
+                color={
+                  success
+                    ? colors.success
+                    : needsRecovery || failed
+                      ? colors.danger
+                      : colors.warning
+                }
+              />
             </View>
             <Badge
               label={outcomeLabel(outcome)}
@@ -1462,10 +1496,5 @@ const styles = StyleSheet.create({
   },
   resultIconFailed: {
     borderColor: colors.danger,
-  },
-  resultMark: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '800',
   },
 });

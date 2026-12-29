@@ -201,7 +201,13 @@ export default function RestoreWalletScreen() {
                       valid ? ' · válida' : ''
                     }`}
               </Text>
-              <Pressable onPress={paste} style={styles.linkRow}>
+              <Pressable
+                onPress={paste}
+                style={styles.linkRow}
+                accessibilityRole="button"
+                accessibilityLabel="Pegar frase de recuperación"
+                hitSlop={8}
+              >
                 <Text style={styles.link}>Pegar</Text>
               </Pressable>
             </View>

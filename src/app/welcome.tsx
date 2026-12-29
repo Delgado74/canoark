@@ -1,14 +1,23 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { Badge, Button, Notice, Screen } from '../components/ui';
+import { Icon, type IconName } from '../components/Icon';
 import { colors, spacing } from '../constants/theme';
 import { useWallet } from '../hooks/useWallet';
 
-function Bullet({ icon, title, text }: { icon: string; title: string; text: string }) {
+function Bullet({
+  icon,
+  title,
+  text,
+}: {
+  icon: IconName;
+  title: string;
+  text: string;
+}) {
   return (
     <View style={styles.bullet}>
       <View style={styles.bulletIcon}>
-        <Text style={styles.bulletIconText}>{icon}</Text>
+        <Icon name={icon} size={20} color={colors.primary} />
       </View>
       <View style={styles.bulletBody}>
         <Text style={styles.bulletTitle}>{title}</Text>
@@ -33,7 +42,9 @@ export default function WelcomeScreen() {
           resizeMode="cover"
           accessibilityLabel="Icono de CanoArk"
         />
-        <Text style={styles.title}>CanoArk</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          CanoArk
+        </Text>
         <Text style={styles.subtitle}>
           Billetera Arkade sin custodia para Bitcoin y Lightning, con tus llaves
           siempre en este dispositivo.
@@ -43,22 +54,22 @@ export default function WelcomeScreen() {
 
       <View style={styles.bullets}>
         <Bullet
-          icon="⚡"
+          icon="flash-outline"
           title="Pagos dentro de Arkade"
           text="Al enviar a una dirección Arkade, el destinatario puede recibir sin esperar confirmaciones de Bitcoin."
         />
         <Bullet
-          icon="🔑"
+          icon="key-outline"
           title="Tus llaves, tu billetera"
           text="CanoArk cifra la frase de recuperación en este dispositivo. Guárdala fuera del teléfono y nunca la compartas."
         />
         <Bullet
-          icon="🪙"
+          icon="layers-outline"
           title="Salidas virtuales"
           text="Tus sats viven dentro de Arkade como salidas virtuales: se gastan al instante y se liquidan en Bitcoin por lotes."
         />
         <Bullet
-          icon="🌐"
+          icon="globe-outline"
           title="Lightning y onchain"
           text="Paga facturas Lightning con solvers. Para enviar bitcoin onchain, CanoArk coordina una salida con el operador; para recibirlo, usa tu dirección de depósito."
         />
@@ -136,9 +147,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surfaceAlt,
-  },
-  bulletIconText: {
-    fontSize: 19,
   },
   bulletBody: {
     flex: 1,

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import type { ArkTransaction } from '@arkade-os/sdk';
@@ -7,6 +8,7 @@ import { usePreferences } from '../hooks/usePreferences';
 import { formatUnits } from '../lib/arkade/assets';
 import { bareAssetId, shortAssetId } from '../lib/arkade/assetInfo';
 import { formatSats, shorten } from '../lib/format';
+import { Icon } from './Icon';
 
 export function transactionKey(tx: ArkTransaction): string {
   return (
@@ -84,7 +86,11 @@ export function formatFullDate(timestamp: number): string {
   });
 }
 
-export function TransactionRow({ tx }: { tx: ArkTransaction }) {
+export const TransactionRow = memo(function TransactionRow({
+  tx,
+}: {
+  tx: ArkTransaction;
+}) {
   const { formatBitcoin, bitcoinParts } = usePreferences();
   const incoming = tx.type === 'RECEIVED';
   const sign = incoming ? '+' : '−';
@@ -138,7 +144,11 @@ export function TransactionRow({ tx }: { tx: ArkTransaction }) {
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={[styles.icon, incoming ? styles.iconIn : styles.iconOut]}>
-        <Text style={styles.iconText}>{incoming ? '↓' : '↑'}</Text>
+        <Icon
+          name={incoming ? 'arrow-down' : 'arrow-up'}
+          size={16}
+          color={incoming ? colors.success : colors.text}
+        />
       </View>
       <View style={styles.middle}>
         <View style={styles.titleRow}>
@@ -188,7 +198,7 @@ export function TransactionRow({ tx }: { tx: ArkTransaction }) {
       </View>
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   row: {
@@ -215,11 +225,6 @@ const styles = StyleSheet.create({
   },
   iconOut: {
     backgroundColor: colors.surfaceAlt,
-  },
-  iconText: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '800',
   },
   middle: {
     flex: 1,
