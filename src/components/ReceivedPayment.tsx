@@ -2,7 +2,8 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button } from './ui';
 import { Icon } from './Icon';
-import { colors, radius, spacing } from '../constants/theme';
+import { radius, spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
 import { usePreferences } from '../hooks/usePreferences';
 import { useWallet } from '../hooks/useWallet';
@@ -18,6 +19,7 @@ import { formatSats } from '../lib/format';
  * suma unos sats de portador: cuando llegan los dos, se listan ambos.
  */
 export function ReceivedPayment() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const { receivedPayment, dismissReceivedPayment, balance, network } =
     useWallet();
   const { formatBitcoin } = usePreferences();
@@ -123,10 +125,11 @@ export function ReceivedPayment() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(11, 14, 17, 0.94)',
+    backgroundColor: colors.overlay,
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.lg,
@@ -148,7 +151,7 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(60, 203, 127, 0.14)',
+    backgroundColor: colors.successSoft,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.success,
   },

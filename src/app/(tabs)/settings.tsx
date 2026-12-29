@@ -18,7 +18,8 @@ import {
   Title,
 } from '../../components/ui';
 import type { IconName } from '../../components/Icon';
-import { colors, spacing } from '../../constants/theme';
+import { spacing, type ThemeColors } from '../../constants/theme';
+import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
 import { usePreferences } from '../../hooks/usePreferences';
 import { walletModeLabel, type WalletMode } from '../../lib/arkade/walletMode';
@@ -43,6 +44,7 @@ function SettingsItem({
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View>
       <MenuRow
@@ -58,6 +60,7 @@ function SettingsItem({
 }
 
 export default function SettingsScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const {
     network,
     status,
@@ -508,7 +511,8 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -13,7 +13,8 @@ import {
   SectionLabel,
 } from '../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
-import { colors, spacing } from '../../constants/theme';
+import { spacing, type ThemeColors } from '../../constants/theme';
+import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
 import { getArkadeSession } from '../../lib/arkade/client';
 import { isPendingSwapOutcome } from '../../lib/arkade/lightning';
@@ -165,6 +166,7 @@ const broadcastLabel = (seconds: number | undefined): string => {
 };
 
 export default function SolversScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const { status, network } = useWallet();
   const [markets, setMarkets] = useState<Market[]>([]);
   const [swaps, setSwaps] = useState<Swap[]>([]);
@@ -473,7 +475,8 @@ export default function SolversScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   list: {
     gap: spacing.sm,
   },

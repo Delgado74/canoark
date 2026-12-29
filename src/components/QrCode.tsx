@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import qrcode from 'qrcode-generator';
-import { colors, radius } from '../constants/theme';
+import { radius, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 
 const QUIET_ZONE = 4;
 
@@ -19,6 +20,7 @@ export function QrCode({
   value: string;
   size?: number;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   const encoded = useMemo(() => {
     if (!value) return null;
     const makeQr = (level: 'M' | 'L') => {
@@ -95,7 +97,8 @@ export function QrCode({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   frame: {
     alignSelf: 'center',
     backgroundColor: '#FFFFFF',

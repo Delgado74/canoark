@@ -18,6 +18,7 @@ import {
   type Preferences,
 } from '../lib/preferences';
 import { AppState } from 'react-native';
+import type { ThemeName } from '../constants/theme';
 import {
   EMPTY_FIAT_PRICES,
   fetchFiatPrices,
@@ -34,6 +35,7 @@ type PreferencesContextValue = {
   prices: FiatPrices;
   setUnit: (unit: BitcoinUnit) => void;
   setCurrency: (currency: FiatCurrency) => void;
+  setTheme: (theme: ThemeName) => void;
   setAutoLockMinutes: (minutes: AutoLockMinutes) => void;
   toggleHaptics: () => void;
   /** Importe en la unidad de bitcoin elegida (BTC / sats / ₿). */
@@ -109,6 +111,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     [update]
   );
 
+  const setTheme = useCallback(
+    (theme: ThemeName) => update({ ...preferencesRef.current, theme }),
+    [update]
+  );
+
   const setAutoLockMinutes = useCallback(
     (autoLockMinutes: AutoLockMinutes) =>
       update({ ...preferencesRef.current, autoLockMinutes }),
@@ -157,6 +164,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       prices,
       setUnit,
       setCurrency,
+      setTheme,
       setAutoLockMinutes,
       toggleHaptics,
       formatBitcoin,
@@ -169,6 +177,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       prices,
       setUnit,
       setCurrency,
+      setTheme,
       setAutoLockMinutes,
       toggleHaptics,
       formatBitcoin,

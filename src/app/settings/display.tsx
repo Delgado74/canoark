@@ -25,11 +25,14 @@ export default function DisplaySettingsScreen() {
           }
           onPress={() => router.push('/settings/bitcoin-unit')}
         />
-        <MenuRow label="Tema" value="Oscuro" onPress={() => undefined} />
+        <MenuRow
+          label="Tema"
+          value={preferences.theme === 'dark' ? 'Oscuro' : 'Claro'}
+          onPress={() => router.push('/settings/theme')}
+        />
       </SettingsGroup>
       <Notice tone="info">
-        CanoArk usa el tema oscuro de forma fija para mantener la legibilidad
-        en exteriores y reducir el consumo de batería.
+        El tema se aplica a toda la app y se guarda solo en este dispositivo.
       </Notice>
       <Paragraph muted>
         La unidad se aplica al saldo, al historial y a los formularios de envío

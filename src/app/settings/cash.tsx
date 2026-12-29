@@ -24,7 +24,8 @@ import { SettingsScreen } from '../../components/SettingsScreen';
 import { CashClaimResultCard } from '../../components/CashClaimResult';
 import { QrScannerModal } from '../../components/QrScannerModal';
 import { Icon, type IconName } from '../../components/Icon';
-import { colors, spacing } from '../../constants/theme';
+import { spacing, type ThemeColors } from '../../constants/theme';
+import { useThemedStyles } from '../../hooks/useTheme';
 import { useCashTokens } from '../../hooks/useCashTokens';
 import { useWallet } from '../../hooks/useWallet';
 import {
@@ -57,6 +58,7 @@ function ModeButton({
   active: boolean;
   onPress: () => void;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="tab"
@@ -89,6 +91,7 @@ function VoucherRow({
   entry: SavedCashToken;
   onPress: () => void;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   const txid = entry.claimTxid ?? entry.fundingTxid;
   return (
     <Pressable
@@ -131,6 +134,7 @@ function VoucherRow({
 }
 
 export default function CashSettingsScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const params = useLocalSearchParams<{ mode?: string | string[] }>();
   const requestedMode = Array.isArray(params.mode)
     ? params.mode[0]
@@ -828,7 +832,8 @@ export default function CashSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   modeRow: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -846,7 +851,7 @@ const styles = StyleSheet.create({
   },
   modeButtonActive: {
     borderColor: colors.primary,
-    backgroundColor: 'rgba(255, 153, 0, 0.10)',
+    backgroundColor: colors.primarySoft,
   },
   modeLabel: {
     color: colors.text,

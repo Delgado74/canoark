@@ -11,7 +11,8 @@ import {
   SectionLabel,
 } from '../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
-import { colors, spacing } from '../../constants/theme';
+import { spacing, type ThemeColors } from '../../constants/theme';
+import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
 import { usePreferences } from '../../hooks/usePreferences';
 import type { CoinView } from '../../types/wallet';
@@ -47,6 +48,7 @@ function expiryLabel(expiresAt: number | null): string {
 }
 
 export default function VtxosScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const {
     coins,
     coinsLoaded,
@@ -394,6 +396,7 @@ export default function VtxosScreen() {
 }
 
 function CoinCard({ coin, amount }: { coin: CoinView; amount: string }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
@@ -414,7 +417,8 @@ function CoinCard({ coin, amount }: { coin: CoinView; amount: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   list: {
     gap: spacing.sm,
   },

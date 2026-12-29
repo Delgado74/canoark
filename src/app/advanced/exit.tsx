@@ -15,7 +15,8 @@ import {
   SectionLabel,
 } from '../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
-import { colors, spacing } from '../../constants/theme';
+import { spacing, type ThemeColors } from '../../constants/theme';
+import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
 import { errorMessage, formatSats } from '../../lib/format';
 import type { StoredExitPackage } from '../../lib/storage/appData';
@@ -61,6 +62,7 @@ function eventLabel(event: ExecutorEvent): string {
 }
 
 export default function ExitScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const {
     getExitWallet,
     estimateUnilateralExit,
@@ -454,7 +456,8 @@ export default function ExitScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   list: {
     gap: spacing.sm,
   },
