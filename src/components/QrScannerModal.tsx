@@ -110,9 +110,15 @@ export function QrScannerModal({
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <SafeAreaView
+        style={styles.safe}
+        edges={['top', 'bottom']}
+        accessibilityViewIsModal
+      >
         <View style={styles.header}>
-          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            {title}
+          </Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Cerrar escáner"

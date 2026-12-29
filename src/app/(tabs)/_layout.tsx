@@ -1,16 +1,13 @@
-import { Text, type ColorValue } from 'react-native';
+import type { ColorValue } from 'react-native';
 import { Redirect, Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon, type IconName } from '../../components/Icon';
 import { colors, spacing } from '../../constants/theme';
 import { useWallet } from '../../hooks/useWallet';
 
-const icon = (glyph: string) =>
+const icon = (name: IconName) =>
   function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    return (
-      <Text style={{ color, fontSize: size - 2, lineHeight: size + 2 }}>
-        {glyph}
-      </Text>
-    );
+    return <Icon name={name} size={size} color={color ?? colors.textMuted} />;
   };
 
 export default function TabsLayout() {
@@ -49,15 +46,18 @@ export default function TabsLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'Billetera', tabBarIcon: icon('◈') }}
+        options={{ title: 'Billetera', tabBarIcon: icon('wallet-outline') }}
       />
       <Tabs.Screen
         name="history"
-        options={{ title: 'Historial', tabBarIcon: icon('🕘') }}
+        options={{ title: 'Historial', tabBarIcon: icon('time-outline') }}
       />
       <Tabs.Screen
         name="settings"
-        options={{ title: 'Configuración', tabBarIcon: icon('⚙') }}
+        options={{
+          title: 'Configuración',
+          tabBarIcon: icon('settings-outline'),
+        }}
       />
     </Tabs>
   );

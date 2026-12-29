@@ -17,6 +17,7 @@ import { colors, spacing } from '../../constants/theme';
 import { useWallet } from '../../hooks/useWallet';
 import { usePreferences } from '../../hooks/usePreferences';
 import { formatSats } from '../../lib/format';
+import { Icon, type IconName } from '../../components/Icon';
 import { AssetBalances } from '../../components/AssetBalances';
 import {
   TransactionRow,
@@ -28,7 +29,7 @@ function QuickAction({
   label,
   onPress,
 }: {
-  icon: string;
+  icon: IconName;
   label: string;
   onPress: () => void;
 }) {
@@ -40,7 +41,7 @@ function QuickAction({
       style={({ pressed }) => [styles.action, pressed && styles.pressed]}
     >
       <View style={styles.actionIcon}>
-        <Text style={styles.actionIconText}>{icon}</Text>
+        <Icon name={icon} size={20} color={colors.primary} />
       </View>
       <Text style={styles.actionLabel}>{label}</Text>
     </Pressable>
@@ -73,7 +74,9 @@ export default function WalletScreen() {
     <Screen refreshing={refreshing} onRefresh={refresh} bottomInset={false}>
       <View style={styles.header}>
         <View>
-          <Text style={styles.brand}>CanoArk</Text>
+          <Text style={styles.brand} accessibilityRole="header">
+            CanoArk
+          </Text>
           <Text style={styles.brandSub}>
             {walletMode === 'hd' ? 'Direcciones rotativas' : 'Dirección estática'}
           </Text>
@@ -167,7 +170,7 @@ export default function WalletScreen() {
             {balance.boarding > 0 ? (
               <View style={styles.boarding}>
                 <Text style={styles.boardingTitle}>
-                  ⏳ Boarding pendiente: {bitcoinParts(balance.boarding).value}{' '}
+                  Boarding pendiente: {bitcoinParts(balance.boarding).value}{' '}
                   {bitcoinParts(balance.boarding).unit}
                 </Text>
                 <Text style={styles.boardingText}>
@@ -206,30 +209,35 @@ export default function WalletScreen() {
 
       <View style={styles.actions}>
         <QuickAction
-          icon="↓"
+          icon="arrow-down"
           label="Recibir"
           onPress={() => router.push({ pathname: '/receive', params: { tab: 'arkade' } })}
         />
         <QuickAction
-          icon="⇄"
+          icon="swap-horizontal"
           label="Swap"
           onPress={() => router.push('/swap')}
         />
         <QuickAction
-          icon="↑"
+          icon="arrow-up"
           label="Enviar"
           onPress={() => router.push('/send')}
         />
       </View>
 
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Últimos movimientos</Text>
-        <Text
-          style={styles.sectionLink}
-          onPress={() => router.push('/(tabs)/history')}
-        >
-          Ver todo
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Últimos movimientos
         </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ver todo el historial"
+          onPress={() => router.push('/(tabs)/history')}
+          hitSlop={10}
+          style={({ pressed }) => [pressed && styles.pressed]}
+        >
+          <Text style={styles.sectionLink}>Ver todo</Text>
+        </Pressable>
       </View>
 
       {history.length === 0 ? (
@@ -385,11 +393,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surfaceAlt,
-  },
-  actionIconText: {
-    color: colors.primary,
-    fontSize: 18,
-    fontWeight: '800',
   },
   actionLabel: {
     color: colors.text,

@@ -9,8 +9,43 @@ import {
 import {
   listCashTokens,
   updateCashTokenStatus,
+  type CashTokenTx,
   type SavedCashToken,
 } from '../lib/storage/appData';
+
+function sameTxList(a: CashTokenTx[], b: CashTokenTx[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].txid !== b[i].txid || a[i].amount !== b[i].amount) return false;
+  }
+  return true;
+}
+
+function sameCashTokens(a: SavedCashToken[], b: SavedCashToken[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    const y = b[i];
+    if (
+      x.id !== y.id ||
+      x.token !== y.token ||
+      x.amount !== y.amount ||
+      x.note !== y.note ||
+      x.action !== y.action ||
+      x.status !== y.status ||
+      x.fundingTxid !== y.fundingTxid ||
+      x.claimTxid !== y.claimTxid ||
+      x.createdAt !== y.createdAt ||
+      x.claimedAt !== y.claimedAt ||
+      x.updatedAt !== y.updatedAt ||
+      !sameTxList(x.issues, y.issues) ||
+      !sameTxList(x.claims, y.claims)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
 
 /**
  * Lista local de vales y refresco de su estado real con `readArkadeCash`.
@@ -37,7 +72,7 @@ export function useCashTokens(options?: { pollMs?: number }) {
     try {
       const next = await listCashTokens();
       if (mountedRef.current) {
-        setTokens(next);
+        setTokens(previous => (sameCashTokens(previous, next) ? previous : next));
         setError(null);
       }
       return next;
@@ -49,13 +84,16 @@ export function useCashTokens(options?: { pollMs?: number }) {
     }
   }, []);
 
-  const refreshStatuses = useCallback(async () => {
+  const refreshStatuses = useCallback(async (options?: { silent?: boolean }) => {
     if (inFlightRef.current) return;
+    const silent = options?.silent ?? false;
     inFlightRef.current = true;
-    setBusy(true);
+    if (!silent) setBusy(true);
     try {
       const local = await listCashTokens();
-      if (mountedRef.current) setTokens(local);
+      if (mountedRef.current) {
+        setTokens(previous => (sameCashTokens(previous, local) ? previous : local));
+      }
       let failedStatuses = 0;
       let firstFailure: string | null = null;
       for (const entry of local) {
@@ -80,7 +118,7 @@ export function useCashTokens(options?: { pollMs?: number }) {
       }
       const next = await listCashTokens();
       if (mountedRef.current) {
-        setTokens(next);
+        setTokens(previous => (sameCashTokens(previous, next) ? previous : next));
         setError(
           failedStatuses > 0
             ? `No se pudo actualizar el estado de ${failedStatuses} ${
@@ -94,7 +132,7 @@ export function useCashTokens(options?: { pollMs?: number }) {
       await reload();
     } finally {
       inFlightRef.current = false;
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && !silent) setBusy(false);
     }
   }, [readCashStatus, reload]);
 
@@ -104,13 +142,15 @@ export function useCashTokens(options?: { pollMs?: number }) {
 
   useFocusEffect(
     useCallback(() => {
-      void refreshStatuses();
+      void refreshStatuses({ silent: true });
       const subscription = AppState.addEventListener('change', state => {
-        if (state === 'active') void refreshStatuses();
+        if (state === 'active') void refreshStatuses({ silent: true });
       });
       const timer = options?.pollMs
         ? setInterval(() => {
-            if (AppState.currentState === 'active') void refreshStatuses();
+            if (AppState.currentState === 'active') {
+              void refreshStatuses({ silent: true });
+            }
           }, options.pollMs)
         : null;
       return () => {

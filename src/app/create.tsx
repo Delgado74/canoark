@@ -221,7 +221,13 @@ export default function CreateWalletScreen() {
               }
             />
           </Card>
-          <Pressable onPress={() => setStep(1)} style={styles.linkRow}>
+          <Pressable
+            onPress={() => setStep(1)}
+            style={styles.linkRow}
+            accessibilityRole="button"
+            accessibilityLabel="Ver la frase otra vez"
+            hitSlop={8}
+          >
             <Text style={styles.link}>Ver la frase otra vez</Text>
           </Pressable>
           <Button title="Continuar" onPress={nextFromVerify} />

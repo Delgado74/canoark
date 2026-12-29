@@ -13,6 +13,7 @@ import {
   Title,
 } from '../components/ui';
 import { TransactionNote } from '../components/TransactionNote';
+import { Icon } from '../components/Icon';
 import { colors, spacing } from '../constants/theme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
 import { usePreferences } from '../hooks/usePreferences';
@@ -124,7 +125,11 @@ export default function TransactionDetailScreen() {
       <Card>
         <View style={styles.amountBlock}>
           <View style={[styles.icon, incoming ? styles.iconIn : styles.iconOut]}>
-            <Text style={styles.iconText}>{incoming ? '↓' : '↑'}</Text>
+            <Icon
+              name={incoming ? 'arrow-down' : 'arrow-up'}
+              size={22}
+              color={incoming ? colors.success : colors.text}
+            />
           </View>
           <Text style={styles.kind}>{incoming ? 'Recibido' : 'Enviado'}</Text>
           <Text style={[styles.amount, { color: incoming ? colors.success : colors.text }]}>
@@ -236,11 +241,6 @@ const styles = StyleSheet.create({
   },
   iconOut: {
     backgroundColor: colors.surfaceAlt,
-  },
-  iconText: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '800',
   },
   kind: {
     color: colors.textMuted,

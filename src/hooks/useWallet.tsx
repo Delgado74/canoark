@@ -405,6 +405,98 @@ function toCoinViews(
   return [...virtual, ...onchain].sort((a, b) => b.value - a.value);
 }
 
+/**
+ * Comparaciones estructurales para el polling: si el operador devuelve los
+ * mismos datos, conservar la referencia anterior evita re-renders globales
+ * cada 30 s (el contexto de billetera envuelve toda la app).
+ */
+function sameBalance(a: BalanceView, b: BalanceView): boolean {
+  if (
+    a.available !== b.available ||
+    a.settled !== b.settled ||
+    a.preconfirmed !== b.preconfirmed ||
+    a.recoverable !== b.recoverable ||
+    a.boarding !== b.boarding ||
+    a.boardingConfirmed !== b.boardingConfirmed ||
+    a.boardingUnconfirmed !== b.boardingUnconfirmed ||
+    a.assets.length !== b.assets.length
+  ) {
+    return false;
+  }
+  for (let i = 0; i < a.assets.length; i++) {
+    if (
+      a.assets[i].assetId !== b.assets[i].assetId ||
+      a.assets[i].amount !== b.assets[i].amount
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function sameCoins(a: CoinView[], b: CoinView[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    const y = b[i];
+    if (
+      x.id !== y.id ||
+      x.kind !== y.kind ||
+      x.value !== y.value ||
+      x.txid !== y.txid ||
+      x.vout !== y.vout ||
+      x.expiresAt !== y.expiresAt ||
+      x.createdAt !== y.createdAt ||
+      x.status !== y.status ||
+      x.isSpent !== y.isSpent ||
+      x.isSwept !== y.isSwept
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function sameHistory(a: ArkTransaction[], b: ArkTransaction[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    const y = b[i];
+    if (
+      x.type !== y.type ||
+      x.amount !== y.amount ||
+      x.settled !== y.settled ||
+      x.createdAt !== y.createdAt ||
+      x.tag !== y.tag ||
+      x.key.arkTxid !== y.key.arkTxid ||
+      x.key.boardingTxid !== y.key.boardingTxid ||
+      x.key.commitmentTxid !== y.key.commitmentTxid
+    ) {
+      return false;
+    }
+    const xa = x.assets ?? [];
+    const ya = y.assets ?? [];
+    if (xa.length !== ya.length) return false;
+    for (let j = 0; j < xa.length; j++) {
+      if (
+        xa[j].assetId !== ya[j].assetId ||
+        xa[j].amount !== ya[j].amount
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function sameStrings(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 /** Cada cuánto se refresca el saldo mientras la app está en primer plano. */
 const BALANCE_POLL_MS = 30 * 1000;
 
@@ -561,7 +653,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (statusRef.current !== 'unlocked' || seq !== connectSeqRef.current) {
       return next;
     }
-    setCoins(next);
+    setCoins(previous => (sameCoins(previous, next) ? previous : next));
     setCoinsLoaded(true);
     return next;
   }, [ensureSession]);
@@ -629,9 +721,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (isStale()) return;
 
     const nextBalance = toBalanceView(rawBalance);
-    setAddress(nextAddress);
-    setBoardingAddress(nextBoardingAddress);
-    setBalance(nextBalance);
+    setAddress(previous => (previous === nextAddress ? previous : nextAddress));
+    setBoardingAddress(previous =>
+      previous === nextBoardingAddress ? previous : nextBoardingAddress
+    );
+    setBalance(previous =>
+      previous && sameBalance(previous, nextBalance) ? previous : nextBalance
+    );
     setCashDustSats(Number(session.wallet.dustAmount));
     observeBalance(nextBalance);
 
@@ -641,20 +737,28 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     try {
       const watched = await session.wallet.getBoardingAddresses();
       if (isStale()) return;
-      setBoardingAddresses(
-        Array.from(new Set([nextBoardingAddress, ...watched]))
+      const nextAddresses = Array.from(
+        new Set([nextBoardingAddress, ...watched])
+      );
+      setBoardingAddresses(previous =>
+        sameStrings(previous, nextAddresses) ? previous : nextAddresses
       );
     } catch {
       if (isStale()) return;
-      setBoardingAddresses([nextBoardingAddress]);
+      setBoardingAddresses(previous =>
+        sameStrings(previous, [nextBoardingAddress])
+          ? previous
+          : [nextBoardingAddress]
+      );
     }
 
     let historyFailed = false;
     try {
       const transactions = await session.wallet.getTransactionHistory();
       if (isStale()) return;
-      setHistory(
-        [...transactions].sort((a, b) => b.createdAt - a.createdAt)
+      const sorted = [...transactions].sort((a, b) => b.createdAt - a.createdAt);
+      setHistory(previous =>
+        sameHistory(previous, sorted) ? previous : sorted
       );
     } catch {
       // El historial es secundario: no debe tumbar la sincronización, pero sí

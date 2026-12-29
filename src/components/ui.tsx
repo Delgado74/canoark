@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { colors, radius, spacing } from '../constants/theme';
 import { copyToClipboard } from '../lib/device';
+import { Icon, type IconName } from './Icon';
 
 /* ------------------------------------------------------------------ */
 /* Layout                                                              */
@@ -84,7 +85,11 @@ export function Card({
 }) {
   return (
     <View style={[styles.card, tone === 'alt' && styles.cardAlt]}>
-      {title ? <Text style={styles.cardTitle}>{title}</Text> : null}
+      {title ? (
+        <Text style={styles.cardTitle} accessibilityRole="header">
+          {title}
+        </Text>
+      ) : null}
       {subtitle ? <Text style={styles.cardSubtitle}>{subtitle}</Text> : null}
       {children}
     </View>
@@ -96,7 +101,11 @@ export function Card({
 /* ------------------------------------------------------------------ */
 
 export function Title({ children }: { children: ReactNode }) {
-  return <Text style={styles.title}>{children}</Text>;
+  return (
+    <Text style={styles.title} accessibilityRole="header">
+      {children}
+    </Text>
+  );
 }
 
 export function Paragraph({
@@ -176,7 +185,11 @@ export function Row({
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {
-  return <Text style={styles.sectionLabel}>{children}</Text>;
+  return (
+    <Text style={styles.sectionLabel} accessibilityRole="header">
+      {children}
+    </Text>
+  );
 }
 
 export function Segmented<T extends string | number>({
@@ -220,7 +233,7 @@ export function MenuRow({
   expanded = false,
   onPress,
 }: {
-  icon?: string;
+  icon?: IconName;
   label: string;
   value?: string;
   expanded?: boolean;
@@ -229,20 +242,27 @@ export function MenuRow({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={value ? `${label}, ${value}` : label}
       accessibilityState={expanded !== undefined ? { expanded } : undefined}
       onPress={onPress}
       style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}
     >
-      {icon ? <Text style={styles.menuIcon}>{icon}</Text> : null}
+      {icon ? (
+        <View style={styles.menuIcon}>
+          <Icon name={icon} size={18} color={colors.textMuted} />
+        </View>
+      ) : null}
       <Text style={styles.menuLabel}>{label}</Text>
       {value ? (
         <Text style={styles.menuValue} numberOfLines={1}>
           {value}
         </Text>
       ) : null}
-      <Text style={[styles.menuChevron, expanded && styles.menuChevronOpen]}>
-        ›
-      </Text>
+      <View
+        style={[styles.menuChevron, expanded && styles.menuChevronOpen]}
+      >
+        <Icon name="chevron-forward" size={18} color={colors.textMuted} />
+      </View>
     </Pressable>
   );
 }
@@ -286,7 +306,9 @@ export function Field({
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={hidden ? 'Mostrar contraseña' : 'Ocultar contraseña'}
+            accessibilityLabel={
+              hidden ? 'Mostrar contraseña' : 'Ocultar contraseña'
+            }
             onPress={() => setHidden(value => !value)}
             hitSlop={8}
             style={({ pressed }) => [
@@ -294,7 +316,11 @@ export function Field({
               pressed && styles.pressed,
             ]}
           >
-            <Text style={styles.eyeText}>{hidden ? '👁' : '🙈'}</Text>
+            <Icon
+              name={hidden ? 'eye-outline' : 'eye-off-outline'}
+              size={20}
+              color={colors.text}
+            />
           </Pressable>
         </View>
       ) : (
@@ -314,7 +340,7 @@ export function Field({
 
 export function BackButton({
   onPress,
-  label = '<VOLVER',
+  label = 'Volver',
 }: {
   onPress?: () => void;
   label?: string;
@@ -322,10 +348,12 @@ export function BackButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Volver"
+      accessibilityLabel={label}
       onPress={onPress ?? (() => router.back())}
+      hitSlop={8}
       style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
     >
+      <Icon name="chevron-back" size={18} color={colors.primary} />
       <Text style={styles.backButtonText}>{label}</Text>
     </Pressable>
   );
@@ -370,13 +398,21 @@ export function CopyField({
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Copiar ${label}`}
+          accessibilityLabel={
+            copied ? `${label} copiado` : `Copiar ${label}`
+          }
           onPress={copy}
+          hitSlop={8}
           style={({ pressed }) => [styles.copyButton, pressed && styles.pressed]}
         >
-          <Text style={styles.copyButtonText}>
-            {copied ? 'Copiado ✓' : 'Copiar'}
-          </Text>
+          <View style={styles.copyButtonContent}>
+            {copied ? (
+              <Icon name="checkmark" size={14} color={colors.primary} />
+            ) : null}
+            <Text style={styles.copyButtonText}>
+              {copied ? 'Copiado' : 'Copiar'}
+            </Text>
+          </View>
         </Pressable>
       </View>
     </View>
@@ -497,7 +533,7 @@ export function ErrorBanner({
               pressed && styles.pressed,
             ]}
           >
-            <Text style={styles.errorDismissText}>✕</Text>
+            <Icon name="close" size={18} color={colors.danger} />
           </Pressable>
         ) : null}
       </View>
@@ -506,6 +542,12 @@ export function ErrorBanner({
           <View style={styles.errorDetailActions}>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={
+                expanded
+                  ? 'Ocultar detalle técnico'
+                  : 'Ver detalle técnico'
+              }
+              accessibilityState={{ expanded }}
               onPress={() => setExpanded(prev => !prev)}
               hitSlop={8}
               style={({ pressed }) => [pressed && styles.pressed]}
@@ -517,13 +559,21 @@ export function ErrorBanner({
             {expanded ? (
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={
+                  copied ? 'Detalle copiado' : 'Copiar detalle técnico'
+                }
                 onPress={() => void copyDetail()}
                 hitSlop={8}
                 style={({ pressed }) => [pressed && styles.pressed]}
               >
-                <Text style={styles.errorDetailToggle}>
-                  {copied ? 'Copiado ✓' : 'Copiar detalle'}
-                </Text>
+                <View style={styles.copyButtonContent}>
+                  {copied ? (
+                    <Icon name="checkmark" size={13} color={colors.danger} />
+                  ) : null}
+                  <Text style={styles.errorDetailToggle}>
+                    {copied ? 'Copiado' : 'Copiar detalle'}
+                  </Text>
+                </View>
               </Pressable>
             ) : null}
           </View>
@@ -718,8 +768,8 @@ const styles = StyleSheet.create({
   },
   menuIcon: {
     width: 24,
-    fontSize: 16,
-    textAlign: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   menuLabel: {
     flex: 1,
@@ -734,9 +784,9 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   menuChevron: {
-    color: colors.textMuted,
-    fontSize: 20,
-    fontWeight: '700',
+    width: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginLeft: 2,
   },
   menuChevronOpen: {
@@ -797,6 +847,11 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: spacing.sm,
     paddingVertical: 6,
+  },
+  copyButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   copyButtonText: {
     color: colors.primary,
@@ -862,11 +917,6 @@ const styles = StyleSheet.create({
   errorDismiss: {
     paddingHorizontal: 4,
     paddingVertical: 2,
-  },
-  errorDismissText: {
-    color: colors.danger,
-    fontSize: 14,
-    fontWeight: '700',
   },
   errorText: {
     color: colors.danger,
@@ -936,12 +986,12 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surfaceAlt,
   },
-  eyeText: {
-    fontSize: 18,
-  },
   backButton: {
     alignSelf: 'flex-start',
-    paddingVertical: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: 6,
     paddingRight: spacing.sm,
   },
   backButtonText: {

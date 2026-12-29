@@ -1,6 +1,7 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button } from './ui';
+import { Icon } from './Icon';
 import { colors, radius, spacing } from '../constants/theme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
 import { usePreferences } from '../hooks/usePreferences';
@@ -45,12 +46,14 @@ export function ReceivedPayment() {
           onPress={dismissReceivedPayment}
         />
 
-        <View style={styles.card}>
+        <View style={styles.card} accessibilityViewIsModal>
           <View style={styles.icon}>
-            <Text style={styles.mark}>✓</Text>
+            <Icon name="checkmark" size={26} color={colors.success} />
           </View>
 
-          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            {title}
+          </Text>
 
           {!hasAssets && sats > 0 ? (
             <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
@@ -148,11 +151,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(60, 203, 127, 0.14)',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.success,
-  },
-  mark: {
-    color: colors.success,
-    fontSize: 30,
-    fontWeight: '800',
   },
   title: {
     color: colors.text,

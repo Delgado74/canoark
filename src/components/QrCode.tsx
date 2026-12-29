@@ -1,16 +1,16 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
 import qrcode from 'qrcode-generator';
 import { colors, radius } from '../constants/theme';
 
 const QUIET_ZONE = 4;
 
-type Run = { x: number; len: number };
-
 /**
- * QR generado en JS puro (sin dependencias nativas). Dibuja únicamente los
- * tramos horizontales oscuros sobre fondo blanco para reducir drásticamente el
- * número de vistas nativas en facturas BOLT11 o tokens largos.
+ * QR generado en JS y dibujado con un único SVG: un rectángulo blanco y un
+ * único path con todos los módulos oscuros. Sustituye decenas de `View`
+ * nativas en facturas BOLT11 o tokens largos sin depender de código nativo
+ * propio.
  */
 export function QrCode({
   value,
@@ -40,9 +40,8 @@ export function QrCode({
     }
 
     const count = qr.getModuleCount();
-    const rows: Run[][] = [];
+    let path = '';
     for (let y = 0; y < count; y++) {
-      const runs: Run[] = [];
       let x = 0;
       while (x < count) {
         if (!qr.isDark(y, x)) {
@@ -53,11 +52,11 @@ export function QrCode({
         while (x < count && qr.isDark(y, x)) {
           x += 1;
         }
-        runs.push({ x: start, len: x - start });
+        const len = x - start;
+        path += `M${start + QUIET_ZONE} ${y + QUIET_ZONE}h${len}v1h-${len}z`;
       }
-      rows.push(runs);
     }
-    return { error: false as const, rows, count };
+    return { error: false as const, count, path };
   }, [value]);
 
   if (!encoded) return null;
@@ -74,9 +73,6 @@ export function QrCode({
   }
 
   const totalModules = encoded.count + QUIET_ZONE * 2;
-  const cell = Math.max(1, Math.floor(size / totalModules));
-  const innerSize = cell * encoded.count;
-  const quietPx = cell * QUIET_ZONE;
 
   return (
     <View
@@ -85,30 +81,16 @@ export function QrCode({
       accessibilityRole="image"
       accessibilityLabel="Código QR"
     >
-      <View
-        style={{
-          padding: quietPx,
-          backgroundColor: '#FFFFFF',
-        }}
-      >
-        <View style={{ width: innerSize, height: innerSize }}>
-          {encoded.rows.map((runs, y) =>
-            runs.map(run => (
-              <View
-                key={`${y}:${run.x}`}
-                style={{
-                  position: 'absolute',
-                  top: y * cell,
-                  left: run.x * cell,
-                  width: run.len * cell,
-                  height: cell,
-                  backgroundColor: '#000000',
-                }}
-              />
-            ))
-          )}
-        </View>
-      </View>
+      <Svg width={size} height={size} viewBox={`0 0 ${totalModules} ${totalModules}`}>
+        <Rect
+          x={0}
+          y={0}
+          width={totalModules}
+          height={totalModules}
+          fill="#FFFFFF"
+        />
+        <Path d={encoded.path} fill="#000000" />
+      </Svg>
     </View>
   );
 }

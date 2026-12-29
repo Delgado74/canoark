@@ -12,6 +12,7 @@ import {
   Screen,
   Title,
 } from '../components/ui';
+import { Icon } from '../components/Icon';
 import { colors, spacing } from '../constants/theme';
 import { useWallet } from '../hooks/useWallet';
 import { errorMessage } from '../lib/format';
@@ -122,7 +123,7 @@ export default function UnlockScreen() {
     <Screen>
       <View style={styles.header}>
         <View style={styles.brandRow}>
-          <Text style={styles.logo}>◈</Text>
+          <Icon name="wallet-outline" size={24} color={colors.primary} />
           <Title>CanoArk</Title>
         </View>
         <Badge label={network.label} tone="primary" />
@@ -132,7 +133,9 @@ export default function UnlockScreen() {
         title="Billetera bloqueada"
         subtitle="Desbloquea para abrir la sesión con el operador de Arkade."
       >
-        <Text style={styles.lockIcon}>🔒</Text>
+        <View style={styles.lockIconWrap}>
+          <Icon name="lock-closed-outline" size={32} color={colors.textMuted} />
+        </View>
         <Paragraph muted>{unlockDescription}</Paragraph>
         {localError ? (
           <ErrorBanner
@@ -170,7 +173,9 @@ export default function UnlockScreen() {
           accessibilityLabel="Recordar contraseña"
         >
           <View style={[styles.checkbox, remember && styles.checkboxChecked]}>
-            <Text style={styles.checkboxMark}>{remember ? '✓' : ''}</Text>
+            {remember ? (
+              <Icon name="checkmark" size={16} color={colors.primaryText} />
+            ) : null}
           </View>
           <View style={styles.checkText}>
             <Text style={styles.checkLabel}>Recordar contraseña</Text>
@@ -209,13 +214,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
-  logo: {
-    color: colors.primary,
-    fontSize: 26,
-  },
-  lockIcon: {
-    fontSize: 34,
-    textAlign: 'center',
+  lockIconWrap: {
+    alignItems: 'center',
     paddingVertical: spacing.sm,
   },
   checkRow: {
@@ -240,11 +240,6 @@ const styles = StyleSheet.create({
   checkboxChecked: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
-  },
-  checkboxMark: {
-    color: colors.background,
-    fontSize: 14,
-    fontWeight: '800',
   },
   checkLabel: {
     color: colors.text,

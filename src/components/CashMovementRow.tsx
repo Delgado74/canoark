@@ -1,11 +1,13 @@
+import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { colors, spacing } from '../constants/theme';
 import { formatDate } from './TransactionRow';
 import { formatSats, shorten } from '../lib/format';
 import type { SavedCashToken } from '../lib/storage/appData';
+import { Icon } from './Icon';
 
-export function CashMovementRow({
+export const CashMovementRow = memo(function CashMovementRow({
   entry,
   txid,
   amount,
@@ -37,7 +39,11 @@ export function CashMovementRow({
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={[styles.icon, incoming ? styles.iconIn : styles.iconOut]}>
-        <Text style={styles.iconText}>{incoming ? '↓' : '↑'}</Text>
+        <Icon
+          name={incoming ? 'arrow-down' : 'arrow-up'}
+          size={16}
+          color={incoming ? colors.success : colors.text}
+        />
       </View>
       <View style={styles.middle}>
         <Text style={styles.title} numberOfLines={1}>
@@ -59,7 +65,7 @@ export function CashMovementRow({
       </View>
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   row: {
@@ -86,11 +92,6 @@ const styles = StyleSheet.create({
   },
   iconOut: {
     backgroundColor: colors.surfaceAlt,
-  },
-  iconText: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '800',
   },
   middle: {
     flex: 1,

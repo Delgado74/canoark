@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Badge, Notice, Screen, Title } from './ui';
+import { Icon } from './Icon';
 import { colors, spacing } from '../constants/theme';
 
 /** Cabecera con botón de vuelta para las pantallas de ajustes. */
@@ -18,9 +19,11 @@ export function SettingsHeader({
         accessibilityRole="button"
         accessibilityLabel="Volver"
         onPress={() => router.back()}
+        hitSlop={8}
         style={({ pressed }) => [styles.back, pressed && styles.pressed]}
       >
-        <Text style={styles.backText}>{'<VOLVER'}</Text>
+        <Icon name="chevron-back" size={18} color={colors.primary} />
+        <Text style={styles.backText}>Volver</Text>
       </Pressable>
       <View style={styles.titleRow}>
         <Title>{title}</Title>
@@ -69,7 +72,8 @@ export function ChoiceRow({
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityLabel={hint ? `${label}, ${hint}` : label}
+      accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={({ pressed }) => [styles.choice, pressed && styles.pressed]}
     >
@@ -77,9 +81,11 @@ export function ChoiceRow({
         <Text style={styles.choiceLabel}>{label}</Text>
         {hint ? <Text style={styles.choiceHint}>{hint}</Text> : null}
       </View>
-      <Text style={[styles.check, selected && styles.checkSelected]}>
-        {selected ? '✓' : ''}
-      </Text>
+      <View style={styles.check}>
+        {selected ? (
+          <Icon name="checkmark" size={18} color={colors.primary} />
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -100,7 +106,10 @@ const styles = StyleSheet.create({
   },
   back: {
     alignSelf: 'flex-start',
-    paddingVertical: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: 6,
     paddingRight: spacing.sm,
   },
   backText: {
@@ -143,13 +152,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   check: {
-    color: 'transparent',
-    fontSize: 16,
-    fontWeight: '800',
     width: 20,
-    textAlign: 'center',
-  },
-  checkSelected: {
-    color: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

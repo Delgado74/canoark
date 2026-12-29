@@ -23,6 +23,7 @@ import {
 import { SettingsScreen } from '../../components/SettingsScreen';
 import { CashClaimResultCard } from '../../components/CashClaimResult';
 import { QrScannerModal } from '../../components/QrScannerModal';
+import { Icon, type IconName } from '../../components/Icon';
 import { colors, spacing } from '../../constants/theme';
 import { useCashTokens } from '../../hooks/useCashTokens';
 import { useWallet } from '../../hooks/useWallet';
@@ -50,7 +51,7 @@ function ModeButton({
   active,
   onPress,
 }: {
-  icon: string;
+  icon: IconName;
   label: string;
   hint: string;
   active: boolean;
@@ -59,6 +60,7 @@ function ModeButton({
   return (
     <Pressable
       accessibilityRole="tab"
+      accessibilityLabel={`${label}: ${hint}`}
       accessibilityState={{ selected: active }}
       onPress={onPress}
       style={({ pressed }) => [
@@ -67,7 +69,11 @@ function ModeButton({
         pressed && styles.pressed,
       ]}
     >
-      <Text style={styles.modeIcon}>{icon}</Text>
+      <Icon
+        name={icon}
+        size={20}
+        color={active ? colors.primary : colors.textMuted}
+      />
       <Text style={[styles.modeLabel, active && styles.modeLabelActive]}>
         {label}
       </Text>
@@ -115,7 +121,10 @@ function VoucherRow({
           {txid ? shorten(txid, 10, 8) : 'Sin TXID todavía'}
           {entry.token ? ' · token guardado' : ' · secreto eliminado'}
         </Text>
-        <Text style={styles.voucherChevron}>Ver ›</Text>
+        <View style={styles.voucherAction}>
+          <Text style={styles.voucherChevron}>Ver</Text>
+          <Icon name="chevron-forward" size={14} color={colors.primary} />
+        </View>
       </View>
     </Pressable>
   );
@@ -486,21 +495,21 @@ export default function CashSettingsScreen() {
 
       <View style={styles.modeRow}>
         <ModeButton
-          icon="▤"
+          icon="list-outline"
           label="Vales"
           hint="Emitidos y reclamados"
           active={mode === 'vouchers'}
           onPress={() => setMode('vouchers')}
         />
         <ModeButton
-          icon="◆"
+          icon="ticket-outline"
           label="Emitir"
           hint="Genera un vale con saldo"
           active={mode === 'create'}
           onPress={() => setMode('create')}
         />
         <ModeButton
-          icon="⇲"
+          icon="download-outline"
           label="Reclamar"
           hint="Cobra un vale recibido"
           active={mode === 'claim'}
@@ -839,11 +848,6 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: 'rgba(255, 153, 0, 0.10)',
   },
-  modeIcon: {
-    color: colors.primary,
-    fontSize: 20,
-    fontWeight: '800',
-  },
   modeLabel: {
     color: colors.text,
     fontSize: 14,
@@ -913,6 +917,11 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 11,
     fontFamily: 'monospace',
+  },
+  voucherAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
   },
   voucherChevron: {
     color: colors.primary,
