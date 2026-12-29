@@ -2,7 +2,8 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { Badge, Button, Notice, Screen } from '../components/ui';
 import { Icon, type IconName } from '../components/Icon';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import { useWallet } from '../hooks/useWallet';
 
 function Bullet({
@@ -14,6 +15,7 @@ function Bullet({
   title: string;
   text: string;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.bullet}>
       <View style={styles.bulletIcon}>
@@ -28,6 +30,7 @@ function Bullet({
 }
 
 export default function WelcomeScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const { status, network } = useWallet();
 
   if (status === 'unlocked') return <Redirect href="/(tabs)" />;
@@ -101,7 +104,8 @@ export default function WelcomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   hero: {
     alignItems: 'center',
     gap: spacing.md,

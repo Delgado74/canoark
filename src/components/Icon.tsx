@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 type IconColor = NonNullable<ComponentProps<typeof Ionicons>['color']>;
@@ -13,17 +13,18 @@ type IconColor = NonNullable<ComponentProps<typeof Ionicons>['color']>;
 export function Icon({
   name,
   size = 20,
-  color = colors.text,
+  color,
 }: {
   name: IconName;
   size?: number;
   color?: ColorValue;
 }) {
+  const { colors } = useTheme();
   return (
     <Ionicons
       name={name}
       size={size}
-      color={color as IconColor}
+      color={(color ?? colors.text) as IconColor}
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"

@@ -17,7 +17,8 @@ import {
   StepHeader,
   passphraseStrength,
 } from '../components/Onboarding';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import { useWallet } from '../hooks/useWallet';
 import {
   isValidMnemonic,
@@ -30,6 +31,7 @@ import { errorMessage } from '../lib/format';
 type Step = 1 | 2 | 3;
 
 export default function RestoreWalletScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const { status, busy, createWallet, biometricAvailable, address } =
     useWallet();
 
@@ -249,7 +251,8 @@ export default function RestoreWalletScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',

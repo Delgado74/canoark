@@ -13,7 +13,8 @@ import {
   SectionLabel,
   Title,
 } from '../components/ui';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
 import { useWallet } from '../hooks/useWallet';
 import { shortAssetId, bareAssetId } from '../lib/arkade/assetInfo';
@@ -34,6 +35,7 @@ import {
  * dirección Arkade.
  */
 export default function AssetScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const params = useLocalSearchParams<{ assetId?: string }>();
   const rawId = typeof params.assetId === 'string' ? params.assetId : '';
   const assetId = rawId ? bareAssetId(rawId) : '';
@@ -131,7 +133,8 @@ export default function AssetScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',

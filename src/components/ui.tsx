@@ -14,7 +14,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { colors, radius, spacing } from '../constants/theme';
+import { radius, spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import { copyToClipboard } from '../lib/device';
 import { Icon, type IconName } from './Icon';
 
@@ -35,6 +36,7 @@ export function Screen({
   onRefresh?: () => void;
   bottomInset?: boolean;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   const content = <View style={styles.content}>{children}</View>;
 
   return (
@@ -83,6 +85,7 @@ export function Card({
   children?: ReactNode;
   tone?: 'surface' | 'alt';
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={[styles.card, tone === 'alt' && styles.cardAlt]}>
       {title ? (
@@ -101,6 +104,7 @@ export function Card({
 /* ------------------------------------------------------------------ */
 
 export function Title({ children }: { children: ReactNode }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Text style={styles.title} accessibilityRole="header">
       {children}
@@ -115,6 +119,7 @@ export function Paragraph({
   children: ReactNode;
   muted?: boolean;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Text style={[styles.paragraph, muted && styles.muted]}>{children}</Text>
   );
@@ -127,6 +132,7 @@ export function Balance({
   sats: string;
   caption?: string;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View>
       <View style={styles.balanceRow}>
@@ -147,6 +153,7 @@ export function Badge({
   label: string;
   tone?: 'neutral' | 'success' | 'danger' | 'warning' | 'primary';
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   const toneColor =
     tone === 'success'
       ? colors.success
@@ -174,6 +181,7 @@ export function Row({
   value: string;
   mono?: boolean;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>
@@ -185,6 +193,7 @@ export function Row({
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Text style={styles.sectionLabel} accessibilityRole="header">
       {children}
@@ -201,6 +210,7 @@ export function Segmented<T extends string | number>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.segmented}>
       {options.map(option => {
@@ -239,6 +249,7 @@ export function MenuRow({
   expanded?: boolean;
   onPress: () => void;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -283,6 +294,7 @@ export function Field({
   hint?: string;
   showPasswordToggle?: boolean;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   const [hidden, setHidden] = useState(true);
   const isSecure = showPasswordToggle ? hidden : secureTextEntry;
 
@@ -345,6 +357,7 @@ export function BackButton({
   onPress?: () => void;
   label?: string;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -370,6 +383,7 @@ export function CopyField({
   displayValue?: string;
   onCopied?: () => void;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -438,6 +452,7 @@ export function Button({
   loading?: boolean;
   disabled?: boolean;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   const isDisabled = disabled || loading;
   return (
     <Pressable
@@ -484,6 +499,7 @@ export function ErrorBanner({
   detail?: string | null;
   onDismiss?: () => void;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -595,6 +611,7 @@ export function Notice({
   children: ReactNode;
   tone?: 'warning' | 'info' | 'danger';
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   const accent =
     tone === 'danger'
       ? colors.danger
@@ -609,10 +626,12 @@ export function Notice({
 }
 
 export function Divider() {
+  const { colors, styles } = useThemedStyles(createStyles);
   return <View style={styles.divider} />;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,
@@ -899,7 +918,7 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   errorBanner: {
-    backgroundColor: 'rgba(240, 97, 109, 0.12)',
+    backgroundColor: colors.dangerSoft,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.danger,

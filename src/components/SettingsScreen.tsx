@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Badge, Notice, Screen, Title } from './ui';
 import { Icon } from './Icon';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 
 /** Cabecera con botón de vuelta para las pantallas de ajustes. */
 export function SettingsHeader({
@@ -13,6 +14,7 @@ export function SettingsHeader({
   title: string;
   badge?: string;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.headerWrap}>
       <Pressable
@@ -46,6 +48,7 @@ export function SettingsScreen({
   onRefresh?: () => void;
   refreshing?: boolean;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Screen onRefresh={onRefresh} refreshing={refreshing}>
       <SettingsHeader title={title} badge={badge} />
@@ -55,6 +58,7 @@ export function SettingsScreen({
 }
 
 export function SettingsGroup({ children }: { children: ReactNode }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return <View style={styles.group}>{children}</View>;
 }
 
@@ -69,6 +73,7 @@ export function ChoiceRow({
   selected: boolean;
   onPress: () => void;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="radio"
@@ -91,10 +96,12 @@ export function ChoiceRow({
 }
 
 export function UnavailableNotice({ children }: { children: ReactNode }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return <Notice tone="info">{children}</Notice>;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   headerWrap: {
     gap: spacing.xs,
   },

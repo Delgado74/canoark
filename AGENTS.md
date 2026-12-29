@@ -44,6 +44,7 @@ En textos visibles, comentarios y docs se usa el término actual. En código se 
 - **Obsoleto:** `ExpoArkProvider`, `arkProvider`. Migrar a `ExpoOperatorProvider`/`operatorProvider`.
 - `index.js` debe polyfillear `crypto.getRandomValues` con `require` (no `import`) antes de `expo-router/entry`. `package.json`: `"main": "index.js"`.
 - Iconos decorativos con `Icon` (Ionicons); el significado va en el texto o `accessibilityLabel` del control. El QR se dibuja con `react-native-svg` (un solo `Svg`/`Path`). Listas largas: `SectionList` en Historial; polling de billetera/vales conserva referencias si los datos no cambian.
+- Tema claro y oscuro: paletas en `src/constants/theme.ts` (`themes`), preferencia `theme` en SQLite; `ThemeProvider`/`useTheme` y `useThemedStyles(createStyles)` en `src/hooks/useTheme.tsx`. Los estilos se declaran como `createStyles(colors)` y nunca con `colors` estático; los colores semánticos (`successSoft`, `overlay`, etc.) salen de la paleta activa. `Appearance.setColorScheme` y el `StatusBar` siguen el tema elegido. Por defecto, oscuro.
 
 ## Mnemónica (no tocar sin migración + test de restore)
 - 12 palabras (`@scure/bip39`), contraseña obligatoria ≥10, nunca en claro. El término visible es **contraseña** (no «passphrase»); los identificadores internos (`Passphrase`, `savedPassphraseMode`, claves `canoark.passphrase*.v1`) se conservan.
@@ -173,6 +174,7 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 - `welcome` (nueva/restaurar), `create` (seed+confirm+contraseña guardada opcional), `restore`, `unlock` (contraseña autorrellenada si está recordada, casilla Recordar contraseña, un solo botón Desbloquear; biometría en modo `biometric`).
 - Tabs: Billetera (saldo, Recibir/Enviar), Historial (`wallet.getTransactionHistory()`), Configuración (General/Seguridad/Avanzado, filas expandibles).
 - Stack: `receive` (tabs Arkade/Lightning/Onchain, QR, Copiar/Compartir; acceso «Reclamar vale»), `send` (salida del operador; escáner QR para destino/importe y acceso para emitir un vale si no hay destino), `swap` (BTC/USD en Mutinynet y BTC → onchain con el solver en ambas redes), `cash/[id]` (detalle de vale), `settings/cash` (Configuración → Vales).
+- Recibir → Onchain muestra y comprueba **solo** la dirección de boarding activa; no lista direcciones históricas. Configuración → Pantalla → Tema elige Oscuro/Claro (`settings/theme`). En Enviar, «Escanear QR» y «Pegar» son botones separados con icono y borde propio.
 
 ## Formato de números
 - Coma para los miles y punto para los decimales: `1,000`, `10,000`, `2.50 USD`, `45.25 CUP`. Aplica a `formatSats`, `formatBtc`, `formatUnits`, `formatFiat` y a los ejemplos de la UI; `satsFromInput` y `parseUnits` aceptan coma de miles (`1,000.50`) y punto decimal, y rechazan comas mal agrupadas.

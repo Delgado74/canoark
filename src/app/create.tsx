@@ -27,7 +27,8 @@ import {
   pickSeedIndexes,
   verifySeedAnswers,
 } from '../components/Onboarding';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import { useWallet } from '../hooks/useWallet';
 import {
   generateWalletMnemonic,
@@ -40,6 +41,7 @@ import { errorMessage } from '../lib/format';
 type Step = 1 | 2 | 3 | 4;
 
 export default function CreateWalletScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const { status, busy, createWallet, biometricAvailable, address } =
     useWallet();
 
@@ -264,7 +266,8 @@ export default function CreateWalletScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   revealHeader: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -33,7 +33,8 @@ import {
 } from '../components/ui';
 import { ChoiceRow } from '../components/SettingsScreen';
 import { Icon } from '../components/Icon';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import { usePreferences } from '../hooks/usePreferences';
 import { useWallet } from '../hooks/useWallet';
 import {
@@ -121,6 +122,7 @@ const clockOf = (timestamp: number): string => {
 };
 
 export default function SwapScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const {
     status,
     balance,
@@ -1414,7 +1416,8 @@ export default function SwapScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   back: {
     alignSelf: 'flex-start',
     paddingVertical: 4,

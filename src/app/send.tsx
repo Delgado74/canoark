@@ -16,7 +16,8 @@ import {
   Screen,
   Title,
 } from '../components/ui';
-import { colors, spacing } from '../constants/theme';
+import { radius, spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import { QrScannerModal } from '../components/QrScannerModal';
 import { Icon } from '../components/Icon';
 import { useAssetInfo } from '../hooks/useAssetInfo';
@@ -100,6 +101,7 @@ function describeError(error: unknown): string {
 }
 
 export default function SendScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const {
     sendPayment,
     sendAsset,
@@ -773,26 +775,34 @@ export default function SendScreen() {
               Pega una factura o dirección; CanoArk detectará el tipo.
             </Text>
           )}
-          <View style={styles.destinationActions}>
-            <Pressable
-              onPress={() => setScannerOpen(true)}
-              style={styles.linkRow}
-              accessibilityRole="button"
-              accessibilityLabel="Escanear código QR del destino"
-              hitSlop={8}
-            >
-              <Text style={styles.link}>Escanear QR</Text>
-            </Pressable>
-            <Pressable
-              onPress={paste}
-              style={styles.linkRow}
-              accessibilityRole="button"
-              accessibilityLabel="Pegar destino"
-              hitSlop={8}
-            >
-              <Text style={styles.link}>Pegar</Text>
-            </Pressable>
-          </View>
+        </View>
+        <View style={styles.destinationActions}>
+          <Pressable
+            onPress={() => setScannerOpen(true)}
+            style={({ pressed }) => [
+              styles.destinationAction,
+              pressed && styles.pressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Escanear código QR del destino"
+            hitSlop={4}
+          >
+            <Icon name="qr-code-outline" size={17} color={colors.primary} />
+            <Text style={styles.destinationActionText}>Escanear QR</Text>
+          </Pressable>
+          <Pressable
+            onPress={paste}
+            style={({ pressed }) => [
+              styles.destinationAction,
+              pressed && styles.pressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Pegar destino"
+            hitSlop={4}
+          >
+            <Icon name="clipboard-outline" size={17} color={colors.primary} />
+            <Text style={styles.destinationActionText}>Pegar</Text>
+          </Pressable>
         </View>
 
         <Field
@@ -955,7 +965,8 @@ export default function SendScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   back: {
     alignSelf: 'flex-start',
     paddingVertical: 4,
@@ -974,7 +985,6 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: spacing.sm,
   },
   metaMuted: {
@@ -984,17 +994,30 @@ const styles = StyleSheet.create({
   },
   destinationActions: {
     flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: spacing.sm,
+  },
+  destinationAction: {
+    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    flexShrink: 0,
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
   },
-  linkRow: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs,
-  },
-  link: {
+  destinationActionText: {
     color: colors.primary,
     fontSize: 13,
     fontWeight: '700',
+  },
+  pressed: {
+    opacity: 0.75,
   },
   success: {
     alignItems: 'center',
@@ -1007,16 +1030,16 @@ const styles = StyleSheet.create({
     borderRadius: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(60, 203, 127, 0.14)',
+    backgroundColor: colors.successSoft,
     borderWidth: 1,
     borderColor: colors.success,
   },
   successIconPending: {
-    backgroundColor: 'rgba(244, 201, 93, 0.12)',
+    backgroundColor: colors.warningSoft,
     borderColor: colors.warning,
   },
   successIconFailed: {
-    backgroundColor: 'rgba(240, 97, 109, 0.12)',
+    backgroundColor: colors.dangerSoft,
     borderColor: colors.danger,
   },
   successAmount: {

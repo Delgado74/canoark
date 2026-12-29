@@ -13,7 +13,8 @@ import {
   Notice,
   Screen,
 } from '../../components/ui';
-import { colors, spacing } from '../../constants/theme';
+import { spacing, type ThemeColors } from '../../constants/theme';
+import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
 import { usePreferences } from '../../hooks/usePreferences';
 import { formatSats } from '../../lib/format';
@@ -33,6 +34,7 @@ function QuickAction({
   label: string;
   onPress: () => void;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -49,6 +51,7 @@ function QuickAction({
 }
 
 export default function WalletScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const {
     balance,
     history,
@@ -258,7 +261,8 @@ export default function WalletScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -350,7 +354,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   boarding: {
-    backgroundColor: 'rgba(244, 201, 93, 0.12)',
+    backgroundColor: colors.warningSoft,
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.warning,

@@ -28,7 +28,8 @@ import {
   Title,
 } from '../components/ui';
 import { QrCode } from '../components/QrCode';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
 import { useWallet } from '../hooks/useWallet';
 import { bareAssetId, shortAssetId } from '../lib/arkade/assetInfo';
@@ -92,11 +93,11 @@ function outcomeLabel(outcome: string): string {
 }
 
 export default function ReceiveScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const {
     status,
     address,
     boardingAddress,
-    boardingAddresses,
     error: walletError,
     syncError,
     createInvoice,
@@ -256,14 +257,11 @@ export default function ReceiveScreen() {
 
   const lightningValue = invoice?.invoice ?? lnurlAddress ?? '';
 
+  // La app usa una única dirección de boarding; no se consultan ni muestran
+  // direcciones históricas.
   const watchedOnchainAddresses = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          [boardingAddress ?? '', ...boardingAddresses].filter(Boolean)
-        )
-      ),
-    [boardingAddress, boardingAddresses]
+    () => (boardingAddress ? [boardingAddress] : []),
+    [boardingAddress]
   );
 
   const checkDeposits = useCallback(async () => {
@@ -576,23 +574,17 @@ export default function ReceiveScreen() {
           subtitle="Consulta la cadena directamente. Ver una transacción aquí no significa que ya esté disponible en tu saldo Arkade."
         >
           <Row label="Red activa" value={network.label} />
-          <Row label="Dirección actual" value={boardingAddress} mono />
-          <Row
-            label="Esplora"
-            value={network.esploraUrl}
-            mono
-          />
+          <Row label="Esplora" value={network.esploraUrl} mono />
 
           {depositError ? <ErrorBanner message={depositError} /> : null}
 
           {watchedOnchainAddresses.map(target => {
             const status = depositStatuses[target];
-            const current = target === boardingAddress;
             return (
               <View key={target} style={styles.depositRow}>
                 <View style={styles.depositHeader}>
                   <Text style={styles.depositLabel} numberOfLines={1}>
-                    {current ? 'Dirección actual' : 'Dirección anterior'}
+                    Dirección actual
                   </Text>
                   {status ? (
                     <Badge
@@ -699,7 +691,8 @@ export default function ReceiveScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',

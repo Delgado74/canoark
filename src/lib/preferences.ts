@@ -1,4 +1,5 @@
 import * as SQLite from 'expo-sqlite';
+import type { ThemeName } from '../constants/theme';
 
 export type BitcoinUnit = 'BTC' | 'sats' | 'BIP177';
 
@@ -35,6 +36,7 @@ export type FiatCurrency =
   | 'USD';
 
 export type Preferences = {
+  theme: ThemeName;
   unit: BitcoinUnit;
   currency: FiatCurrency;
   haptics: boolean;
@@ -60,6 +62,8 @@ export const FIAT_CURRENCIES: FiatCurrency[] = [
 ];
 
 export const DEFAULT_PREFERENCES: Preferences = {
+  // Oscuro por defecto, como hasta ahora; el tema claro se elige en Pantalla.
+  theme: 'dark',
   // Arkade Wallet muestra BTC por defecto.
   unit: 'BTC',
   currency: 'USD',
@@ -87,6 +91,9 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
   return dbPromise;
 }
 
+const isTheme = (value: unknown): value is ThemeName =>
+  value === 'dark' || value === 'light';
+
 const isUnit = (value: unknown): value is BitcoinUnit =>
   value === 'BTC' || value === 'sats' || value === 'BIP177';
 
@@ -105,6 +112,7 @@ export async function loadPreferences(): Promise<Preferences> {
       'SELECT key, value FROM preferences'
     );
     const stored = new Map(rows.map(row => [row.key, row.value]));
+    const theme = stored.get('theme');
     const unit = stored.get('unit');
     const currency = stored.get('currency');
     const haptics = stored.get('haptics');
@@ -113,6 +121,7 @@ export async function loadPreferences(): Promise<Preferences> {
     // una vez a la nueva persistencia de 6 h; luego manda lo que elija el usuario.
     const lockVersion = stored.get('autoLockVersion');
     return {
+      theme: isTheme(theme) ? theme : DEFAULT_PREFERENCES.theme,
       unit: isUnit(unit) ? unit : DEFAULT_PREFERENCES.unit,
       currency: isCurrency(currency)
         ? currency
@@ -133,6 +142,7 @@ export async function loadPreferences(): Promise<Preferences> {
 
 export async function savePreferences(preferences: Preferences): Promise<void> {
   const entries: [string, string][] = [
+    ['theme', preferences.theme],
     ['unit', preferences.unit],
     ['currency', preferences.currency],
     ['haptics', String(preferences.haptics)],

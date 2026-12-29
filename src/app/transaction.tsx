@@ -14,7 +14,8 @@ import {
 } from '../components/ui';
 import { TransactionNote } from '../components/TransactionNote';
 import { Icon } from '../components/Icon';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
 import { usePreferences } from '../hooks/usePreferences';
 import { useWallet } from '../hooks/useWallet';
@@ -40,6 +41,7 @@ const asString = (value: ParamValue): string => {
 };
 
 export default function TransactionDetailScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const { bitcoinParts } = usePreferences();
   const { network } = useWallet();
   const params = useLocalSearchParams<{
@@ -217,7 +219,8 @@ export default function TransactionDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -237,7 +240,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconIn: {
-    backgroundColor: 'rgba(60, 203, 127, 0.14)',
+    backgroundColor: colors.successSoft,
   },
   iconOut: {
     backgroundColor: colors.surfaceAlt,

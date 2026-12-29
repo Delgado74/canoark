@@ -1,7 +1,8 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import { formatDate } from './TransactionRow';
 import { formatSats, shorten } from '../lib/format';
 import type { SavedCashToken } from '../lib/storage/appData';
@@ -22,6 +23,7 @@ export const CashMovementRow = memo(function CashMovementRow({
   label: string;
   createdAt: number;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   const incoming = direction === 'received';
   const sign = incoming ? '+' : '−';
   const color = incoming ? colors.success : colors.text;
@@ -67,7 +69,8 @@ export const CashMovementRow = memo(function CashMovementRow({
   );
 });
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -88,7 +91,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconIn: {
-    backgroundColor: 'rgba(60, 203, 127, 0.14)',
+    backgroundColor: colors.successSoft,
   },
   iconOut: {
     backgroundColor: colors.surfaceAlt,

@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Card } from './ui';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
 import { formatUnits, isUsdAssetTicker } from '../lib/arkade/assets';
 import { bareAssetId, shortAssetId } from '../lib/arkade/assetInfo';
@@ -14,6 +15,7 @@ import type { BalanceAsset } from '../types/wallet';
  * activo esté en la billetera.
  */
 export function AssetBalances({ assets }: { assets: BalanceAsset[] }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   const infos = useAssetInfo(assets.map(asset => asset.assetId));
 
   if (assets.length === 0) return null;
@@ -67,7 +69,8 @@ export function AssetBalances({ assets }: { assets: BalanceAsset[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
