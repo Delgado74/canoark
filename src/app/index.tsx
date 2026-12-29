@@ -1,9 +1,11 @@
 import { Redirect } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useWallet } from '../hooks/useWallet';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 
 export default function IndexScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const { status } = useWallet();
 
   if (status === 'loading') {
@@ -20,7 +22,8 @@ export default function IndexScreen() {
   return <Redirect href="/(tabs)" />;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   container: {
     flex: 1,
     alignItems: 'center',

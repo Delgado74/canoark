@@ -13,12 +13,14 @@ import {
   Title,
 } from '../components/ui';
 import { Icon } from '../components/Icon';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import { useWallet } from '../hooks/useWallet';
 import { errorMessage } from '../lib/format';
 import { readSavedPassphraseForUnlock } from '../lib/arkade/identity';
 
 export default function UnlockScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const {
     status,
     busy,
@@ -202,7 +204,8 @@ export default function UnlockScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',

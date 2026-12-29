@@ -10,7 +10,8 @@ import {
   Segmented,
   Title,
 } from '../../components/ui';
-import { colors, radius, spacing } from '../../constants/theme';
+import { radius, spacing, type ThemeColors } from '../../constants/theme';
+import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
 import {
   TransactionRow,
@@ -111,6 +112,7 @@ function cashMovements(tokens: SavedCashToken[]): CashMovement[] {
 }
 
 export default function HistoryScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const { history, refresh, refreshing } = useWallet();
   const [filter, setFilter] = useState<Filter>('all');
   const [cashTokens, setCashTokens] = useState<SavedCashToken[]>([]);
@@ -336,7 +338,8 @@ export default function HistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,

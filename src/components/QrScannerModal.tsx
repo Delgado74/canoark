@@ -14,7 +14,8 @@ import {
   type BarcodeScanningResult,
 } from 'expo-camera';
 import { Button, ErrorBanner } from './ui';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import { errorMessage } from '../lib/format';
 
 /**
@@ -35,6 +36,7 @@ export function QrScannerModal({
   onClose: () => void;
   onScanned: (data: string) => string | null | void;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   const [permission, requestPermission] = useCameraPermissions();
   const [scanError, setScanError] = useState<string | null>(null);
   const lastScanRef = useRef<{ data: string; at: number } | null>(null);
@@ -195,7 +197,8 @@ export function QrScannerModal({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,

@@ -9,7 +9,8 @@ import {
   Segmented,
 } from './ui';
 import { Icon } from './Icon';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import {
   MIN_PASSPHRASE_LENGTH,
   normalizeMnemonic,
@@ -33,6 +34,7 @@ export function StepHeader({
   total?: number;
   onBack?: () => void;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.header}>
       <View style={styles.headerRow}>
@@ -67,6 +69,7 @@ export function StepHeader({
 /* ------------------------------------------------------------------ */
 
 export function SeedGrid({ words }: { words: string[] }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.words}>
       {words.map((word, index) => (
@@ -108,6 +111,7 @@ export function SeedVerification({
   answers: Record<number, string>;
   onChange: (index: number, value: string) => void;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.verify}>
       <Paragraph muted>
@@ -165,15 +169,15 @@ const strengthLabel: Record<PassphraseStrength, string> = {
   strong: 'Fuerte',
 };
 
-const strengthColor: Record<PassphraseStrength, string> = {
-  weak: colors.danger,
-  fair: colors.warning,
-  strong: colors.success,
-};
-
 export function PassphraseStrengthBar({ value }: { value: string }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   if (!value) return null;
   const level = passphraseStrength(value);
+  const strengthColor: Record<PassphraseStrength, string> = {
+    weak: colors.danger,
+    fair: colors.warning,
+    strong: colors.success,
+  };
   return (
     <View style={styles.strengthRow}>
       <View style={styles.strengthTrack}>
@@ -224,6 +228,7 @@ export function SecuritySetup({
   onChangeWalletMode: (mode: WalletMode) => void;
   allowWalletMode?: boolean;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   const level = passphraseStrength(passphrase);
   return (
     <>
@@ -347,6 +352,7 @@ export function OnboardingSuccess({
   onDone: () => void;
   doneLabel?: string;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <>
       <View style={styles.success}>
@@ -370,7 +376,8 @@ export function OnboardingSuccess({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   header: {
     gap: spacing.xs,
   },
@@ -510,7 +517,7 @@ const styles = StyleSheet.create({
     borderRadius: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(60, 203, 127, 0.14)',
+    backgroundColor: colors.successSoft,
     borderWidth: 1,
     borderColor: colors.success,
   },

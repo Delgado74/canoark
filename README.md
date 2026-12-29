@@ -12,6 +12,7 @@ Billetera Android de [Arkade](https://docs.arkadeos.com) con Expo, React Native 
 - Recepción Lightning con factura o Lightning Address (LNURL).
 - Aviso a pantalla completa cuando entra un pago (Arkade, Lightning u onchain).
 - Mnemónica cifrada con una contraseña local (PBKDF2 + XChaCha20-Poly1305) y Android Keystore; estado en SQLite. Con **Recordar contraseña**, al reabrir se autorrellena y se desbloquea con un solo botón; si se desmarca, se avisa y deja de guardarse.
+- Tema oscuro y tema claro seleccionables en **Configuración → Pantalla → Tema** (se guarda en el dispositivo).
 - Sin EAS Build: APK local con Gradle o GitHub Actions.
 
 ## Qué leer según la tarea

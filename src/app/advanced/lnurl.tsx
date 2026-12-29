@@ -10,7 +10,8 @@ import {
   SectionLabel,
 } from '../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
-import { colors } from '../../constants/theme';
+import { type ThemeColors } from '../../constants/theme';
+import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
 import type { LnurlSession } from '@arkade-os/lnurl-client';
 import {
@@ -49,6 +50,7 @@ function outcomeLabel(outcome: string): string {
 }
 
 export default function LightningAddressScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const { address, boardingAddress, status, refresh } = useWallet();
   const lnurl = getLnurlConfig();
 
@@ -356,7 +358,8 @@ export default function LightningAddressScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   sessionEvent: {
     color: colors.textMuted,
     fontSize: 12,

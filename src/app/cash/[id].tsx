@@ -23,7 +23,8 @@ import {
 } from '../../components/ui';
 import { QrCode } from '../../components/QrCode';
 import { CashClaimResultCard } from '../../components/CashClaimResult';
-import { colors, spacing } from '../../constants/theme';
+import { spacing, type ThemeColors } from '../../constants/theme';
+import { useThemedStyles } from '../../hooks/useTheme';
 import { useCashTokens } from '../../hooks/useCashTokens';
 import { useWallet } from '../../hooks/useWallet';
 import {
@@ -50,6 +51,7 @@ function TxBlock({
   tx: CashTokenTx;
   onExplorer: () => void;
 }) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.txBlock}>
       <CopyField label={label} value={tx.txid} />
@@ -64,6 +66,7 @@ function TxBlock({
 }
 
 export default function CashVoucherDetailScreen() {
+  const { colors, styles } = useThemedStyles(createStyles);
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = Array.isArray(params.id) ? params.id[0] ?? '' : params.id ?? '';
   const {
@@ -406,7 +409,8 @@ export default function CashVoucherDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'flex-start',

@@ -28,4 +28,16 @@ describe('preferencias de bloqueo automático', () => {
     expect(autoLockLabel(360)).toBe('6 h');
     expect(autoLockLabel(5)).toBe('5 min');
   });
+
+  it('usa el tema oscuro por defecto y persiste el tema claro', async () => {
+    expect(DEFAULT_PREFERENCES.theme).toBe('dark');
+    const initial = await loadPreferences();
+    expect(initial.theme).toBe('dark');
+
+    await savePreferences({ ...DEFAULT_PREFERENCES, theme: 'light' });
+    expect((await loadPreferences()).theme).toBe('light');
+
+    await savePreferences({ ...DEFAULT_PREFERENCES, theme: 'dark' });
+    expect((await loadPreferences()).theme).toBe('dark');
+  });
 });

@@ -7,7 +7,8 @@ import {
   Field,
   Paragraph,
 } from './ui';
-import { colors, spacing } from '../constants/theme';
+import { spacing, type ThemeColors } from '../constants/theme';
+import { useThemedStyles } from '../hooks/useTheme';
 import {
   deleteTransactionNote,
   findTransactionNote,
@@ -31,6 +32,7 @@ type Props = {
  * dispositivo para recordar para qué fue el pago o la factura.
  */
 export function TransactionNote({ keys, direction, amount, createdAt }: Props) {
+  const { colors, styles } = useThemedStyles(createStyles);
   const [stored, setStored] = useState<StoredNote | null>(null);
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState(false);
@@ -185,7 +187,8 @@ export function TransactionNote({ keys, direction, amount, createdAt }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   note: {
     color: colors.text,
     fontSize: 15,
