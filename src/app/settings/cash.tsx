@@ -481,14 +481,10 @@ export default function CashSettingsScreen() {
     <SettingsScreen
       title={t("Vales")}
       badge={t("Vales al portador")}
+      help={t("Un vale lleva una llave privada y lo puede reclamar quien lo posea. Aquí ves los vales que emites y los que reclamas, con su estado real en el operador, sus TXID y su código QR para entregarlos.")}
       onRefresh={handleRefresh}
       refreshing={refreshing || cashBusy}
     >
-      <Paragraph muted>{t("Un vale lleva una llave privada y lo puede reclamar quien lo posea. Aquí ves los vales que emites y los que reclamas, con su estado real en el operador, sus TXID y su código QR para entregarlos.")}
-
-
-
-      </Paragraph>
 
       <Notice tone="warning">{t("Los vales guardados viven solo en este dispositivo. La frase de recuperación restaura tu saldo Arkade, pero no estos tokens: si restauras la billetera en otro móvil o borras la app, desaparecen de la lista. Comparte o copia los que quieras conservar.")}
 
@@ -524,7 +520,10 @@ export default function CashSettingsScreen() {
       {mode === 'vouchers' ?
       <>
           <SectionLabel>{t("TUS VALES")}</SectionLabel>
-          <Card tone="alt">
+          <Card
+            tone="alt"
+            help={t("El estado se consulta al abrir esta pantalla, al volver del segundo plano y al deslizar hacia abajo. Los vales reclamados o con salida unilateral conservan su historial sin guardar el secreto.")}
+          >
             <Row
             label={t("Emitidos por ti")}
             value={`${counts.issued} ${counts.issued === 1 ? 'vale' : 'vales'}`}
@@ -533,12 +532,6 @@ export default function CashSettingsScreen() {
             label={t("Reclamados por ti")}
             value={`${counts.claimed} ${counts.claimed === 1 ? 'vale' : 'vales'}`}
           />
-            <Paragraph muted>{t("El estado se consulta al abrir esta pantalla, al volver del segundo plano y al deslizar hacia abajo. Los vales reclamados o con salida unilateral conservan su historial sin guardar el secreto.")}
-
-
-
-
-          </Paragraph>
           </Card>
 
           <Segmented
@@ -611,7 +604,7 @@ export default function CashSettingsScreen() {
         </> :
       mode === 'create' ?
       <>
-          <SectionLabel>{t("EMITIR UN VALE")}</SectionLabel>
+          <SectionLabel help={t("Al emitir, el importe sale de tu saldo Arkade y queda en una salida controlada por una llave nueva. No consume la dirección de recepción.")}>{t("EMITIR UN VALE")}</SectionLabel>
           <Card>
             <Row
             label={t("Saldo disponible")}
@@ -669,7 +662,7 @@ export default function CashSettingsScreen() {
           {created || pendingCash ?
         <Card
           title={created ? t("Vale emitido") : t("Vale pendiente de confirmación")}
-          subtitle={t("Entrega este token a quien deba cobrarlo.")}
+          help={t("Entrega este token a quien deba cobrarlo.")}
         >
               <CopyField
             label={t("Token del vale")}
@@ -728,11 +721,6 @@ export default function CashSettingsScreen() {
             </Card> :
         null}
 
-          <Notice tone="info">{t("Al emitir, el importe sale de tu saldo Arkade y queda en una salida controlada por una llave nueva. No consume la dirección de recepción.")}
-
-
-
-        </Notice>
         </> :
 
       <>

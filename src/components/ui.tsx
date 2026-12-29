@@ -18,6 +18,7 @@ import { radius, spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { copyToClipboard } from '../lib/device';
 import { Icon, type IconName } from './Icon';
+import { HelpTip } from './HelpTip';
 
 /* ------------------------------------------------------------------ */
 /* Layout                                                              */
@@ -77,21 +78,22 @@ export function Screen({
 export function Card({
   title,
   subtitle,
+  help,
   children,
   tone = 'surface'
-
-
-
-
-
-}: {title?: string;subtitle?: string;children?: ReactNode;tone?: 'surface' | 'alt';}) {
+}: {title?: string;subtitle?: string;help?: string;children?: ReactNode;tone?: 'surface' | 'alt';}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={[styles.card, tone === 'alt' && styles.cardAlt]}>
-      {title ?
-      <Text style={styles.cardTitle} accessibilityRole="header">
-          {title}
-        </Text> :
+      {title || help ?
+      <View style={[styles.cardHeaderRow, !title && styles.cardHeaderRowEnd]}>
+          {title ?
+        <Text style={styles.cardTitle} accessibilityRole="header">
+            {title}
+          </Text> :
+        null}
+          {help ? <HelpTip text={help} title={title} /> : null}
+        </View> :
       null}
       {subtitle ? <Text style={styles.cardSubtitle}>{subtitle}</Text> : null}
       {children}
@@ -192,12 +194,25 @@ export function Row({
 
 }
 
-export function SectionLabel({ children }: {children: ReactNode;}) {
+export function SectionLabel({
+  children,
+  help
+
+}: {children: ReactNode;help?: string;}) {
   const { colors, styles } = useThemedStyles(createStyles);
+  if (!help) {
+    return (
+      <Text style={styles.sectionLabel} accessibilityRole="header">
+        {children}
+      </Text>);
+  }
   return (
-    <Text style={styles.sectionLabel} accessibilityRole="header">
-      {children}
-    </Text>);
+    <View style={styles.sectionLabelRow}>
+      <Text style={styles.sectionLabelText} accessibilityRole="header">
+        {children}
+      </Text>
+      <HelpTip text={help} />
+    </View>);
 
 }
 
@@ -240,6 +255,7 @@ export function MenuRow({
   icon,
   label,
   value,
+  help,
   expanded = false,
   onPress
 
@@ -248,7 +264,7 @@ export function MenuRow({
 
 
 
-}: {icon?: IconName;label: string;value?: string;expanded?: boolean;onPress: () => void;}) {
+}: {icon?: IconName;label: string;value?: string;help?: string;expanded?: boolean;onPress: () => void;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
@@ -269,6 +285,7 @@ export function MenuRow({
           {value}
         </Text> :
       null}
+      {help ? <HelpTip text={help} title={label} /> : null}
       <View
         style={[styles.menuChevron, expanded && styles.menuChevronOpen]}
       >
@@ -300,7 +317,10 @@ export function Field({
 
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <View style={styles.labelRow}>
+        <Text style={styles.label}>{label}</Text>
+        {hint ? <HelpTip text={hint} title={label} /> : null}
+      </View>
       {showPasswordToggle ?
       <View style={styles.inputRow}>
           <TextInput
@@ -345,7 +365,6 @@ export function Field({
         {...props}
       />
       }
-      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>);
 
 }
@@ -661,7 +680,16 @@ StyleSheet.create({
   cardAlt: {
     backgroundColor: colors.surfaceAlt
   },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm
+  },
+  cardHeaderRowEnd: {
+    justifyContent: 'flex-end'
+  },
   cardTitle: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: 16,
     fontWeight: '700'
@@ -747,6 +775,20 @@ StyleSheet.create({
     paddingHorizontal: spacing.xs,
     paddingTop: spacing.sm
   },
+  sectionLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs,
+    paddingTop: spacing.sm
+  },
+  sectionLabelText: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1,
+    textTransform: 'uppercase'
+  },
   segmented: {
     flexDirection: 'row',
     backgroundColor: colors.surface,
@@ -814,6 +856,11 @@ StyleSheet.create({
   field: {
     gap: spacing.xs
   },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs
+  },
   label: {
     color: colors.textMuted,
     fontSize: 12,
@@ -834,11 +881,6 @@ StyleSheet.create({
   inputMultiline: {
     minHeight: 88,
     textAlignVertical: 'top'
-  },
-  hint: {
-    color: colors.textMuted,
-    fontSize: 12,
-    lineHeight: 16
   },
   copyRow: {
     flexDirection: 'row',

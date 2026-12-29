@@ -64,7 +64,10 @@ export default function DelegatesScreen() {
   }, [network.delegateUrl]);
 
   return (
-    <SettingsScreen title={t("Renovación delegada")}>
+    <SettingsScreen
+      title={t("Renovación delegada")}
+      help={`${network.delegateUrl ? t("La wallet delega la firma de las renovaciones para que las salidas virtuales se renueven aunque la app esté cerrada. El delegado no puede mover tus fondos.") : t("La delegación externa está desactivada en esta red. CanoArk renueva tus salidas virtuales de forma local mientras la app está abierta.")} ${t("Abre la app periódicamente y déjala unos segundos conectada para que las salidas virtuales próximas a vencer se renueven a tiempo.")}`}
+    >
       <SectionLabel>{t("Delegador configurado")}</SectionLabel>
       <Row label={t("URL")} value={network.delegateUrl ?? t("Desactivado")} mono />
       <Row
@@ -91,15 +94,6 @@ export default function DelegatesScreen() {
         loading={loading}
         disabled={!network.delegateUrl}
       />
-      <Notice tone="info">
-        {network.delegateUrl ? t("La wallet delega la firma de las renovaciones para que las salidas virtuales se renueven aunque la app esté cerrada. El delegado no puede mover tus fondos.") : t("La delegación externa está desactivada en esta red. CanoArk renueva tus salidas virtuales de forma local mientras la app está abierta.")
-
-        }
-      </Notice>
-      <Paragraph muted>{t("Abre la app periódicamente y déjala unos segundos conectada para que las salidas virtuales próximas a vencer se renueven a tiempo.")}
-
-
-      </Paragraph>
     </SettingsScreen>);
 
 }

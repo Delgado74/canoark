@@ -34,6 +34,7 @@ function SettingsItem({
   icon,
   label,
   value,
+  help,
   open,
   onToggle,
   children
@@ -44,7 +45,7 @@ function SettingsItem({
 
 
 
-}: {icon: IconName;label: string;value?: string;open: boolean;onToggle: () => void;children: ReactNode;}) {
+}: {icon: IconName;label: string;value?: string;help?: string;open: boolean;onToggle: () => void;children: ReactNode;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View>
@@ -52,6 +53,7 @@ function SettingsItem({
         icon={icon}
         label={label}
         value={value}
+        help={help}
         expanded={open}
         onPress={onToggle}
       />
@@ -85,6 +87,20 @@ export default function SettingsScreen() {
   const { preferences, setAutoLockMinutes } = usePreferences();
 
   const version = Constants.expoConfig?.version ?? '0.2.0';
+
+  const lockHelp = [
+    t("La billetera se bloquea sola tras {0} en segundo plano y cierra la sesión con el operador. Al volver, desbloquea con {1}", [
+      autoLockLabel(preferences.autoLockMinutes),
+      savedPassphraseMode === 'biometric' ? t("huella o rostro.") : savedPassphraseMode === 'device' ? t("un toque usando la contraseña guardada.") : t("tu contraseña.")
+    ]),
+    savedPassphraseMode === 'none'
+      ? biometricAvailable
+        ? t("Marca Recordar contraseña para desbloquear con huella o rostro sin escribirla. Se cifra con el Keystore del dispositivo y exige biometría al usarla.")
+        : t("Sin biometría compatible, puedes marcar Recordar contraseña para guardarla cifrada por el Keystore del dispositivo y desbloquear sin escribirla. Cualquiera con acceso al teléfono desbloqueado y a CanoArk podría abrirla.")
+      : savedPassphraseMode === 'biometric'
+        ? t("Tu contraseña está guardada cifrada y protegida por biometría. Puedes olvidarla y volver a escribirla siempre que quieras.")
+        : t("Tu contraseña está guardada cifrada por el Keystore del dispositivo. Cualquiera con acceso al teléfono desbloqueado y a CanoArk puede abrir la billetera.")
+  ].join('\n\n');
 
   const [open, setOpen] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<string | null>(null);
@@ -252,13 +268,11 @@ export default function SettingsScreen() {
           icon="notifications-outline"
           label={t("Notificaciones")}
           value={t("Desactivadas")}
+          help={t("Las recepciones Lightning requieren la app abierta hasta completar el swap. Las notificaciones push todavía no están disponibles.")}
           open={open === 'notifications'}
           onToggle={() => toggle('notifications')}
         >
-          <Paragraph muted>{t("Las recepciones Lightning requieren la app abierta hasta completar el swap. Las notificaciones push todavía no están disponibles.")}
-
-
-          </Paragraph>
+          <Paragraph muted>{t("Próximamente")}</Paragraph>
         </SettingsItem>
 
         <MenuRow
@@ -308,12 +322,10 @@ export default function SettingsScreen() {
         <SettingsItem
           icon="help-buoy-outline"
           label={t("Soporte")}
+          help={t("Reporta problemas o consulta el código fuente en GitHub.")}
           open={open === 'support'}
           onToggle={() => toggle('support')}
         >
-          <Paragraph muted>{t("Reporta problemas o consulta el código fuente en GitHub.")}
-
-          </Paragraph>
           <Button
             title={t("Abrir GitHub")}
             variant="secondary"
@@ -337,6 +349,7 @@ export default function SettingsScreen() {
           icon="key-outline"
           label={t("Respaldo")}
           value={revealed ? t("Visible") : t("Frase de recuperación")}
+          help={t("Muestra las 12 palabras para respaldarlas. Se requiere confirmación y la billetera debe estar desbloqueada.")}
           open={open === 'backup'}
           onToggle={() => toggle('backup')}
         >
@@ -362,10 +375,6 @@ export default function SettingsScreen() {
             </> :
 
           <>
-              <Paragraph muted>{t("Muestra las 12 palabras para respaldarlas. Se requiere confirmación y la billetera debe estar desbloqueada.")}
-
-
-            </Paragraph>
               <Button title={t("Mostrar frase")} onPress={reveal} />
             </>
           }
@@ -381,19 +390,10 @@ export default function SettingsScreen() {
 
 
           }
+          help={lockHelp}
           open={open === 'lock'}
           onToggle={() => toggle('lock')}
         >
-          <Paragraph muted>{t("La billetera se bloquea sola tras")}
-            {' '}
-            {autoLockLabel(preferences.autoLockMinutes)}{t("en segundo plano y cierra la sesión con el operador. Al volver, desbloquea con")}
-            {' '}
-            {savedPassphraseMode === 'biometric' ? t("huella o rostro.") :
-
-            savedPassphraseMode === 'device' ? t("un toque usando la contraseña guardada.") : t("tu contraseña.")
-
-            }
-          </Paragraph>
           <Segmented
             value={preferences.autoLockMinutes}
             onChange={setAutoLockMinutes}
@@ -401,11 +401,6 @@ export default function SettingsScreen() {
           />
           {savedPassphraseMode === 'none' ?
           <>
-              <Paragraph muted>
-                {biometricAvailable ? t("Marca Recordar contraseña para desbloquear con huella o rostro sin escribirla. Se cifra con el Keystore del dispositivo y exige biometría al usarla.") : t("Sin biometría compatible, puedes marcar Recordar contraseña para guardarla cifrada por el Keystore del dispositivo y desbloquear sin escribirla. Cualquiera con acceso al teléfono desbloqueado y a CanoArk podría abrirla.")
-
-              }
-              </Paragraph>
               <Field
               label={t("Contraseña actual")}
               value={passToSave}
@@ -430,11 +425,6 @@ export default function SettingsScreen() {
             </> :
 
           <>
-              <Paragraph muted>
-                {savedPassphraseMode === 'biometric' ? t("Tu contraseña está guardada cifrada y protegida por biometría. Puedes olvidarla y volver a escribirla siempre que quieras.") : t("Tu contraseña está guardada cifrada por el Keystore del dispositivo. Cualquiera con acceso al teléfono desbloqueado y a CanoArk puede abrir la billetera.")
-
-              }
-              </Paragraph>
               <Button
               title={t("Olvidar contraseña guardada")}
               variant="secondary"
@@ -453,14 +443,10 @@ export default function SettingsScreen() {
           icon="navigate-outline"
           label={t("Direcciones")}
           value={walletModeLabel(walletMode)}
+          help={t("CanoArk usa una única dirección Arkade y una única de boarding, como Arkade Wallet. Tus fondos no se mueven y la dirección antigua sigue siendo válida.")}
           open={open === 'addresses'}
           onToggle={() => toggle('addresses')}
         >
-          <Paragraph muted>{t("CanoArk usa una única dirección Arkade y una única de boarding, como Arkade Wallet. Tus fondos no se mueven y la dirección antigua sigue siendo válida.")}
-
-
-
-          </Paragraph>
           {walletMode === 'hd' ?
           <Button
             title={t("Usar dirección estática")}
@@ -474,13 +460,10 @@ export default function SettingsScreen() {
           icon="trash-outline"
           label={t("Reset")}
           value={t("Borrar billetera")}
+          help={t("Borra todos los datos locales de CanoArk en este dispositivo. No afecta a los fondos si conservas la frase de recuperación.")}
           open={open === 'reset'}
           onToggle={() => toggle('reset')}
         >
-          <Paragraph muted>{t("Borra todos los datos locales de CanoArk en este dispositivo. No afecta a los fondos si conservas la frase de recuperación.")}
-
-
-          </Paragraph>
           <Button
             title={t("Borrar billetera de este dispositivo")}
             variant="danger"

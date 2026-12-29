@@ -27,6 +27,8 @@ describe('i18n — español, inglés y portugués', () => {
     expect(getLanguage()).toBe('en');
     expect(t('Billetera')).toBe('Wallet');
     expect(t('Configuración')).toBe('Settings');
+    expect(t('Ayuda')).toBe('Help');
+    expect(t('Mostrar ayuda')).toBe('Show help');
     expect(t('Vale de {0} sats, {1}', [1000, t('Emitido')])).toBe(
       'Voucher for 1000 sats, Issued'
     );

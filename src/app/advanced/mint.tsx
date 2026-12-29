@@ -99,7 +99,10 @@ export default function ArkadeMintScreen() {
   };
 
   return (
-    <SettingsScreen title={t("Arkade Assets")}>
+    <SettingsScreen
+      title={t("Arkade Assets")}
+      help={`${t("Arkade Assets permite emitir activos dentro de Arkade. Revisa nombre, ticker y decimales antes de emitir: los metadatos son inmutables.")} ${t("La cantidad se expresa en unidades base (sin aplicar decimales). Por ejemplo, con 2 decimales, 100 unidades base equivalen a 1.00.")}`}
+    >
       <SectionLabel>{t("Estado")}</SectionLabel>
       <Row label={t("Red")} value={network.swapNetwork} />
       <Row label={t("Disponible")} value={network.isMainnet ? t("Sí") : t("En pruebas")} />
@@ -180,14 +183,6 @@ export default function ArkadeMintScreen() {
         </Card> :
       null}
 
-      <Notice tone="info">{t("Arkade Assets permite emitir activos dentro de Arkade. Revisa nombre, ticker y decimales antes de emitir: los metadatos son inmutables.")}
-
-
-      </Notice>
-      <Paragraph muted>{t("La cantidad se expresa en unidades base (sin aplicar decimales). Por ejemplo, con 2 decimales, 100 unidades base equivalen a 1.00.")}
-
-
-      </Paragraph>
     </SettingsScreen>);
 
 }

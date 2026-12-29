@@ -15,7 +15,7 @@ export default function DisplaySettingsScreen() {
   const { preferences } = usePreferences();
 
   return (
-    <SettingsScreen title={t("Pantalla")}>
+    <SettingsScreen title={t("Pantalla")} help={`${t("El tema se aplica a toda la app y se guarda solo en este dispositivo.")} ${t("La unidad se aplica al saldo, al historial y a los formularios de envío y recepción.")}`}>
       <SectionLabel>{t("Preferencias")}</SectionLabel>
       <SettingsGroup>
         <MenuRow
@@ -31,13 +31,6 @@ export default function DisplaySettingsScreen() {
           onPress={() => router.push('/settings/theme')}
         />
       </SettingsGroup>
-      <Notice tone="info">{t("El tema se aplica a toda la app y se guarda solo en este dispositivo.")}
-
-      </Notice>
-      <Paragraph muted>{t("La unidad se aplica al saldo, al historial y a los formularios de envío y recepción.")}
-
-
-      </Paragraph>
     </SettingsScreen>);
 
 }

@@ -13,6 +13,7 @@ import {
   SectionLabel,
   Title } from
 '../components/ui';
+import { HelpTip } from '../components/HelpTip';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
@@ -89,7 +90,7 @@ export default function AssetScreen() {
         <Row label={t("Red")} value={network.swapNetwork} />
       </Card>
 
-      <SectionLabel>{t("Acciones")}</SectionLabel>
+      <SectionLabel help={`${t("Para recibir este activo, comparte tu dirección Arkade y el ID del activo. No hay una dirección distinta para cada activo; ambos deben usar la misma red.")} ${t("El activo viaja junto a una pequeña cantidad de BTC que requiere el operador. Esos sats se transfieren con el activo; no son una comisión aparte.")}`}>{t("Acciones")}</SectionLabel>
       <Button
         title={t("Enviar activo")}
         onPress={() =>
@@ -119,16 +120,6 @@ export default function AssetScreen() {
       <SectionLabel>{t("Identificador")}</SectionLabel>
       <CopyField label={t("ID del activo")} value={assetId} />
 
-      <Notice tone="info">{t("Para recibir este activo, comparte tu dirección Arkade y el ID del activo. No hay una dirección distinta para cada activo; ambos deben usar la misma red.")}
-
-
-
-      </Notice>
-      <Paragraph muted>{t("El activo viaja junto a una pequeña cantidad de BTC que requiere el operador. Esos sats se transfieren con el activo; no son una comisión aparte.")}
-
-
-
-      </Paragraph>
     </Screen>);
 
 }

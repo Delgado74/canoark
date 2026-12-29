@@ -16,9 +16,9 @@ export const translations: {
   "· Conf.": "· Conf.",
   "· Lightning: lnbc… o usuario@dominio.": "· Lightning: lnbc… or user@domain.",
   "· Recibe": "· Receive",
-  "· secreto eliminado": "· secret removed",
-  "· token guardado": "· stored token",
-  "· válida": "· valid",
+  " · secreto eliminado": "· secret removed",
+  " · token guardado": "· stored token",
+  " · válida": "· valid",
   "«Preconfirmado» significa que el operador ya aceptó la salida virtual, pero todavía no tiene finalidad en Bitcoin. «Liquidado» significa que ya está incluida en la transacción de compromiso.": "“Preconfirmed” means the operator has already accepted the virtual output, but it does not yet have finality in Bitcoin. “Settled” means it is already included in the commitment transaction.",
   "». El reembolso, si corresponde, lo gestiona el cliente de swaps con tus salidas virtuales.": "”. The refund, if any, is handled by the swaps client using your virtual outputs.",
   "{0}… (dirección Arkade)": "{0}… (Arkade address)",
@@ -1164,7 +1164,12 @@ export const translations: {
   "Idioma actual de la interfaz.": "Current interface language.",
   "Interfaz en inglés.": "Interface in English.",
   "Interface em português.": "Interface em português.",
-  "Idioma de la interfaz": "Interface language"
+  "Idioma de la interfaz": "Interface language",
+  "Ayuda": "Help",
+  "Cerrar ayuda": "Close help",
+  "Mostrar ayuda": "Show help",
+  "Próximamente": "Coming soon",
+  "La billetera se bloquea sola tras {0} en segundo plano y cierra la sesión con el operador. Al volver, desbloquea con {1}": "The wallet locks itself after {0} in the background and closes the session with the operator. When you return, unlock with {1}"
 },
   pt: {
   ", incluidos {0} sats de polvo": ", incluindo {0} sats de poeira",
@@ -1176,9 +1181,9 @@ export const translations: {
   "· Conf.": "· Conf.",
   "· Lightning: lnbc… o usuario@dominio.": "· Lightning: lnbc… ou usuário@domínio.",
   "· Recibe": "· Receba",
-  "· secreto eliminado": "· segredo removido",
-  "· token guardado": "· token armazenado",
-  "· válida": "· válido",
+  " · secreto eliminado": "· segredo removido",
+  " · token guardado": "· token armazenado",
+  " · válida": "· válido",
   "«Preconfirmado» significa que el operador ya aceptó la salida virtual, pero todavía no tiene finalidad en Bitcoin. «Liquidado» significa que ya está incluida en la transacción de compromiso.": "“Pré-confirmado” significa que o operador já aceitou a saída virtual, mas ela ainda não tem finalidade no Bitcoin. “Liquidado” significa que já está incluída na transação de compromisso.",
   "». El reembolso, si corresponde, lo gestiona el cliente de swaps con tus salidas virtuales.": "”. O reembolso, se houver, é gerenciado pelo cliente de swaps com suas saídas virtuais.",
   "{0}… (dirección Arkade)": "{0}… (endereço Arkade)",
@@ -2324,6 +2329,11 @@ export const translations: {
   "Idioma actual de la interfaz.": "Idioma atual da interface.",
   "Interfaz en inglés.": "Interface em inglês.",
   "Interface em português.": "Interface em português.",
-  "Idioma de la interfaz": "Idioma da interface"
+  "Idioma de la interfaz": "Idioma da interface",
+  "Ayuda": "Ajuda",
+  "Cerrar ayuda": "Fechar ajuda",
+  "Mostrar ayuda": "Mostrar ajuda",
+  "Próximamente": "Em breve",
+  "La billetera se bloquea sola tras {0} en segundo plano y cierra la sesión con el operador. Al volver, desbloquea con {1}": "A carteira se bloqueia sozinha após {0} em segundo plano e encerra a sessão com o operador. Ao voltar, desbloqueie com {1}"
 },
 };

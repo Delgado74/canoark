@@ -10,6 +10,7 @@ import {
   SectionLabel } from
 '../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
+import { HelpTip } from '../../components/HelpTip';
 import { type ThemeColors } from '../../constants/theme';
 import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
@@ -234,7 +235,10 @@ export default function LightningAddressScreen() {
   const domainLabel = lnurl?.domain ?? 'dominio';
 
   return (
-    <SettingsScreen title={t("Dirección Lightning")}>
+    <SettingsScreen
+      title={t("Dirección Lightning")}
+      help={t("Con la sesión activa la app responde facturas al instante. Deténla cuando no la necesites para ahorrar batería.")}
+    >
       <SectionLabel>{t("Servidor LNURL")}</SectionLabel>
       <Row label={t("Servidor")} value={lnurl?.baseUrl ?? t("No configurado")} mono />
       <Row label={t("Dominio")} value={lnurl?.domain ?? '—'} />
@@ -295,11 +299,9 @@ export default function LightningAddressScreen() {
             </> :
 
         <>
-              <Notice tone="info">{t("Este servidor no permite elegir el nombre. Puedes generar una dirección automática en")}
-
-            {domainLabel}{t("o reclamar un nombre con un código del operador.")}
-
-          </Notice>
+              <HelpTip
+                text={`${t("Este servidor no permite elegir el nombre. Puedes generar una dirección automática en")} ${domainLabel} ${t("o reclamar un nombre con un código del operador.")}`}
+              />
               {randomAllowed ?
           <Button
             title={t("Generar dirección automática")}
@@ -350,10 +352,6 @@ export default function LightningAddressScreen() {
         </>
       }
       {lnurlError ? <ErrorBanner message={lnurlError} /> : null}
-      <Paragraph muted>{t("Con la sesión activa la app responde facturas al instante. Deténla cuando no la necesites para ahorrar batería.")}
-
-
-      </Paragraph>
     </SettingsScreen>);
 
 }
