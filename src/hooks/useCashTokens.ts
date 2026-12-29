@@ -4,14 +4,14 @@ import { useFocusEffect } from 'expo-router';
 import { useWallet } from './useWallet';
 import { errorMessage } from '../lib/format';
 import {
-  isTerminalCashStatus,
-} from '../lib/arkade/cash';
+  isTerminalCashStatus } from
+'../lib/arkade/cash';
 import {
   listCashTokens,
   updateCashTokenStatus,
   type CashTokenTx,
-  type SavedCashToken,
-} from '../lib/storage/appData';
+  type SavedCashToken } from
+'../lib/storage/appData';import { t } from "../lib/i18n";
 
 function sameTxList(a: CashTokenTx[], b: CashTokenTx[]): boolean {
   if (a.length !== b.length) return false;
@@ -27,20 +27,20 @@ function sameCashTokens(a: SavedCashToken[], b: SavedCashToken[]): boolean {
     const x = a[i];
     const y = b[i];
     if (
-      x.id !== y.id ||
-      x.token !== y.token ||
-      x.amount !== y.amount ||
-      x.note !== y.note ||
-      x.action !== y.action ||
-      x.status !== y.status ||
-      x.fundingTxid !== y.fundingTxid ||
-      x.claimTxid !== y.claimTxid ||
-      x.createdAt !== y.createdAt ||
-      x.claimedAt !== y.claimedAt ||
-      x.updatedAt !== y.updatedAt ||
-      !sameTxList(x.issues, y.issues) ||
-      !sameTxList(x.claims, y.claims)
-    ) {
+    x.id !== y.id ||
+    x.token !== y.token ||
+    x.amount !== y.amount ||
+    x.note !== y.note ||
+    x.action !== y.action ||
+    x.status !== y.status ||
+    x.fundingTxid !== y.fundingTxid ||
+    x.claimTxid !== y.claimTxid ||
+    x.createdAt !== y.createdAt ||
+    x.claimedAt !== y.claimedAt ||
+    x.updatedAt !== y.updatedAt ||
+    !sameTxList(x.issues, y.issues) ||
+    !sameTxList(x.claims, y.claims))
+    {
       return false;
     }
   }
@@ -52,7 +52,7 @@ function sameCashTokens(a: SavedCashToken[], b: SavedCashToken[]): boolean {
  * Se refresca al abrir/enfocar y al volver del segundo plano; si `pollMs`
  * está presente, también mientras la pantalla permanece visible.
  */
-export function useCashTokens(options?: { pollMs?: number }) {
+export function useCashTokens(options?: {pollMs?: number;}) {
   const { readCashStatus } = useWallet();
   const [tokens, setTokens] = useState<SavedCashToken[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,7 +72,7 @@ export function useCashTokens(options?: { pollMs?: number }) {
     try {
       const next = await listCashTokens();
       if (mountedRef.current) {
-        setTokens(previous => (sameCashTokens(previous, next) ? previous : next));
+        setTokens((previous) => sameCashTokens(previous, next) ? previous : next);
         setError(null);
       }
       return next;
@@ -84,7 +84,7 @@ export function useCashTokens(options?: { pollMs?: number }) {
     }
   }, []);
 
-  const refreshStatuses = useCallback(async (options?: { silent?: boolean }) => {
+  const refreshStatuses = useCallback(async (options?: {silent?: boolean;}) => {
     if (inFlightRef.current) return;
     const silent = options?.silent ?? false;
     inFlightRef.current = true;
@@ -92,7 +92,7 @@ export function useCashTokens(options?: { pollMs?: number }) {
     try {
       const local = await listCashTokens();
       if (mountedRef.current) {
-        setTokens(previous => (sameCashTokens(previous, local) ? previous : local));
+        setTokens((previous) => sameCashTokens(previous, local) ? previous : local);
       }
       let failedStatuses = 0;
       let firstFailure: string | null = null;
@@ -105,7 +105,7 @@ export function useCashTokens(options?: { pollMs?: number }) {
             {
               status: report.status,
               issues: report.issues,
-              claims: report.claims,
+              claims: report.claims
             }
           );
         } catch (err) {
@@ -118,13 +118,13 @@ export function useCashTokens(options?: { pollMs?: number }) {
       }
       const next = await listCashTokens();
       if (mountedRef.current) {
-        setTokens(previous => (sameCashTokens(previous, next) ? previous : next));
+        setTokens((previous) => sameCashTokens(previous, next) ? previous : next);
         setError(
-          failedStatuses > 0
-            ? `No se pudo actualizar el estado de ${failedStatuses} ${
-                failedStatuses === 1 ? 'vale' : 'vales'
-              }: ${firstFailure}`
-            : null
+          failedStatuses > 0 ? t("No se pudo actualizar el estado de {0} {1}: {2}", [
+          failedStatuses,
+          failedStatuses === 1 ? 'vale' : 'vales',
+          firstFailure]) :
+          null
         );
       }
     } catch (err) {
@@ -143,16 +143,16 @@ export function useCashTokens(options?: { pollMs?: number }) {
   useFocusEffect(
     useCallback(() => {
       void refreshStatuses({ silent: true });
-      const subscription = AppState.addEventListener('change', state => {
+      const subscription = AppState.addEventListener('change', (state) => {
         if (state === 'active') void refreshStatuses({ silent: true });
       });
-      const timer = options?.pollMs
-        ? setInterval(() => {
-            if (AppState.currentState === 'active') {
-              void refreshStatuses({ silent: true });
-            }
-          }, options.pollMs)
-        : null;
+      const timer = options?.pollMs ?
+      setInterval(() => {
+        if (AppState.currentState === 'active') {
+          void refreshStatuses({ silent: true });
+        }
+      }, options.pollMs) :
+      null;
       return () => {
         subscription.remove();
         if (timer) clearInterval(timer);

@@ -3,16 +3,16 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  View,
-} from 'react-native';
+  View } from
+'react-native';
 import { router } from 'expo-router';
 import {
   Badge,
   Card,
   ErrorBanner,
   Notice,
-  Screen,
-} from '../../components/ui';
+  Screen } from
+'../../components/ui';
 import { spacing, type ThemeColors } from '../../constants/theme';
 import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
@@ -22,18 +22,18 @@ import { Icon, type IconName } from '../../components/Icon';
 import { AssetBalances } from '../../components/AssetBalances';
 import {
   TransactionRow,
-  transactionKey,
-} from '../../components/TransactionRow';
+  transactionKey } from
+'../../components/TransactionRow';import { t } from "../../lib/i18n";
 
 function QuickAction({
   icon,
   label,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-}) {
+  onPress
+
+
+
+
+}: {icon: IconName;label: string;onPress: () => void;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
@@ -46,8 +46,8 @@ function QuickAction({
         <Icon name={icon} size={20} color={colors.primary} />
       </View>
       <Text style={styles.actionLabel}>{label}</Text>
-    </Pressable>
-  );
+    </Pressable>);
+
 }
 
 export default function WalletScreen() {
@@ -61,16 +61,16 @@ export default function WalletScreen() {
     error,
     syncError,
     syncWarning,
-    walletMode,
+    walletMode
   } = useWallet();
   const { bitcoinParts, formatFiatValue, preferences } = usePreferences();
   /*
    * El subdust recibido no es gastable suelto (`available`), pero sí es dinero
    * de la wallet: se muestra sumado en el total y se discrimina en el desglose.
    */
-  const displayBalance = balance
-    ? balance.available + balance.recoverable
-    : 0;
+  const displayBalance = balance ?
+  balance.available + balance.recoverable :
+  0;
   const hasRecoverable = (balance?.recoverable ?? 0) > 0;
 
   return (
@@ -81,256 +81,256 @@ export default function WalletScreen() {
             CanoArk
           </Text>
           <Text style={styles.brandSub}>
-            {walletMode === 'hd' ? 'Direcciones rotativas' : 'Dirección estática'}
+            {walletMode === 'hd' ? t("Direcciones rotativas") : t("Dirección estática")}
           </Text>
         </View>
         <Badge label={network.label} tone="primary" />
       </View>
 
       {error ? <ErrorBanner message={error} /> : null}
-      {!error && syncError ? (
-        <ErrorBanner
-          message={`No se pudo actualizar el saldo: ${syncError}`}
-        />
-      ) : null}
+      {!error && syncError ?
+      <ErrorBanner
+        message={t("No se pudo actualizar el saldo: {0}", [syncError])}
+      /> :
+      null}
       {syncWarning ? <Notice tone="warning">{syncWarning}</Notice> : null}
 
       <Card>
         <View style={styles.balanceHead}>
           <Text style={styles.eyebrow}>
-            {hasRecoverable ? 'Saldo total' : 'Saldo disponible'}
+            {hasRecoverable ? t("Saldo total") : t("Saldo disponible")}
           </Text>
-          {refreshing ? (
-            <View style={styles.syncing}>
+          {refreshing ?
+          <View style={styles.syncing}>
               <ActivityIndicator size="small" color={colors.primary} />
-              <Text style={styles.syncingText}>Sincronizando</Text>
-            </View>
-          ) : null}
+              <Text style={styles.syncingText}>{t("Sincronizando")}</Text>
+            </View> :
+          null}
         </View>
-        {balance ? (
-          <>
+        {balance ?
+        <>
             <View style={styles.balanceRow}>
               <Text
-                style={styles.balanceValue}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.6}
-              >
+              style={styles.balanceValue}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+            >
                 {bitcoinParts(displayBalance).value}
               </Text>
-              {bitcoinParts(displayBalance).unit ? (
-                <Text style={styles.balanceUnit}>
+              {bitcoinParts(displayBalance).unit ?
+            <Text style={styles.balanceUnit}>
                   {bitcoinParts(displayBalance).unit}
-                </Text>
-              ) : null}
+                </Text> :
+            null}
             </View>
             {preferences.currency !== 'BTC' &&
-            formatFiatValue(displayBalance) ? (
-              <Text style={styles.fiat}>
+          formatFiatValue(displayBalance) ?
+          <Text style={styles.fiat}>
                 ≈ {formatFiatValue(displayBalance)}
-              </Text>
-            ) : null}
+              </Text> :
+          null}
 
             <View style={styles.breakdown}>
-              {hasRecoverable ? (
-                <View style={styles.breakdownItem}>
-                  <Text style={styles.breakdownLabel}>Gastable</Text>
+              {hasRecoverable ?
+            <View style={styles.breakdownItem}>
+                  <Text style={styles.breakdownLabel}>{t("Gastable")}</Text>
                   <Text style={styles.breakdownValue}>
                     {formatSats(balance.available)} sats
                   </Text>
-                </View>
-              ) : null}
+                </View> :
+            null}
               <View style={styles.breakdownItem}>
-                <Text style={styles.breakdownLabel}>Liquidado</Text>
+                <Text style={styles.breakdownLabel}>{t("Liquidado")}</Text>
                 <Text style={styles.breakdownValue}>
                   {formatSats(balance.settled)} sats
                 </Text>
               </View>
               <View style={styles.breakdownItem}>
-                <Text style={styles.breakdownLabel}>Preconfirmado</Text>
+                <Text style={styles.breakdownLabel}>{t("Preconfirmado")}</Text>
                 <Text style={styles.breakdownValue}>
                   {formatSats(balance.preconfirmed)} sats
                 </Text>
               </View>
-              {balance.recoverable > 0 ? (
-                <View style={styles.breakdownItem}>
-                  <Text style={styles.breakdownLabel}>Recuperable</Text>
+              {balance.recoverable > 0 ?
+            <View style={styles.breakdownItem}>
+                  <Text style={styles.breakdownLabel}>{t("Recuperable")}</Text>
                   <Text style={styles.breakdownValue}>
                     {formatSats(balance.recoverable)} sats
                   </Text>
-                </View>
-              ) : null}
-              {balance.boarding > 0 ? (
-                <View style={styles.breakdownItem}>
-                  <Text style={styles.breakdownLabel}>Boarding</Text>
+                </View> :
+            null}
+              {balance.boarding > 0 ?
+            <View style={styles.breakdownItem}>
+                  <Text style={styles.breakdownLabel}>{t("Boarding")}</Text>
                   <Text style={styles.breakdownValue}>
                     {formatSats(balance.boarding)} sats
                   </Text>
-                </View>
-              ) : null}
+                </View> :
+            null}
             </View>
 
-            {balance.boarding > 0 ? (
-              <View style={styles.boarding}>
-                <Text style={styles.boardingTitle}>
-                  Boarding pendiente: {bitcoinParts(balance.boarding).value}{' '}
+            {balance.boarding > 0 ?
+          <View style={styles.boarding}>
+                <Text style={styles.boardingTitle}>{t("Boarding pendiente:")}
+              {bitcoinParts(balance.boarding).value}{' '}
                   {bitcoinParts(balance.boarding).unit}
                 </Text>
                 <Text style={styles.boardingText}>
-                  {balance.boardingUnconfirmed > 0
-                    ? `${formatSats(balance.boardingUnconfirmed)} sats sin confirmar.`
-                    : `${formatSats(balance.boardingConfirmed)} sats confirmados, en cola de liquidación.`}{' '}
-                  Al confirmarse se convierten en saldo Arkade automáticamente.
-                </Text>
-              </View>
-            ) : null}
+                  {balance.boardingUnconfirmed > 0 ? t("{0} sats sin confirmar.", [
+              formatSats(balance.boardingUnconfirmed)]) : t("{0} sats confirmados, en cola de liquidación.", [
+              formatSats(balance.boardingConfirmed)])}{' '}{t("Al confirmarse se convierten en saldo Arkade automáticamente.")}
 
-            {balance.recoverable > 0 ? (
-              <Pressable
-                onPress={() => router.push('/advanced/vtxos')}
-                accessibilityRole="button"
-              >
+            </Text>
+              </View> :
+          null}
+
+            {balance.recoverable > 0 ?
+          <Pressable
+            onPress={() => router.push('/advanced/vtxos')}
+            accessibilityRole="button"
+          >
                 <Text style={styles.recoverableText}>
-                  {formatSats(balance.recoverable)} sats están en salidas
-                  virtuales por debajo del dust del operador o ya barridas. Toca
-                  para abrir Salidas virtuales →
-                </Text>
-              </Pressable>
-            ) : null}
-          </>
-        ) : (
-          <View style={styles.loading}>
+                  {formatSats(balance.recoverable)}{t("sats están en salidas virtuales por debajo del dust del operador o ya barridas. Toca para abrir Salidas virtuales →")}
+
+
+            </Text>
+              </Pressable> :
+          null}
+          </> :
+
+        <View style={styles.loading}>
             <ActivityIndicator color={colors.primary} />
-            <Text style={styles.muted}>Sincronizando…</Text>
+            <Text style={styles.muted}>{t("Sincronizando…")}</Text>
           </View>
-        )}
+        }
       </Card>
 
-      {balance && balance.assets.length > 0 ? (
-        <AssetBalances assets={balance.assets} />
-      ) : null}
+      {balance && balance.assets.length > 0 ?
+      <AssetBalances assets={balance.assets} /> :
+      null}
 
       <View style={styles.actions}>
         <QuickAction
           icon="arrow-down"
-          label="Recibir"
+          label={t("Recibir")}
           onPress={() => router.push({ pathname: '/receive', params: { tab: 'arkade' } })}
         />
         <QuickAction
           icon="swap-horizontal"
-          label="Swap"
+          label={t("Swap")}
           onPress={() => router.push('/swap')}
         />
         <QuickAction
           icon="arrow-up"
-          label="Enviar"
+          label={t("Enviar")}
           onPress={() => router.push('/send')}
         />
       </View>
 
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle} accessibilityRole="header">
-          Últimos movimientos
+        <Text style={styles.sectionTitle} accessibilityRole="header">{t("Últimos movimientos")}
+
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Ver todo el historial"
+          accessibilityLabel={t("Ver todo el historial")}
           onPress={() => router.push('/(tabs)/history')}
           hitSlop={10}
           style={({ pressed }) => [pressed && styles.pressed]}
         >
-          <Text style={styles.sectionLink}>Ver todo</Text>
+          <Text style={styles.sectionLink}>{t("Ver todo")}</Text>
         </Pressable>
       </View>
 
-      {history.length === 0 ? (
-        <Card>
-          <Text style={styles.muted}>
-            Aún no hay movimientos. Recibe tus primeros sats para empezar. Puedes
-            depositar onchain desde Recibir → Onchain.
-          </Text>
-        </Card>
-      ) : (
-        <View style={styles.list}>
-          {history.slice(0, 4).map((tx, index) => (
-            <TransactionRow key={`${transactionKey(tx)}-${index}`} tx={tx} />
-          ))}
+      {history.length === 0 ?
+      <Card>
+          <Text style={styles.muted}>{t("Aún no hay movimientos. Recibe tus primeros sats para empezar. Puedes depositar onchain desde Recibir → Onchain.")}
+
+
+        </Text>
+        </Card> :
+
+      <View style={styles.list}>
+          {history.slice(0, 4).map((tx, index) =>
+        <TransactionRow key={`${transactionKey(tx)}-${index}`} tx={tx} />
+        )}
         </View>
-      )}
-    </Screen>
-  );
+      }
+    </Screen>);
+
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: spacing.md
   },
   brand: {
     color: colors.text,
     fontSize: 24,
     fontWeight: '800',
-    letterSpacing: -0.4,
+    letterSpacing: -0.4
   },
   brandSub: {
     color: colors.textMuted,
     fontSize: 11,
     fontWeight: '600',
-    paddingTop: 2,
+    paddingTop: 2
   },
   balanceHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   eyebrow: {
     color: colors.textMuted,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase'
   },
   syncing: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: spacing.xs
   },
   syncingText: {
     color: colors.textMuted,
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '600'
   },
   balanceRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   balanceValue: {
     color: colors.text,
     fontSize: 44,
     fontWeight: '800',
     letterSpacing: -1,
-    flexShrink: 1,
+    flexShrink: 1
   },
   balanceUnit: {
     color: colors.textMuted,
     fontSize: 16,
     fontWeight: '700',
-    paddingBottom: 9,
+    paddingBottom: 9
   },
   fiat: {
     color: colors.textMuted,
-    fontSize: 14,
+    fontSize: 14
   },
   breakdown: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-    paddingTop: spacing.xs,
+    paddingTop: spacing.xs
   },
   breakdownItem: {
     flex: 1,
@@ -339,19 +339,19 @@ const createStyles = (colors: ThemeColors) =>
     borderRadius: 10,
     paddingHorizontal: spacing.sm,
     paddingVertical: 6,
-    gap: 1,
+    gap: 1
   },
   breakdownLabel: {
     color: colors.textMuted,
     fontSize: 10,
     fontWeight: '700',
     textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    letterSpacing: 0.4
   },
   breakdownValue: {
     color: colors.text,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   boarding: {
     backgroundColor: colors.warningSoft,
@@ -359,26 +359,26 @@ const createStyles = (colors: ThemeColors) =>
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.warning,
     padding: spacing.sm,
-    gap: 2,
+    gap: 2
   },
   boardingTitle: {
     color: colors.warning,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   boardingText: {
     color: colors.textMuted,
     fontSize: 12,
-    lineHeight: 17,
+    lineHeight: 17
   },
   recoverableText: {
     color: colors.textMuted,
     fontSize: 12,
-    lineHeight: 17,
+    lineHeight: 17
   },
   actions: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   action: {
     flex: 1,
@@ -388,7 +388,7 @@ const createStyles = (colors: ThemeColors) =>
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.md
   },
   actionIcon: {
     width: 36,
@@ -396,48 +396,48 @@ const createStyles = (colors: ThemeColors) =>
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surfaceAlt
   },
   actionLabel: {
     color: colors.text,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   loading: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.sm
   },
   muted: {
     color: colors.textMuted,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 19
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: spacing.sm,
+    paddingTop: spacing.sm
   },
   sectionTitle: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '800'
   },
   sectionLink: {
     color: colors.primary,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   list: {
     backgroundColor: colors.surface,
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    overflow: 'hidden',
+    overflow: 'hidden'
   },
   pressed: {
-    opacity: 0.75,
-  },
+    opacity: 0.75
+  }
 });

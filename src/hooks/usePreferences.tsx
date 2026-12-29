@@ -28,6 +28,7 @@ import {
   type FiatPrices,
 } from '../lib/fiat';
 import { formatBitcoinAmount, formatBitcoinParts } from '../lib/format';
+import { setLanguage as setActiveLanguage, type Language } from '../lib/i18n';
 
 type PreferencesContextValue = {
   preferences: Preferences;
@@ -36,6 +37,7 @@ type PreferencesContextValue = {
   setUnit: (unit: BitcoinUnit) => void;
   setCurrency: (currency: FiatCurrency) => void;
   setTheme: (theme: ThemeName) => void;
+  setLanguage: (language: Language) => void;
   setAutoLockMinutes: (minutes: AutoLockMinutes) => void;
   toggleHaptics: () => void;
   /** Importe en la unidad de bitcoin elegida (BTC / sats / ₿). */
@@ -57,6 +59,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState<Preferences>(
     DEFAULT_PREFERENCES
   );
+  // Mantiene el idioma global sincronizado antes de renderizar a los hijos.
+  setActiveLanguage(preferences.language);
   const [loaded, setLoaded] = useState(false);
   const [prices, setPrices] = useState<FiatPrices>(EMPTY_FIAT_PRICES);
   const preferencesRef = useRef(preferences);
@@ -116,6 +120,12 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     [update]
   );
 
+  const setLanguage = useCallback(
+    (language: Language) =>
+      update({ ...preferencesRef.current, language }),
+    [update]
+  );
+
   const setAutoLockMinutes = useCallback(
     (autoLockMinutes: AutoLockMinutes) =>
       update({ ...preferencesRef.current, autoLockMinutes }),
@@ -165,6 +175,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setUnit,
       setCurrency,
       setTheme,
+      setLanguage,
       setAutoLockMinutes,
       toggleHaptics,
       formatBitcoin,
@@ -178,6 +189,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setUnit,
       setCurrency,
       setTheme,
+      setLanguage,
       setAutoLockMinutes,
       toggleHaptics,
       formatBitcoin,

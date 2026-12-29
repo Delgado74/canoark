@@ -1,4 +1,4 @@
-/**
+import { t } from "./i18n"; /**
  * Precio de BTC en monedas fiat.
  *
  * La tasa que ejecuta un swap **no** sale de aquí: la fija el solver en su
@@ -34,7 +34,7 @@ export const EMPTY_BTC_RATES: BtcRates = {
   brl: 0,
   cup: 0,
   fetchedAt: 0,
-  source: 'cache',
+  source: 'cache'
 };
 
 const YADIO_URL = 'https://api.yadio.io/exrates/BTC';
@@ -56,10 +56,10 @@ async function getJson(url: string): Promise<Record<string, unknown>> {
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (!response.ok) throw new Error(t("HTTP {0}", [response.status]));
     const json: unknown = await response.json();
     if (!json || typeof json !== 'object') {
-      throw new Error('Respuesta de precios inválida.');
+      throw new Error(t("Respuesta de precios inválida."));
     }
     return json as Record<string, unknown>;
   } finally {
@@ -83,7 +83,7 @@ async function fromYadio(): Promise<BtcRates | null> {
     brl: positive(prices.BRL),
     cup: positive(prices.CUP),
     fetchedAt: Date.now(),
-    source: 'yadio',
+    source: 'yadio'
   };
 
   return rates.usd > 0 ? rates : null;
@@ -94,7 +94,7 @@ async function fromBlockchainInfo(): Promise<BtcRates | null> {
   const last = (code: string): number => {
     const entry = json[code];
     if (!entry || typeof entry !== 'object') return 0;
-    return positive((entry as { last?: unknown }).last);
+    return positive((entry as {last?: unknown;}).last);
   };
 
   const rates: BtcRates = {
@@ -107,7 +107,7 @@ async function fromBlockchainInfo(): Promise<BtcRates | null> {
     brl: last('BRL'),
     cup: 0,
     fetchedAt: Date.now(),
-    source: 'blockchain.info',
+    source: 'blockchain.info'
   };
 
   return rates.usd > 0 ? rates : null;
@@ -131,9 +131,9 @@ export async function fetchBtcRates(): Promise<BtcRates> {
           return next;
         }
       } catch {
+
         // Se prueba la siguiente fuente.
-      }
-    }
+      }}
 
     if (cached) {
       const known: BtcRates = { ...cached, source: 'cache' };

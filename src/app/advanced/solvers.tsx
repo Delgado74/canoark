@@ -10,8 +10,8 @@ import {
   Notice,
   Paragraph,
   Row,
-  SectionLabel,
-} from '../../components/ui';
+  SectionLabel } from
+'../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
 import { spacing, type ThemeColors } from '../../constants/theme';
 import { useThemedStyles } from '../../hooks/useTheme';
@@ -19,7 +19,7 @@ import { useWallet } from '../../hooks/useWallet';
 import { getArkadeSession } from '../../lib/arkade/client';
 import { isPendingSwapOutcome } from '../../lib/arkade/lightning';
 import { openExternalUrl } from '../../lib/device';
-import { errorMessage, formatSats, shorten } from '../../lib/format';
+import { errorMessage, formatSats, shorten } from '../../lib/format';import { t } from "../../lib/i18n";
 
 const assetLabel = (asset: unknown): string => {
   if (!asset) return '—';
@@ -28,30 +28,33 @@ const assetLabel = (asset: unknown): string => {
   return parts[parts.length - 1] || value;
 };
 
-const limitLabel = (limit: { min: bigint; max: bigint } | null): string => {
-  if (!limit) return 'No paga esta pata';
-  return `${formatSats(Number(limit.min))} – ${formatSats(Number(limit.max))} sats`;
+const limitLabel = (limit: {min: bigint;max: bigint;} | null): string => {
+  if (!limit) return t("No paga esta pata");
+  return t("{0} – {1} sats", [
+    formatSats(Number(limit.min)),
+    formatSats(Number(limit.max))
+  ]);
 };
 
 const outcomeTone = (
-  outcome: string
-): 'neutral' | 'success' | 'danger' | 'warning' => {
+outcome: string)
+: 'neutral' | 'success' | 'danger' | 'warning' => {
   if (outcome === 'paid' || outcome === 'claimed' || outcome === 'filled') {
     return 'success';
   }
   if (
-    outcome === 'failed' ||
-    outcome === 'lapsed' ||
-    outcome === 'needs_recovery'
-  ) {
+  outcome === 'failed' ||
+  outcome === 'lapsed' ||
+  outcome === 'needs_recovery')
+  {
     return 'danger';
   }
   if (
-    outcome === 'refunded' ||
-    outcome === 'cancelling' ||
-    outcome === 'cancelled' ||
-    outcome === 'refunding'
-  ) {
+  outcome === 'refunded' ||
+  outcome === 'cancelling' ||
+  outcome === 'cancelled' ||
+  outcome === 'refunding')
+  {
     return 'warning';
   }
   return 'neutral';
@@ -60,40 +63,40 @@ const outcomeTone = (
 const outcomeLabel = (outcome: string): string => {
   switch (outcome) {
     case 'accepted':
-      return 'Aceptado';
+      return t("Aceptado");
     case 'funding':
-      return 'Fondeando';
+      return t("Fondeando");
     case 'funded':
-      return 'Financiado';
+      return t("Financiado");
     case 'open':
-      return 'Abierto';
+      return t("Abierto");
     case 'filled':
-      return 'Completado';
+      return t("Completado");
     case 'claimed':
-      return 'Reclamado';
+      return t("Reclamado");
     case 'paid':
-      return 'Pagado';
+      return t("Pagado");
     case 'cancelling':
-      return 'Cancelando';
+      return t("Cancelando");
     case 'cancelled':
-      return 'Cancelado';
+      return t("Cancelado");
     case 'refunding':
-      return 'Reembolsando';
+      return t("Reembolsando");
     case 'refunded':
-      return 'Reembolsado';
+      return t("Reembolsado");
     case 'lapsed':
-      return 'Expirado';
+      return t("Expirado");
     case 'needs_recovery':
-      return 'Recuperación';
+      return t("Recuperación");
     case 'failed':
-      return 'Fallido';
+      return t("Fallido");
     default:
       return outcome;
   }
 };
 
 const sats = (amount: bigint | number | undefined): string =>
-  amount === undefined ? '—' : `${formatSats(Number(amount))} sats`;
+amount === undefined ? '—' : `${formatSats(Number(amount))} sats`;
 
 /** Campos que el corredor onchain escribe en `profile` al avanzar el drive. */
 type OnchainProfile = {
@@ -102,7 +105,7 @@ type OnchainProfile = {
   minConfirmations?: number;
   payoutPkScript?: string;
   htlcLocktime?: number;
-  funding?: { txid: string; vout: number; amount?: number };
+  funding?: {txid: string;vout: number;amount?: number;};
   claimTxid?: string;
   claimFeeRateSatVb?: number;
   claimBroadcastAt?: number;
@@ -114,38 +117,38 @@ const onchainProfile = (record: CorridorSwapRecord): OnchainProfile => {
   const funding = profile.funding as OnchainProfile['funding'];
   return {
     htlcAddress:
-      typeof profile.htlcAddress === 'string' ? profile.htlcAddress : undefined,
+    typeof profile.htlcAddress === 'string' ? profile.htlcAddress : undefined,
     expectedAmount:
-      typeof profile.expectedAmount === 'number'
-        ? profile.expectedAmount
-        : undefined,
+    typeof profile.expectedAmount === 'number' ?
+    profile.expectedAmount :
+    undefined,
     minConfirmations:
-      typeof profile.minConfirmations === 'number'
-        ? profile.minConfirmations
-        : undefined,
+    typeof profile.minConfirmations === 'number' ?
+    profile.minConfirmations :
+    undefined,
     payoutPkScript:
-      typeof profile.payoutPkScript === 'string'
-        ? profile.payoutPkScript
-        : undefined,
+    typeof profile.payoutPkScript === 'string' ?
+    profile.payoutPkScript :
+    undefined,
     htlcLocktime:
-      typeof profile.htlcLocktime === 'number'
-        ? profile.htlcLocktime
-        : undefined,
+    typeof profile.htlcLocktime === 'number' ?
+    profile.htlcLocktime :
+    undefined,
     funding: funding && typeof funding.txid === 'string' ? funding : undefined,
     claimTxid:
-      typeof profile.claimTxid === 'string' ? profile.claimTxid : undefined,
+    typeof profile.claimTxid === 'string' ? profile.claimTxid : undefined,
     claimFeeRateSatVb:
-      typeof profile.claimFeeRateSatVb === 'number'
-        ? profile.claimFeeRateSatVb
-        : undefined,
+    typeof profile.claimFeeRateSatVb === 'number' ?
+    profile.claimFeeRateSatVb :
+    undefined,
     claimBroadcastAt:
-      typeof profile.claimBroadcastAt === 'number'
-        ? profile.claimBroadcastAt
-        : undefined,
+    typeof profile.claimBroadcastAt === 'number' ?
+    profile.claimBroadcastAt :
+    undefined,
     claimSubmittedAt:
-      typeof profile.claimSubmittedAt === 'number'
-        ? profile.claimSubmittedAt
-        : undefined,
+    typeof profile.claimSubmittedAt === 'number' ?
+    profile.claimSubmittedAt :
+    undefined
   };
 };
 
@@ -153,9 +156,9 @@ const onchainProfile = (record: CorridorSwapRecord): OnchainProfile => {
 const windowLabel = (locktime: number | undefined): string => {
   if (locktime === undefined) return '—';
   const remaining = Math.round(locktime - Date.now() / 1000);
-  if (remaining <= 0) return 'ventana cerrada';
+  if (remaining <= 0) return t("ventana cerrada");
   const hours = Math.floor(remaining / 3600);
-  const minutes = Math.round((remaining % 3600) / 60);
+  const minutes = Math.round(remaining % 3600 / 60);
   return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
 };
 
@@ -182,60 +185,64 @@ export default function SolversScreen() {
     try {
       const { swaps: client, storage } = getArkadeSession();
       const [nextMarkets, nextSwaps, page] = await Promise.all([
-        client.markets(),
-        client.swaps(),
-        storage.swapRepository.getSwapRecordsPage({ limit: 50 }),
-      ]);
+      client.markets(),
+      client.swaps(),
+      storage.swapRepository.getSwapRecordsPage({ limit: 50 })]
+      );
       setMarkets(nextMarkets);
       setSwaps(
         [...nextSwaps].sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
       );
-      const corridor = page.items
-        .filter(
-          (record): record is CorridorSwapRecord => record.family === 'rfq'
-        )
-        .sort((a, b) => b.updatedAt - a.updatedAt);
+      const corridor = page.items.
+      filter(
+        (record): record is CorridorSwapRecord => record.family === 'rfq'
+      ).
+      sort((a, b) => b.updatedAt - a.updatedAt);
       setRecords(corridor);
 
       // Confirmaciones reales del HTLC en L1: si el drive sigue en `pending` es
       // la diferencia entre «aún no confirma» y «ya se puede reclamar».
       const provider = new EsploraProvider(network.esploraUrl);
       const entries = await Promise.all(
-        corridor
-          .filter(
-            record =>
-              record.kind === 'onchain_send' &&
-              isPendingSwapOutcome(record.state)
-          )
-          .slice(0, 5)
-          .map(async record => {
-            const detail = onchainProfile(record);
-            if (!detail.htlcAddress) return [record.rfqId, 'sin HTLC'] as const;
-            try {
-              const [coins, tip] = await Promise.all([
-                provider.getCoins(detail.htlcAddress),
-                provider.getChainTip(),
-              ]);
-              if (coins.length === 0) {
-                return [record.rfqId, 'sin output onchain en el HTLC'] as const;
-              }
-              const best = coins.reduce((a, b) => (b.value > a.value ? b : a));
-              const confirmations =
-                best.status.confirmed &&
-                typeof best.status.block_height === 'number'
-                  ? Math.max(0, tip.height - best.status.block_height + 1)
-                  : 0;
-              return [
-                record.rfqId,
-                `${coins.length} output${coins.length === 1 ? '' : 's'} onchain · ${confirmations} conf · ${formatSats(best.value)} sats`,
-              ] as const;
-            } catch (err) {
-              return [
-                record.rfqId,
-                `No se pudo comprobar en la cadena (${errorMessage(err)})`,
-              ] as const;
+        corridor.
+        filter(
+          (record) =>
+          record.kind === 'onchain_send' &&
+          isPendingSwapOutcome(record.state)
+        ).
+        slice(0, 5).
+        map(async (record) => {
+          const detail = onchainProfile(record);
+          if (!detail.htlcAddress) return [record.rfqId, t("sin HTLC")] as const;
+          try {
+            const [coins, tip] = await Promise.all([
+            provider.getCoins(detail.htlcAddress),
+            provider.getChainTip()]
+            );
+            if (coins.length === 0) {
+              return [record.rfqId, t("sin output onchain en el HTLC")] as const;
             }
-          })
+            const best = coins.reduce((a, b) => b.value > a.value ? b : a);
+            const confirmations =
+            best.status.confirmed &&
+            typeof best.status.block_height === 'number' ?
+            Math.max(0, tip.height - best.status.block_height + 1) :
+            0;
+            return [
+            record.rfqId,
+            t("{0} outputs onchain · {1} conf · {2} sats", [
+      coins.length,
+      confirmations,
+      formatSats(best.value)
+    ])] as
+            const;
+          } catch (err) {
+            return [
+            record.rfqId, t("No se pudo comprobar en la cadena ({0})", [
+            errorMessage(err)])] as
+            const;
+          }
+        })
       );
       setHtlcStatus(Object.fromEntries(entries));
     } catch (err) {
@@ -255,183 +262,183 @@ export default function SolversScreen() {
 
   return (
     <SettingsScreen
-      title="Solvers"
+      title={t("Solvers")}
       onRefresh={() => void load()}
       refreshing={loading}
     >
-      <Row label="Red" value={network.swapNetwork} />
-      <Row label="Registro" value={network.solverRegistryUrl} mono />
+      <Row label={t("Red")} value={network.swapNetwork} />
+      <Row label={t("Registro")} value={network.solverRegistryUrl} mono />
       <Button
-        title="Abrir registro de solvers"
+        title={t("Abrir registro de solvers")}
         variant="secondary"
         onPress={() => {
           void openExternalUrl(network.solverRegistryUrl);
         }}
       />
-      <Button title="Actualizar" onPress={load} loading={loading} />
+      <Button title={t("Actualizar")} onPress={load} loading={loading} />
 
-      {error ? (
-        <ErrorBanner message={error} onDismiss={() => setError(null)} />
-      ) : null}
+      {error ?
+      <ErrorBanner message={error} onDismiss={() => setError(null)} /> :
+      null}
 
-      <SectionLabel>Swaps</SectionLabel>
-      {swaps.length === 0 && !loading ? (
-        <Paragraph muted>No hay swaps guardados en este dispositivo.</Paragraph>
-      ) : (
-        <View style={styles.list}>
-          {swaps.map(swap => {
-            const pending = isPendingSwapOutcome(swap.outcome);
-            return (
-              <View key={swap.id} style={styles.card}>
+      <SectionLabel>{t("Swaps")}</SectionLabel>
+      {swaps.length === 0 && !loading ?
+      <Paragraph muted>{t("No hay swaps guardados en este dispositivo.")}</Paragraph> :
+
+      <View style={styles.list}>
+          {swaps.map((swap) => {
+          const pending = isPendingSwapOutcome(swap.outcome);
+          return (
+            <View key={swap.id} style={styles.card}>
                 <View style={styles.cardHeader}>
                   <Text style={styles.pair}>
                     {swap.route?.give?.corridor ?? '?'} →{' '}
                     {swap.route?.take?.corridor ?? '?'}
                   </Text>
                   <Badge
-                    label={outcomeLabel(swap.outcome)}
-                    tone={outcomeTone(swap.outcome)}
-                  />
+                  label={outcomeLabel(swap.outcome)}
+                  tone={outcomeTone(swap.outcome)}
+                />
                 </View>
-                <Text style={styles.meta}>
-                  Envía {sats(swap.give?.amount)} · Recibe{' '}
+                <Text style={styles.meta}>{t("Envía")}
+                {sats(swap.give?.amount)}{" "}{t("· Recibe")}{' '}
                   {sats(swap.take?.amount)}
                 </Text>
-                <Text style={styles.meta}>
-                  Comisión {sats(swap.fee?.amount)}
+                <Text style={styles.meta}>{t("Comisión")}
+                {sats(swap.fee?.amount)}
                 </Text>
-                <Text style={styles.source} numberOfLines={1}>
-                  ID {swap.id}
+                <Text style={styles.source} numberOfLines={1}>{t("ID")}
+                {swap.id}
                 </Text>
-                {swap.fundingTxid ? (
-                  <Text style={styles.source} numberOfLines={1}>
-                    Fondeo {shorten(swap.fundingTxid, 10, 10)}
-                  </Text>
-                ) : null}
-                {swap.failure ? (
-                  <Text style={styles.failure}>Fallo: {swap.failure}</Text>
-                ) : null}
-                {swap.blockedReason ? (
-                  <Text style={styles.failure}>
-                    Bloqueado: {swap.blockedReason}
-                  </Text>
-                ) : null}
-                {pending ? (
-                  <Text style={styles.pending}>
-                    Pendiente: el cliente sigue reclamando o reembolsando.
-                    Mantén la app abierta.
-                  </Text>
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
-      )}
+                {swap.fundingTxid ?
+              <Text style={styles.source} numberOfLines={1}>{t("Fondeo")}
+                {shorten(swap.fundingTxid, 10, 10)}
+                  </Text> :
+              null}
+                {swap.failure ?
+              <Text style={styles.failure}>{t("Fallo:")}{" "}{swap.failure}</Text> :
+              null}
+                {swap.blockedReason ?
+              <Text style={styles.failure}>{t("Bloqueado:")}
+                {swap.blockedReason}
+                  </Text> :
+              null}
+                {pending ?
+              <Text style={styles.pending}>{t("Pendiente: el cliente sigue reclamando o reembolsando. Mantén la app abierta.")}
 
-      <SectionLabel>Registros onchain (detalle del reclamo)</SectionLabel>
-      {records.length === 0 && !loading ? (
-        <Paragraph muted>
-          No hay registros de swap guardados en este dispositivo.
-        </Paragraph>
-      ) : (
-        <View style={styles.list}>
-          {records.map(record => {
-            const detail =
-              record.kind === 'onchain_send' ? onchainProfile(record) : null;
-            const funding = detail?.funding;
-            return (
-              <View key={record.id} style={styles.card}>
+
+              </Text> :
+              null}
+              </View>);
+
+        })}
+        </View>
+      }
+
+      <SectionLabel>{t("Registros onchain (detalle del reclamo)")}</SectionLabel>
+      {records.length === 0 && !loading ?
+      <Paragraph muted>{t("No hay registros de swap guardados en este dispositivo.")}
+
+      </Paragraph> :
+
+      <View style={styles.list}>
+          {records.map((record) => {
+          const detail =
+          record.kind === 'onchain_send' ? onchainProfile(record) : null;
+          const funding = detail?.funding;
+          return (
+            <View key={record.id} style={styles.card}>
                 <View style={styles.cardHeader}>
                   <Text style={styles.pair}>{record.kind}</Text>
                   <Badge
-                    label={record.state}
-                    tone={outcomeTone(record.state)}
-                  />
+                  label={record.state}
+                  tone={outcomeTone(record.state)}
+                />
                 </View>
-                <Text style={styles.source} numberOfLines={1}>
-                  RFQ {record.rfqId}
+                <Text style={styles.source} numberOfLines={1}>{t("RFQ")}
+                {record.rfqId}
                 </Text>
-                {detail ? (
-                  <>
-                    <Text style={styles.meta}>
-                      Esperado {sats(detail.expectedAmount)} · Conf.{' '}
+                {detail ?
+              <>
+                    <Text style={styles.meta}>{t("Esperado")}
+                  {sats(detail.expectedAmount)}{" "}{t("· Conf.")}{' '}
                       {detail.minConfirmations ?? '—'}
                     </Text>
-                    <Text style={styles.meta}>
-                      Ventana HTLC {windowLabel(detail.htlcLocktime)}
+                    <Text style={styles.meta}>{t("Ventana HTLC")}
+                  {windowLabel(detail.htlcLocktime)}
                     </Text>
-                    {htlcStatus[record.rfqId] ? (
-                      <Text style={styles.meta}>
-                        HTLC en L1: {htlcStatus[record.rfqId]}
-                      </Text>
-                    ) : null}
-                    <Text style={styles.source} numberOfLines={1}>
-                      HTLC {detail.htlcAddress ?? '—'}
+                    {htlcStatus[record.rfqId] ?
+                <Text style={styles.meta}>{t("HTLC en L1:")}
+                  {htlcStatus[record.rfqId]}
+                      </Text> :
+                null}
+                    <Text style={styles.source} numberOfLines={1}>{t("HTLC")}
+                  {detail.htlcAddress ?? '—'}
                     </Text>
-                    <Text style={styles.meta}>
-                      Fondeo{' '}
-                      {funding
-                        ? `${shorten(funding.txid, 8, 8)}:${funding.vout}`
-                        : 'no visto'}{' '}
-                      {funding?.amount ? `(${funding.amount} sats)` : ''}
+                    <Text style={styles.meta}>{t("Fondeo")}
+                  {' '}
+                      {funding ?
+                  `${shorten(funding.txid, 8, 8)}:${funding.vout}` : t("no visto")
+                  }{' '}
+                      {funding?.amount ? t("({0} sats)", [funding.amount]) : ''}
                     </Text>
-                    <Text style={styles.meta}>
-                      Claim{' '}
-                      {detail.claimTxid
-                        ? shorten(detail.claimTxid, 8, 8)
-                        : 'no emitido'}{' '}
-                      {detail.claimFeeRateSatVb
-                        ? `· ${detail.claimFeeRateSatVb} sat/vB`
-                        : ''}
+                    <Text style={styles.meta}>{t("Claim")}
+                  {' '}
+                      {detail.claimTxid ?
+                  shorten(detail.claimTxid, 8, 8) : t("no emitido")
+                  }{' '}
+                      {detail.claimFeeRateSatVb ? t("· {0} sat/vB", [
+                  detail.claimFeeRateSatVb]) :
+                  ''}
                     </Text>
-                    <Text style={styles.meta}>
-                      Claim difundido {broadcastLabel(detail.claimBroadcastAt)}
+                    <Text style={styles.meta}>{t("Claim difundido")}
+                  {broadcastLabel(detail.claimBroadcastAt)}
                     </Text>
-                    {!detail.claimTxid ? (
-                      <Text style={styles.pending}>
-                        {detail.claimSubmittedAt
-                          ? 'Claim enviado; el cliente reintenta su confirmación automáticamente mientras la app esté abierta.'
-                          : 'El cliente reclama el HTLC automáticamente cuando se confirma el fondeo; mantén la app abierta.'}
-                      </Text>
-                    ) : null}
-                  </>
-                ) : null}
-                {record.fundingTxid ? (
-                  <Text style={styles.source} numberOfLines={1}>
-                    Lockup {shorten(record.fundingTxid, 10, 10)}
-                  </Text>
-                ) : null}
-                {record.failure ? (
-                  <Text style={styles.failure}>Fallo: {record.failure}</Text>
-                ) : null}
-                {record.claimFailure ? (
-                  <Text style={styles.failure}>
-                    Claim: {record.claimFailure}
-                  </Text>
-                ) : null}
-                {record.blockedReason ? (
-                  <Text style={styles.failure}>
-                    Bloqueado: {record.blockedReason}
-                  </Text>
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
-      )}
+                    {!detail.claimTxid ?
+                <Text style={styles.pending}>
+                        {detail.claimSubmittedAt ? t("Claim enviado; el cliente reintenta su confirmación automáticamente mientras la app esté abierta.") : t("El cliente reclama el HTLC automáticamente cuando se confirma el fondeo; mantén la app abierta.")
 
-      <SectionLabel>Mercados disponibles</SectionLabel>
-      {markets.length === 0 && !loading ? (
-        <Paragraph muted>
-          No hay mercados publicados para esta red. Revisa el registro o
-          inténtalo de nuevo.
-        </Paragraph>
-      ) : (
-        <View style={styles.list}>
-          {markets.map(market => {
-            const [legA, legB] = market.legs;
-            return (
-              <View key={`${market.key}:${market.solver}`} style={styles.marketCard}>
+                  }
+                      </Text> :
+                null}
+                  </> :
+              null}
+                {record.fundingTxid ?
+              <Text style={styles.source} numberOfLines={1}>{t("Lockup")}
+                {shorten(record.fundingTxid, 10, 10)}
+                  </Text> :
+              null}
+                {record.failure ?
+              <Text style={styles.failure}>{t("Fallo:")}{" "}{record.failure}</Text> :
+              null}
+                {record.claimFailure ?
+              <Text style={styles.failure}>{t("Claim:")}
+                {record.claimFailure}
+                  </Text> :
+              null}
+                {record.blockedReason ?
+              <Text style={styles.failure}>{t("Bloqueado:")}
+                {record.blockedReason}
+                  </Text> :
+              null}
+              </View>);
+
+        })}
+        </View>
+      }
+
+      <SectionLabel>{t("Mercados disponibles")}</SectionLabel>
+      {markets.length === 0 && !loading ?
+      <Paragraph muted>{t("No hay mercados publicados para esta red. Revisa el registro o inténtalo de nuevo.")}
+
+
+      </Paragraph> :
+
+      <View style={styles.list}>
+          {markets.map((market) => {
+          const [legA, legB] = market.legs;
+          return (
+            <View key={`${market.key}:${market.solver}`} style={styles.marketCard}>
                 <View style={styles.marketHeader}>
                   <View style={styles.marketTitleBlock}>
                     <Text style={styles.marketPair}>{market.pair}</Text>
@@ -440,13 +447,13 @@ export default function SolversScreen() {
                     </Text>
                   </View>
                   <Badge
-                    label={market.sourceType === 'local' ? 'Local' : 'Registro'}
-                    tone="neutral"
-                  />
+                  label={market.sourceType === 'local' ? t("Local") : t("Registro")}
+                  tone="neutral"
+                />
                 </View>
 
                 <View style={styles.marketSection}>
-                  <Text style={styles.marketSectionTitle}>Patas del mercado</Text>
+                  <Text style={styles.marketSectionTitle}>{t("Patas del mercado")}</Text>
                   <View style={styles.detailRow}>
                     <Text style={styles.detailLabel}>{assetLabel(legA.asset)}</Text>
                     <Text style={styles.detailValue}>{limitLabel(legA.limits)}</Text>
@@ -458,27 +465,27 @@ export default function SolversScreen() {
                 </View>
 
                 <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Origen</Text>
+                  <Text style={styles.detailLabel}>{t("Origen")}</Text>
                   <Text
-                    style={[styles.detailValue, styles.detailMono]}
-                    numberOfLines={1}
-                  >
+                  style={[styles.detailValue, styles.detailMono]}
+                  numberOfLines={1}
+                >
                     {market.source}
                   </Text>
                 </View>
-              </View>
-            );
-          })}
+              </View>);
+
+        })}
         </View>
-      )}
-    </SettingsScreen>
-  );
+      }
+    </SettingsScreen>);
+
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   list: {
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   card: {
     backgroundColor: colors.surface,
@@ -486,43 +493,43 @@ const createStyles = (colors: ThemeColors) =>
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     padding: spacing.md,
-    gap: 4,
+    gap: 4
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   pair: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   solver: {
     color: colors.primary,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '600'
   },
   meta: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: 12
   },
   source: {
     color: colors.textMuted,
     fontSize: 10,
     fontFamily: 'monospace',
-    marginTop: 2,
+    marginTop: 2
   },
   failure: {
     color: colors.danger,
     fontSize: 11,
-    marginTop: 2,
+    marginTop: 2
   },
   pending: {
     color: colors.warning,
     fontSize: 11,
-    marginTop: 2,
+    marginTop: 2
   },
   marketCard: {
     backgroundColor: colors.surface,
@@ -530,58 +537,58 @@ const createStyles = (colors: ThemeColors) =>
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     padding: spacing.md,
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   marketHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   marketTitleBlock: {
     flex: 1,
-    gap: 2,
+    gap: 2
   },
   marketPair: {
     color: colors.text,
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   marketSolver: {
     color: colors.primary,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '600'
   },
   marketSection: {
     gap: 6,
-    paddingTop: 2,
+    paddingTop: 2
   },
   marketSectionTitle: {
     color: colors.text,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   detailRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: spacing.md
   },
   detailLabel: {
     color: colors.textMuted,
     fontSize: 12,
-    flexShrink: 0,
+    flexShrink: 0
   },
   detailValue: {
     color: colors.text,
     fontSize: 12,
     fontWeight: '600',
     flex: 1,
-    textAlign: 'right',
+    textAlign: 'right'
   },
   detailMono: {
     fontFamily: 'monospace',
     fontSize: 11,
-    fontWeight: '500',
-  },
+    fontWeight: '500'
+  }
 });

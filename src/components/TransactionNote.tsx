@@ -5,8 +5,8 @@ import {
   Card,
   ErrorBanner,
   Field,
-  Paragraph,
-} from './ui';
+  Paragraph } from
+'./ui';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import {
@@ -14,9 +14,9 @@ import {
   findTransactionNote,
   saveTransactionNote,
   type NoteDirection,
-  type TransactionNote as StoredNote,
-} from '../lib/storage/appData';
-import { errorMessage } from '../lib/format';
+  type TransactionNote as StoredNote } from
+'../lib/storage/appData';
+import { errorMessage } from '../lib/format';import { t } from "../lib/i18n";
 
 type Props = {
   /** Identificadores de la transacción: arkTxid, boardingTxid, commitmentTxid. */
@@ -50,16 +50,16 @@ export function TransactionNote({ keys, direction, amount, createdAt }: Props) {
           keys: keys.filter(Boolean),
           direction,
           amount,
-          createdAt,
+          createdAt
         });
         if (cancelled) return;
         setStored(found);
         setDraft(found?.note ?? '');
       } catch {
+
+
         // Sin nota guardada: la tarjeta se muestra vacía.
-      }
-    })();
-    return () => {
+      }})();return () => {
       cancelled = true;
     };
     // `keySignature` resume los identificadores; compararlos evita releer en
@@ -77,19 +77,19 @@ export function TransactionNote({ keys, direction, amount, createdAt }: Props) {
         note: draft,
         direction,
         amount,
-        createdAt: createdAt || Date.now(),
+        createdAt: createdAt || Date.now()
       });
       setStored(
-        draft.trim()
-          ? {
-              key: targetKey,
-              note: draft.trim(),
-              direction,
-              amount: Math.abs(Math.round(amount)),
-              createdAt: createdAt || Date.now(),
-              updatedAt: Date.now(),
-            }
-          : null
+        draft.trim() ?
+        {
+          key: targetKey,
+          note: draft.trim(),
+          direction,
+          amount: Math.abs(Math.round(amount)),
+          createdAt: createdAt || Date.now(),
+          updatedAt: Date.now()
+        } :
+        null
       );
       setEditing(false);
     } catch (err) {
@@ -115,90 +115,90 @@ export function TransactionNote({ keys, direction, amount, createdAt }: Props) {
   }, [key, stored]);
 
   return (
-    <Card title="Nota" subtitle="Solo se guarda en este dispositivo.">
+    <Card title={t("Nota")} subtitle={t("Solo se guarda en este dispositivo.")}>
       {error ? <ErrorBanner message={error} /> : null}
 
-      {editing ? (
-        <>
+      {editing ?
+      <>
           <Field
-            label="Nota del movimiento"
-            value={draft}
-            onChangeText={setDraft}
-            placeholder="Ej.: cena, alquiler, factura de julio…"
-            multiline
-            numberOfLines={3}
-            autoCorrect
-          />
+          label={t("Nota del movimiento")}
+          value={draft}
+          onChangeText={setDraft}
+          placeholder={t("Ej.: cena, alquiler, factura de julio…")}
+          multiline
+          numberOfLines={3}
+          autoCorrect
+        />
           <View style={styles.buttons}>
             <View style={styles.button}>
-              <Button title="Guardar" onPress={save} loading={busy} />
+              <Button title={t("Guardar")} onPress={save} loading={busy} />
             </View>
             <View style={styles.button}>
               <Button
-                title="Cancelar"
-                variant="secondary"
-                onPress={() => {
-                  setDraft(stored?.note ?? '');
-                  setEditing(false);
-                  setError(null);
-                }}
-                disabled={busy}
-              />
+              title={t("Cancelar")}
+              variant="secondary"
+              onPress={() => {
+                setDraft(stored?.note ?? '');
+                setEditing(false);
+                setError(null);
+              }}
+              disabled={busy}
+            />
             </View>
           </View>
-        </>
-      ) : stored ? (
-        <>
+        </> :
+      stored ?
+      <>
           <Text style={styles.note}>{stored.note}</Text>
           <View style={styles.buttons}>
             <View style={styles.button}>
               <Button
-                title="Editar"
-                variant="secondary"
-                onPress={() => {
-                  setDraft(stored.note);
-                  setEditing(true);
-                }}
-              />
+              title={t("Editar")}
+              variant="secondary"
+              onPress={() => {
+                setDraft(stored.note);
+                setEditing(true);
+              }}
+            />
             </View>
             <View style={styles.button}>
               <Button
-                title="Borrar"
-                variant="danger"
-                onPress={remove}
-                loading={busy}
-              />
+              title={t("Borrar")}
+              variant="danger"
+              onPress={remove}
+              loading={busy}
+            />
             </View>
           </View>
-        </>
-      ) : (
-        <>
-          <Paragraph muted>
-            Añade una nota para recordar para qué fue este movimiento.
-          </Paragraph>
+        </> :
+
+      <>
+          <Paragraph muted>{t("Añade una nota para recordar para qué fue este movimiento.")}
+
+        </Paragraph>
           <Button
-            title="Añadir nota"
-            variant="secondary"
-            onPress={() => setEditing(true)}
-          />
+          title={t("Añadir nota")}
+          variant="secondary"
+          onPress={() => setEditing(true)}
+        />
         </>
-      )}
-    </Card>
-  );
+      }
+    </Card>);
+
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   note: {
     color: colors.text,
     fontSize: 15,
-    lineHeight: 21,
+    lineHeight: 21
   },
   buttons: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   button: {
-    flex: 1,
-  },
+    flex: 1
+  }
 });

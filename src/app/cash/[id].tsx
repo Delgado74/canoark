@@ -4,8 +4,8 @@ import {
   Share,
   StyleSheet,
   Text,
-  View,
-} from 'react-native';
+  View } from
+'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { ArkadeCashClaimResult } from '@arkade-os/sdk';
 import {
@@ -19,8 +19,8 @@ import {
   Paragraph,
   Row,
   Screen,
-  SectionLabel,
-} from '../../components/ui';
+  SectionLabel } from
+'../../components/ui';
 import { QrCode } from '../../components/QrCode';
 import { CashClaimResultCard } from '../../components/CashClaimResult';
 import { spacing, type ThemeColors } from '../../constants/theme';
@@ -31,55 +31,55 @@ import {
   CASH_ACTION_LABEL,
   CASH_STATUS_LABEL,
   cashStatusTone,
-  formatCashDate,
-} from '../../lib/arkade/cash';
+  formatCashDate } from
+'../../lib/arkade/cash';
 import { arkadeExplorerTxUrl } from '../../lib/arkade/explorer';
 import { openExternalUrl } from '../../lib/device';
 import { errorMessage, formatSats } from '../../lib/format';
 import {
   deleteCashTokenById,
   updateCashTokenStatus,
-  type CashTokenTx,
-} from '../../lib/storage/appData';
+  type CashTokenTx } from
+'../../lib/storage/appData';import { t } from "../../lib/i18n";
 
 function TxBlock({
   label,
   tx,
-  onExplorer,
-}: {
-  label: string;
-  tx: CashTokenTx;
-  onExplorer: () => void;
-}) {
+  onExplorer
+
+
+
+
+}: {label: string;tx: CashTokenTx;onExplorer: () => void;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.txBlock}>
       <CopyField label={label} value={tx.txid} />
-      <Row label="Importe del vale" value={`${formatSats(tx.amount)} sats`} />
+      <Row label={t("Importe del vale")} value={`${formatSats(tx.amount)} sats`} />
       <Button
-        title="Ver en el explorador Arkade"
+        title={t("Ver en el explorador Arkade")}
         variant="secondary"
         onPress={onExplorer}
       />
-    </View>
-  );
+    </View>);
+
 }
 
 export default function CashVoucherDetailScreen() {
   const { colors, styles } = useThemedStyles(createStyles);
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const params = useLocalSearchParams<{id?: string | string[];}>();
   const id = Array.isArray(params.id) ? params.id[0] ?? '' : params.id ?? '';
   const {
     claimCash,
     readCashStatus,
     network,
     refresh,
-    refreshing,
+    refreshing
   } = useWallet();
   const { tokens, loading, busy, error, reload, refreshStatuses } =
-    useCashTokens({ pollMs: 15000 });
+  useCashTokens({ pollMs: 15000 });
   const entry = useMemo(
-    () => tokens.find(token => token.id === id) ?? null,
+    () => tokens.find((token) => token.id === id) ?? null,
     [tokens, id]
   );
 
@@ -109,18 +109,18 @@ export default function CashVoucherDetailScreen() {
       const result = await claimCash(token);
       setClaimResult(result);
       const fallbackStatus =
-        result.recovering.amount > 0
-          ? ('recovering' as const)
-          : result.unclaimed.vtxos.length > 0 &&
-              result.unclaimed.vtxos.every(item => item.reason === 'exited')
-            ? ('exited' as const)
-            : result.swept > 0 ||
-                (result.claims?.length ?? 0) > 0 ||
-                result.unclaimed.vtxos.some(
-                  item => item.reason === 'already-spent'
-                )
-              ? ('claimed' as const)
-              : ('available' as const);
+      result.recovering.amount > 0 ?
+      'recovering' as const :
+      result.unclaimed.vtxos.length > 0 &&
+      result.unclaimed.vtxos.every((item) => item.reason === 'exited') ?
+      'exited' as const :
+      result.swept > 0 ||
+      (result.claims?.length ?? 0) > 0 ||
+      result.unclaimed.vtxos.some(
+        (item) => item.reason === 'already-spent'
+      ) ?
+      'claimed' as const :
+      'available' as const;
       try {
         const report = await readCashStatus(token);
         await updateCashTokenStatus(
@@ -129,9 +129,9 @@ export default function CashVoucherDetailScreen() {
             status: report.status,
             issues: report.issues,
             claims:
-              report.claims.length > 0
-                ? report.claims
-                : (result.claims ?? []),
+            report.claims.length > 0 ?
+            report.claims :
+            result.claims ?? []
           }
         );
       } catch {
@@ -143,18 +143,18 @@ export default function CashVoucherDetailScreen() {
       await reload();
     } catch (error) {
       if (
-        error instanceof Error &&
-        error.message.includes('No VTXOs found')
-      ) {
-        setClaimError(
-          'No hay saldo pendiente en este vale. Puede que ya se haya reclamado o que la salida haya vencido y lo haya barrido el operador.'
+      error instanceof Error &&
+      error.message.includes(t("No VTXOs found")))
+      {
+        setClaimError(t("No hay saldo pendiente en este vale. Puede que ya se haya reclamado o que la salida haya vencido y lo haya barrido el operador.")
+
         );
       } else if (
-        error instanceof Error &&
-        error.message.includes('another operator')
-      ) {
-        setClaimError(
-          'Este vale no pertenece al operador activo. CanoArk solo puede reclamar vales del operador de la red configurada.'
+      error instanceof Error &&
+      error.message.includes('another operator'))
+      {
+        setClaimError(t("Este vale no pertenece al operador activo. CanoArk solo puede reclamar vales del operador de la red configurada.")
+
         );
       } else {
         setClaimError(errorMessage(error));
@@ -170,38 +170,38 @@ export default function CashVoucherDetailScreen() {
     try {
       await Share.share({ message: entry.token });
     } catch (error) {
-      Alert.alert('No se pudo compartir', errorMessage(error));
+      Alert.alert(t("No se pudo compartir"), errorMessage(error));
     }
   };
 
   const remove = () => {
     if (!entry) return;
     const hasSecret = Boolean(entry.token);
-    Alert.alert(
-      'Eliminar vale',
-      hasSecret
-        ? 'Este vale todavía tiene saldo disponible y su token guardado. Si lo eliminas sin haberlo compartido, podrías perder los sats. ¿Continuar?'
-        : 'Se eliminará este registro del historial de vales. El secreto ya no está en el dispositivo.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              try {
-                await deleteCashTokenById(entry.id);
-                router.back();
-              } catch (err) {
-                Alert.alert(
-                  'No se pudo eliminar el vale',
-                  errorMessage(err)
-                );
-              }
-            })();
-          },
-        },
-      ]
+    Alert.alert(t("Eliminar vale"),
+
+    hasSecret ? t("Este vale todavía tiene saldo disponible y su token guardado. Si lo eliminas sin haberlo compartido, podrías perder los sats. ¿Continuar?") : t("Se eliminará este registro del historial de vales. El secreto ya no está en el dispositivo."),
+
+
+    [
+    { text: t("Cancelar"), style: 'cancel' },
+    {
+      text: t("Eliminar"),
+      style: 'destructive',
+      onPress: () => {
+        void (async () => {
+          try {
+            await deleteCashTokenById(entry.id);
+            router.back();
+          } catch (err) {
+            Alert.alert(t("No se pudo eliminar el vale"),
+
+            errorMessage(err)
+            );
+          }
+        })();
+      }
+    }]
+
     );
   };
 
@@ -210,38 +210,38 @@ export default function CashVoucherDetailScreen() {
       <Screen refreshing={localRefreshing} onRefresh={handleRefresh}>
         <BackButton />
         <Card>
-          <Text style={styles.mutedText}>Cargando vale…</Text>
+          <Text style={styles.mutedText}>{t("Cargando vale…")}</Text>
         </Card>
-      </Screen>
-    );
+      </Screen>);
+
   }
 
   if (!entry) {
     return (
       <Screen refreshing={localRefreshing} onRefresh={handleRefresh}>
         <BackButton />
-        <Card title="Vale no encontrado">
-          <Paragraph muted>
-            Este vale ya no está en la lista local. Puede que se haya eliminado
-            o que pertenezca a otra red.
+        <Card title={t("Vale no encontrado")}>
+          <Paragraph muted>{t("Este vale ya no está en la lista local. Puede que se haya eliminado o que pertenezca a otra red.")}
+
+
           </Paragraph>
           <Button
-            title="Volver a Vales"
+            title={t("Volver a Vales")}
             variant="secondary"
             onPress={() => router.replace('/settings/cash')}
           />
         </Card>
-      </Screen>
-    );
+      </Screen>);
+
   }
 
-  const statusLabel = CASH_STATUS_LABEL[entry.status];
+  const statusLabel = t(CASH_STATUS_LABEL[entry.status]);
   const claimButtonTitle =
-    entry.status === 'recovering' ||
-    entry.status === 'expired' ||
-    entry.status === 'unissued'
-      ? 'REINTENTAR RECLAMO'
-      : 'RECLAMAR EN ESTA BILLETERA';
+  entry.status === 'recovering' ||
+  entry.status === 'expired' ||
+  entry.status === 'unissued' ? t("REINTENTAR RECLAMO") : t("RECLAMAR EN ESTA BILLETERA");
+
+
 
   return (
     <Screen
@@ -251,7 +251,7 @@ export default function CashVoucherDetailScreen() {
       <BackButton />
       <View style={styles.header}>
         <View style={styles.headerTitle}>
-          <Text style={styles.eyebrow}>VALE</Text>
+          <Text style={styles.eyebrow}>{t("VALE")}</Text>
           <Text style={styles.title}>{formatSats(entry.amount)} sats</Text>
         </View>
         <Badge label={statusLabel} tone={cashStatusTone(entry.status)} />
@@ -260,189 +260,189 @@ export default function CashVoucherDetailScreen() {
       {error ? <ErrorBanner message={error} /> : null}
 
       <Card
-        title={CASH_ACTION_LABEL[entry.action] + ' por ti'}
+        title={t(CASH_ACTION_LABEL[entry.action] + ' por ti')}
         subtitle={`${network.label} · ${formatCashDate(entry.createdAt)}`}
       >
-        <Row label="Estado actual" value={statusLabel} />
-        <Row label="Importe del vale" value={`${formatSats(entry.amount)} sats`} />
-        <Row label="Tipo" value={CASH_ACTION_LABEL[entry.action]} />
+        <Row label={t("Estado actual")} value={statusLabel} />
+        <Row label={t("Importe del vale")} value={`${formatSats(entry.amount)} sats`} />
+        <Row label={t("Tipo")} value={t(CASH_ACTION_LABEL[entry.action])} />
         <Row
-          label="Creado"
+          label={t("Creado")}
           value={formatCashDate(entry.createdAt)}
         />
-        {entry.claimedAt ? (
-          <Row label="Reclamado" value={formatCashDate(entry.claimedAt)} />
-        ) : null}
-        {entry.updatedAt ? (
-          <Row
-            label="Última consulta"
-            value={formatCashDate(entry.updatedAt)}
-          />
-        ) : null}
-        {entry.note ? <Row label="Nota" value={entry.note} /> : null}
-        {!entry.token ? (
-          <Notice tone="info">
-            El secreto de este vale se eliminó porque su estado es terminal. Se
-            conserva el historial con sus TXID, pero ya no se puede reclamar ni
-            compartir el token.
-          </Notice>
-        ) : null}
+        {entry.claimedAt ?
+        <Row label={t("Reclamado")} value={formatCashDate(entry.claimedAt)} /> :
+        null}
+        {entry.updatedAt ?
+        <Row
+          label={t("Última consulta")}
+          value={formatCashDate(entry.updatedAt)}
+        /> :
+        null}
+        {entry.note ? <Row label={t("Nota")} value={entry.note} /> : null}
+        {!entry.token ?
+        <Notice tone="info">{t("El secreto de este vale se eliminó porque su estado es terminal. Se conserva el historial con sus TXID, pero ya no se puede reclamar ni compartir el token.")}
+
+
+
+        </Notice> :
+        null}
       </Card>
 
-      {entry.token ? (
-        <>
-          <SectionLabel>CÓDIGO QR DEL VALE</SectionLabel>
-          <Card subtitle="Quien reciba este token puede reclamar los sats en su billetera Arkade.">
+      {entry.token ?
+      <>
+          <SectionLabel>{t("CÓDIGO QR DEL VALE")}</SectionLabel>
+          <Card subtitle={t("Quien reciba este token puede reclamar los sats en su billetera Arkade.")}>
             <QrCode value={entry.token} size={250} />
             <CopyField
-              label="Token del vale"
-              value={entry.token}
-              displayValue={entry.token}
-            />
+            label={t("Token del vale")}
+            value={entry.token}
+            displayValue={entry.token}
+          />
             <View style={styles.actions}>
               <Button
-                title="Compartir token"
-                variant="secondary"
-                onPress={() => void share()}
-              />
+              title={t("Compartir token")}
+              variant="secondary"
+              onPress={() => void share()}
+            />
             </View>
-            <Notice tone="danger">
-              Este token es dinero al portador. No lo publiques ni lo envíes por
-              un canal inseguro.
-            </Notice>
-          </Card>
-        </>
-      ) : null}
+            <Notice tone="danger">{t("Este token es dinero al portador. No lo publiques ni lo envíes por un canal inseguro.")}
 
-      {entry.token ? (
-        <Card title="Reclamar este vale">
+
+          </Notice>
+          </Card>
+        </> :
+      null}
+
+      {entry.token ?
+      <Card title={t("Reclamar este vale")}>
           <Paragraph muted>
-            {entry.status === 'available'
-              ? 'Reclama el vale en esta billetera para barrer su saldo a tu cuenta Arkade.'
-              : entry.status === 'recovering'
-                ? 'El operador ya había barrido parte del vale o quedó en subdust. Reintenta el reclamo: el SDK volverá a intentar recuperarlo sin perder el token.'
-                : entry.status === 'expired'
-                  ? 'La salida venció. Reintenta el reclamo para que el SDK intente recuperar el saldo.'
-                  : 'El estado todavía no refleja una emisión visible. Puedes reintentar la consulta y el reclamo.'}
+            {entry.status === 'available' ? t("Reclama el vale en esta billetera para barrer su saldo a tu cuenta Arkade.") :
+
+          entry.status === 'recovering' ? t("El operador ya había barrido parte del vale o quedó en subdust. Reintenta el reclamo: el SDK volverá a intentar recuperarlo sin perder el token.") :
+
+          entry.status === 'expired' ? t("La salida venció. Reintenta el reclamo para que el SDK intente recuperar el saldo.") : t("El estado todavía no refleja una emisión visible. Puedes reintentar la consulta y el reclamo.")
+
+          }
           </Paragraph>
           {claimError ? <ErrorBanner message={claimError} /> : null}
           <Button
-            title={claimButtonTitle}
-            onPress={() => void submitClaim()}
-            loading={claimBusy}
-            disabled={claimBusy}
-          />
-          {entry.status === 'recovering' ? (
-            <Notice tone="warning">
-              El importe recuperable vuelve a tu saldo después de la próxima
-              liquidación. Mantén la app abierta y actualiza el estado para
-              comprobarlo.
-            </Notice>
-          ) : null}
-        </Card>
-      ) : null}
+          title={claimButtonTitle}
+          onPress={() => void submitClaim()}
+          loading={claimBusy}
+          disabled={claimBusy}
+        />
+          {entry.status === 'recovering' ?
+        <Notice tone="warning">{t("El importe recuperable vuelve a tu saldo después de la próxima liquidación. Mantén la app abierta y actualiza el estado para comprobarlo.")}
+
+
+
+        </Notice> :
+        null}
+        </Card> :
+      null}
 
       {claimResult ? <CashClaimResultCard result={claimResult} /> : null}
 
-      <SectionLabel>TXID DEL VALE</SectionLabel>
-      <Card title="Financiación">
-        {entry.issues.length === 0 ? (
-          <Paragraph muted>
-            Todavía no hay una transacción de financiación registrada para este
-            vale. Desliza para actualizar el estado.
-          </Paragraph>
-        ) : (
-          entry.issues.map((tx, index) => (
-            <TxBlock
-              key={`issue-${tx.txid}-${index}`}
-              label={
-                entry.issues.length > 1
-                  ? `TXID de financiación ${index + 1}`
-                  : 'TXID de financiación'
-              }
-              tx={tx}
-              onExplorer={() => {
-                void openExternalUrl(arkadeExplorerTxUrl(tx.txid, network));
-              }}
-            />
-          ))
-        )}
+      <SectionLabel>{t("TXID DEL VALE")}</SectionLabel>
+      <Card title={t("Financiación")}>
+        {entry.issues.length === 0 ?
+        <Paragraph muted>{t("Todavía no hay una transacción de financiación registrada para este vale. Desliza para actualizar el estado.")}
+
+
+        </Paragraph> :
+
+        entry.issues.map((tx, index) =>
+        <TxBlock
+          key={`issue-${tx.txid}-${index}`}
+          label={
+          entry.issues.length > 1 ? t("TXID de financiación {0}", [
+          index + 1]) : t("TXID de financiación")
+
+          }
+          tx={tx}
+          onExplorer={() => {
+            void openExternalUrl(arkadeExplorerTxUrl(tx.txid, network));
+          }}
+        />
+        )
+        }
       </Card>
 
-      <Card title="Reclamo">
-        {entry.claims.length === 0 ? (
-          <Paragraph muted>
-            No hay ninguna transacción de reclamo registrada. Aparecerá cuando
-            alguien reclame el vale.
-          </Paragraph>
-        ) : (
-          entry.claims.map((tx, index) => (
-            <TxBlock
-              key={`claim-${tx.txid}-${index}`}
-              label={
-                entry.claims.length > 1
-                  ? `TXID de reclamo ${index + 1}`
-                  : 'TXID de reclamo'
-              }
-              tx={tx}
-              onExplorer={() => {
-                void openExternalUrl(arkadeExplorerTxUrl(tx.txid, network));
-              }}
-            />
-          ))
-        )}
+      <Card title={t("Reclamo")}>
+        {entry.claims.length === 0 ?
+        <Paragraph muted>{t("No hay ninguna transacción de reclamo registrada. Aparecerá cuando alguien reclame el vale.")}
+
+
+        </Paragraph> :
+
+        entry.claims.map((tx, index) =>
+        <TxBlock
+          key={`claim-${tx.txid}-${index}`}
+          label={
+          entry.claims.length > 1 ? t("TXID de reclamo {0}", [
+          index + 1]) : t("TXID de reclamo")
+
+          }
+          tx={tx}
+          onExplorer={() => {
+            void openExternalUrl(arkadeExplorerTxUrl(tx.txid, network));
+          }}
+        />
+        )
+        }
       </Card>
 
       <Button
-        title="Actualizar estado"
+        title={t("Actualizar estado")}
         variant="secondary"
         onPress={() => void refreshStatuses()}
         loading={busy}
       />
 
       <Button
-        title="Eliminar del historial"
+        title={t("Eliminar del historial")}
         variant="danger"
         onPress={remove}
       />
-    </Screen>
-  );
+    </Screen>);
+
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: spacing.md
   },
   headerTitle: {
     flex: 1,
-    gap: 2,
+    gap: 2
   },
   eyebrow: {
     color: colors.textMuted,
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 0.6,
+    letterSpacing: 0.6
   },
   title: {
     color: colors.text,
     fontSize: 28,
-    fontWeight: '800',
+    fontWeight: '800'
   },
   mutedText: {
     color: colors.textMuted,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 19
   },
   actions: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   txBlock: {
     gap: spacing.sm,
-    paddingBottom: spacing.sm,
-  },
+    paddingBottom: spacing.sm
+  }
 });

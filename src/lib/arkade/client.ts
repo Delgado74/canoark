@@ -4,12 +4,12 @@ import {
   RestDelegateProvider,
   Wallet,
   type IVtxoManager,
-  type NetworkName,
-} from '@arkade-os/sdk';
+  type NetworkName } from
+'@arkade-os/sdk';
 import {
   ExpoIndexerProvider,
-  ExpoOperatorProvider,
-} from '@arkade-os/sdk/adapters/expo';
+  ExpoOperatorProvider } from
+'@arkade-os/sdk/adapters/expo';
 import { createSwapClient, type SwapClient } from '@arkade-os/swap';
 import { corridorRecordStore } from '@arkade-os/swap/advanced';
 import { ACTIVE_NETWORK, type NetworkConfig } from '../../constants/network';
@@ -17,7 +17,7 @@ import { openStorage, type AppStorage } from '../storage/sqlite';
 import { identityFromMnemonic } from './identity';
 import { selectSwapMarket } from './marketSelection';
 import { solverDiscoveryOptions } from './solverDiscovery';
-import type { WalletMode } from './walletMode';
+import type { WalletMode } from './walletMode';import { t } from "../i18n";
 
 export type ArkadeSession = {
   wallet: Wallet;
@@ -47,16 +47,16 @@ let openingSession: Promise<ArkadeSession> | null = null;
  * lee del registro para poder enlazar al explorador.
  */
 export async function onchainSwapClaimTxid(
-  rfqId: string
-): Promise<string | undefined> {
+rfqId: string)
+: Promise<string | undefined> {
   if (!session) return undefined;
   try {
     const records = corridorRecordStore(session.storage.swapRepository);
     const record = await records.getRfqSwap(rfqId);
     const profile = record?.profile as Record<string, unknown> | undefined;
-    return typeof profile?.claimTxid === 'string'
-      ? profile.claimTxid
-      : undefined;
+    return typeof profile?.claimTxid === 'string' ?
+    profile.claimTxid :
+    undefined;
   } catch {
     return undefined;
   }
@@ -70,19 +70,19 @@ export async function onchainSwapClaimTxid(
 export type ArkadeSessionOverrides = Partial<
   Pick<
     NetworkConfig,
-    'operatorUrl' | 'indexerUrl' | 'esploraUrl' | 'delegateUrl' | 'solverRegistryUrl'
-  >
-> & { swapNetwork?: NetworkName };
+    'operatorUrl' | 'indexerUrl' | 'esploraUrl' | 'delegateUrl' | 'solverRegistryUrl'>> &
+
+{swapNetwork?: NetworkName;};
 
 /**
  * Abre la wallet de Arkade y el swap client. Una sola instancia por proceso:
  * el swap client reclama y reembolsa swaps solo mientras sigue vivo.
  */
 export async function openArkadeSession(
-  mnemonic: string,
-  walletMode: WalletMode = 'static',
-  overrides: ArkadeSessionOverrides = {}
-): Promise<ArkadeSession> {
+mnemonic: string,
+walletMode: WalletMode = 'static',
+overrides: ArkadeSessionOverrides = {})
+: Promise<ArkadeSession> {
   const previousOpening = openingSession;
   const gen = ++sessionGeneration;
   if (previousOpening) {
@@ -90,7 +90,7 @@ export async function openArkadeSession(
   }
   await closeCurrentSession();
   if (gen !== sessionGeneration) {
-    throw new Error('La billetera está bloqueada.');
+    throw new Error(t("La billetera está bloqueada."));
   }
 
   const opening = (async (): Promise<ArkadeSession> => {
@@ -122,20 +122,20 @@ export async function openArkadeSession(
         // recepción (BIP86) y vigila la ventana anterior; `static` mantiene una
         // única dirección, como las instalaciones antiguas.
         walletMode,
-        ...(network.delegateUrl
-          ? { delegateProvider: new RestDelegateProvider(network.delegateUrl) }
-          : {}),
+        ...(network.delegateUrl ?
+        { delegateProvider: new RestDelegateProvider(network.delegateUrl) } :
+        {}),
         // Renueva virtual outputs que expiran dentro de 3 días y barre los
         // depósitos onchain confirmados para convertirlos en saldo Arkade.
         settlementConfig: {
           vtxoThreshold: ACTIVE_NETWORK.vtxoThresholdSeconds,
           boardingUtxoSweep: true,
-          pollIntervalMs: 60_000,
-        },
+          pollIntervalMs: 60_000
+        }
       });
       if (gen !== sessionGeneration) {
         await cleanup();
-        throw new Error('La billetera está bloqueada.');
+        throw new Error(t("La billetera está bloqueada."));
       }
 
       const createdWallet = wallet;
@@ -148,7 +148,7 @@ export async function openArkadeSession(
       );
       if (gen !== sessionGeneration) {
         await cleanup();
-        throw new Error('La billetera está bloqueada.');
+        throw new Error(t("La billetera está bloqueada."));
       }
 
       swaps = createSwapClient({
@@ -171,14 +171,14 @@ export async function openArkadeSession(
             // defecto del covenant, que cosecha con el operador
             // (`wallet.cosignOnchainTx`) y paga la dirección de destino.
             chain: { provider: onchainProvider },
-            claimFeeRateSatVb: 1,
-          },
-        },
+            claimFeeRateSatVb: 1
+          }
+        }
       });
       await swaps.ready;
       if (gen !== sessionGeneration) {
         await cleanup();
-        throw new Error('La billetera está bloqueada.');
+        throw new Error(t("La billetera está bloqueada."));
       }
 
       // Igual que Arkade Wallet: obtener el VtxoManager es lo que arranca el
@@ -187,7 +187,7 @@ export async function openArkadeSession(
       const vtxoManager = await wallet.getVtxoManager();
       if (gen !== sessionGeneration) {
         await cleanup();
-        throw new Error('La billetera está bloqueada.');
+        throw new Error(t("La billetera está bloqueada."));
       }
 
       session = { wallet, swaps, storage, onchainWallet, vtxoManager };
@@ -210,7 +210,7 @@ export async function openArkadeSession(
 
 export function getArkadeSession(): ArkadeSession {
   if (!session) {
-    throw new Error('La billetera está bloqueada.');
+    throw new Error(t("La billetera está bloqueada."));
   }
   return session;
 }

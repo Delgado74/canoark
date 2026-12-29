@@ -6,7 +6,7 @@ import { useThemedStyles } from '../hooks/useTheme';
 import { formatDate } from './TransactionRow';
 import { formatSats, shorten } from '../lib/format';
 import type { SavedCashToken } from '../lib/storage/appData';
-import { Icon } from './Icon';
+import { Icon } from './Icon';import { t } from "../lib/i18n";
 
 export const CashMovementRow = memo(function CashMovementRow({
   entry,
@@ -14,15 +14,15 @@ export const CashMovementRow = memo(function CashMovementRow({
   amount,
   direction,
   label,
-  createdAt,
-}: {
-  entry: SavedCashToken;
-  txid: string;
-  amount: number;
-  direction: 'sent' | 'received';
-  label: string;
-  createdAt: number;
-}) {
+  createdAt
+
+
+
+
+
+
+
+}: {entry: SavedCashToken;txid: string;amount: number;direction: 'sent' | 'received';label: string;createdAt: number;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   const incoming = direction === 'received';
   const sign = incoming ? '+' : '−';
@@ -33,10 +33,10 @@ export const CashMovementRow = memo(function CashMovementRow({
       accessibilityRole="button"
       accessibilityLabel={`${label} ${formatSats(amount)} sats`}
       onPress={() =>
-        router.push({
-          pathname: '/cash/[id]',
-          params: { id: entry.id },
-        })
+      router.push({
+        pathname: '/cash/[id]',
+        params: { id: entry.id }
+      })
       }
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
@@ -54,8 +54,8 @@ export const CashMovementRow = memo(function CashMovementRow({
         <Text style={styles.date} numberOfLines={1}>
           {formatDate(createdAt)} · {shorten(txid, 8, 6)}
         </Text>
-        <Text style={styles.status} numberOfLines={1}>
-          Vale
+        <Text style={styles.status} numberOfLines={1}>{t("Vale")}
+
         </Text>
       </View>
       <View style={styles.right}>
@@ -65,12 +65,12 @@ export const CashMovementRow = memo(function CashMovementRow({
         </Text>
         <Text style={styles.unit}>sats</Text>
       </View>
-    </Pressable>
-  );
+    </Pressable>);
+
 });
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -78,53 +78,53 @@ const createStyles = (colors: ThemeColors) =>
     paddingVertical: 12,
     paddingHorizontal: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.border
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.75
   },
   icon: {
     width: 34,
     height: 34,
     borderRadius: 17,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'center'
   },
   iconIn: {
-    backgroundColor: colors.successSoft,
+    backgroundColor: colors.successSoft
   },
   iconOut: {
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surfaceAlt
   },
   middle: {
     flex: 1,
-    gap: 2,
+    gap: 2
   },
   title: {
     color: colors.text,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '600'
   },
   date: {
     color: colors.textMuted,
     fontSize: 12,
-    fontFamily: 'monospace',
+    fontFamily: 'monospace'
   },
   status: {
     color: colors.primary,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   right: {
-    alignItems: 'flex-end',
+    alignItems: 'flex-end'
   },
   amount: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '800'
   },
   unit: {
     color: colors.textMuted,
     fontSize: 11,
-    fontWeight: '600',
-  },
+    fontWeight: '600'
+  }
 });

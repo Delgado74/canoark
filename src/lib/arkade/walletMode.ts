@@ -10,17 +10,17 @@ import * as SecureStore from 'expo-secure-store';
  *
  * El SDK recomienda `MnemonicIdentity` (ya lo usamos) porque es HD-ready; el
  * modo se elige al crear/restaurar y se guarda aparte de la bóveda cifrada.
- */
+ */import { t } from "../i18n";
 export type WalletMode = 'static' | 'hd';
 
 const MODE_KEY = 'canoark.walletMode.v1';
 
 const secureOptions: SecureStore.SecureStoreOptions = {
-  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY
 };
 
 const isWalletMode = (value: unknown): value is WalletMode =>
-  value === 'static' || value === 'hd';
+value === 'static' || value === 'hd';
 
 /**
  * Las instalaciones antiguas no tienen la clave: se comportan como `static`
@@ -44,5 +44,5 @@ export async function clearWalletMode(): Promise<void> {
 }
 
 export function walletModeLabel(mode: WalletMode): string {
-  return mode === 'hd' ? 'Direcciones rotativas (HD)' : 'Dirección estática';
+  return mode === 'hd' ? t("Direcciones rotativas (HD)") : t("Dirección estática");
 }

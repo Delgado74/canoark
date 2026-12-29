@@ -8,12 +8,13 @@ import {
   Notice,
   Paragraph,
   Row,
-  SectionLabel,
-} from '../../components/ui';
+  SectionLabel } from
+'../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
 import { useWallet } from '../../hooks/useWallet';
 import { getArkadeSession } from '../../lib/arkade/client';
-import { errorMessage } from '../../lib/format';
+import { errorMessage } from '../../lib/format';import { t } from "../../lib/i18n";
+import { usePreferences } from '../../hooks/usePreferences';
 
 type IssuanceResultView = {
   arkTxId: string;
@@ -21,6 +22,7 @@ type IssuanceResultView = {
 };
 
 export default function ArkadeMintScreen() {
+  usePreferences();
   const { network, balance } = useWallet();
   const [name, setName] = useState('');
   const [ticker, setTicker] = useState('');
@@ -38,18 +40,18 @@ export default function ArkadeMintScreen() {
 
     const trimmedAmount = amount.trim();
     if (!/^\d+$/.test(trimmedAmount) || trimmedAmount === '0') {
-      setError('Indica una cantidad entera mayor que 0 (en unidades base).');
+      setError(t("Indica una cantidad entera mayor que 0 (en unidades base)."));
       return;
     }
 
     const trimmedDecimals = decimals.trim() || '0';
     if (!/^\d+$/.test(trimmedDecimals)) {
-      setError('Los decimales deben ser un número entero (0 o mayor).');
+      setError(t("Los decimales deben ser un número entero (0 o mayor)."));
       return;
     }
     const decimalsValue = Number(trimmedDecimals);
     if (!Number.isInteger(decimalsValue) || decimalsValue < 0 || decimalsValue > 18) {
-      setError('Los decimales deben estar entre 0 y 18.');
+      setError(t("Los decimales deben estar entre 0 y 18."));
       return;
     }
 
@@ -57,11 +59,11 @@ export default function ArkadeMintScreen() {
     try {
       amountValue = BigInt(trimmedAmount);
     } catch {
-      setError('La cantidad no es válida.');
+      setError(t("La cantidad no es válida."));
       return;
     }
     if (amountValue <= 0n) {
-      setError('La cantidad debe ser mayor que 0.');
+      setError(t("La cantidad debe ser mayor que 0."));
       return;
     }
 
@@ -81,13 +83,13 @@ export default function ArkadeMintScreen() {
       const issued = await wallet.assetManager.issue({
         amount: amountValue,
         metadata,
-        ...(controlAssetId.trim()
-          ? { controlAssetId: controlAssetId.trim() }
-          : {}),
+        ...(controlAssetId.trim() ?
+        { controlAssetId: controlAssetId.trim() } :
+        {})
       });
       setResult({
         arkTxId: issued.arkTxId,
-        assetId: issued.assetId,
+        assetId: issued.assetId
       });
     } catch (err) {
       setError(errorMessage(err));
@@ -97,26 +99,26 @@ export default function ArkadeMintScreen() {
   };
 
   return (
-    <SettingsScreen title="Arkade Assets">
-      <SectionLabel>Estado</SectionLabel>
-      <Row label="Red" value={network.swapNetwork} />
-      <Row label="Disponible" value={network.isMainnet ? 'Sí' : 'En pruebas'} />
+    <SettingsScreen title={t("Arkade Assets")}>
+      <SectionLabel>{t("Estado")}</SectionLabel>
+      <Row label={t("Red")} value={network.swapNetwork} />
+      <Row label={t("Disponible")} value={network.isMainnet ? t("Sí") : t("En pruebas")} />
       <Row
-        label="Saldo Arkade"
+        label={t("Saldo Arkade")}
         value={balance ? `${balance.available} sats` : '—'}
       />
 
-      <SectionLabel>Emitir activo</SectionLabel>
+      <SectionLabel>{t("Emitir activo")}</SectionLabel>
       <Card>
         <Field
-          label="Nombre"
+          label={t("Nombre")}
           value={name}
           onChangeText={setName}
-          placeholder="Mi activo"
+          placeholder={t("Mi activo")}
           autoCapitalize="words"
         />
         <Field
-          label="Ticker"
+          label={t("Ticker")}
           value={ticker}
           onChangeText={setTicker}
           placeholder="TKN"
@@ -124,23 +126,23 @@ export default function ArkadeMintScreen() {
           autoCorrect={false}
         />
         <Field
-          label="Decimales"
+          label={t("Decimales")}
           value={decimals}
           onChangeText={setDecimals}
           placeholder="0"
           keyboardType="number-pad"
-          hint="Número de decimales del activo (0 a 18)."
+          hint={t("Número de decimales del activo (0 a 18).")}
         />
         <Field
-          label="Cantidad (unidades base)"
+          label={t("Cantidad (unidades base)")}
           value={amount}
           onChangeText={setAmount}
           placeholder="1000"
           keyboardType="number-pad"
-          hint="Cantidad inicial a emitir en unidades enteras base."
+          hint={t("Cantidad inicial a emitir en unidades enteras base.")}
         />
         <Field
-          label="Icono (URL, opcional)"
+          label={t("Icono (URL, opcional)")}
           value={iconUrl}
           onChangeText={setIconUrl}
           placeholder="https://…"
@@ -148,44 +150,44 @@ export default function ArkadeMintScreen() {
           autoCorrect={false}
         />
         <Field
-          label="Activo de control (opcional)"
+          label={t("Activo de control (opcional)")}
           value={controlAssetId}
           onChangeText={setControlAssetId}
-          placeholder="asset id"
+          placeholder={t("asset id")}
           autoCapitalize="none"
           autoCorrect={false}
-          hint="Solo si quieres permitir reemisiones futuras con un activo de control."
+          hint={t("Solo si quieres permitir reemisiones futuras con un activo de control.")}
         />
 
         {error ? <ErrorBanner message={error} /> : null}
 
         <Button
-          title="Emitir activo"
+          title={t("Emitir activo")}
           onPress={() => void issue()}
           loading={busy}
           disabled={busy}
         />
       </Card>
 
-      {result ? (
-        <Card title="Activo emitido">
-          <CopyField label="ID del activo" value={result.assetId} />
-          <CopyField label="Arkade TXID" value={result.arkTxId} />
-          <Notice tone="info">
-            La emisión se completó. El activo aparecerá en tus salidas virtuales
-            cuando el saldo se actualice.
-          </Notice>
-        </Card>
-      ) : null}
+      {result ?
+      <Card title={t("Activo emitido")}>
+          <CopyField label={t("ID del activo")} value={result.assetId} />
+          <CopyField label={t("Arkade TXID")} value={result.arkTxId} />
+          <Notice tone="info">{t("La emisión se completó. El activo aparecerá en tus salidas virtuales cuando el saldo se actualice.")}
 
-      <Notice tone="info">
-        Arkade Assets permite emitir activos dentro de Arkade. Revisa nombre,
-        ticker y decimales antes de emitir: los metadatos son inmutables.
+
+        </Notice>
+        </Card> :
+      null}
+
+      <Notice tone="info">{t("Arkade Assets permite emitir activos dentro de Arkade. Revisa nombre, ticker y decimales antes de emitir: los metadatos son inmutables.")}
+
+
       </Notice>
-      <Paragraph muted>
-        La cantidad se expresa en unidades base (sin aplicar decimales). Por
-        ejemplo, con 2 decimales, 100 unidades base equivalen a 1.00.
+      <Paragraph muted>{t("La cantidad se expresa en unidades base (sin aplicar decimales). Por ejemplo, con 2 decimales, 100 unidades base equivalen a 1.00.")}
+
+
       </Paragraph>
-    </SettingsScreen>
-  );
+    </SettingsScreen>);
+
 }

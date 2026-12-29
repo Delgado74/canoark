@@ -8,8 +8,8 @@ import {
   Notice,
   Paragraph,
   Row,
-  SectionLabel,
-} from '../../components/ui';
+  SectionLabel } from
+'../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
 import { spacing, type ThemeColors } from '../../constants/theme';
 import { useThemedStyles } from '../../hooks/useTheme';
@@ -17,7 +17,7 @@ import { useWallet } from '../../hooks/useWallet';
 import { usePreferences } from '../../hooks/usePreferences';
 import type { CoinView } from '../../types/wallet';
 import type { ConsolidationPlan } from '../../lib/arkade/offboard';
-import { errorMessage, formatSats } from '../../lib/format';
+import { errorMessage, formatSats } from '../../lib/format';import { t } from "../../lib/i18n";
 
 const STATUS_LABEL: Record<CoinView['status'], string> = {
   settled: 'Liquidado',
@@ -25,7 +25,7 @@ const STATUS_LABEL: Record<CoinView['status'], string> = {
   unconfirmed: 'Sin confirmar',
   recoverable: 'Recuperable',
   spent: 'Gastado',
-  swept: 'Barrido',
+  swept: 'Barrido'
 };
 
 const statusTone = (status: CoinView['status']) => {
@@ -36,15 +36,15 @@ const statusTone = (status: CoinView['status']) => {
 };
 
 function expiryLabel(expiresAt: number | null): string {
-  if (!expiresAt) return 'Sin vencimiento';
+  if (!expiresAt) return t("Sin vencimiento");
   const delta = expiresAt - Date.now();
-  if (delta <= 0) return 'Expirado';
+  if (delta <= 0) return t("Expirado");
   const minutes = Math.floor(delta / 60_000);
-  if (minutes < 60) return `Vence en ${minutes} min`;
+  if (minutes < 60) return t("Vence en {0} min", [minutes]);
   const hours = Math.floor(minutes / 60);
-  if (hours < 48) return `Vence en ${hours} h`;
+  if (hours < 48) return t("Vence en {0} h", [hours]);
   const days = Math.floor(hours / 24);
-  return `Vence en ${days} días`;
+  return t("Vence en {0} días", [days]);
 }
 
 export default function VtxosScreen() {
@@ -62,7 +62,7 @@ export default function VtxosScreen() {
     balance,
     cashDustSats,
     boardingAddress,
-    network,
+    network
   } = useWallet();
   const { formatBitcoin } = usePreferences();
   const [busy, setBusy] = useState(false);
@@ -71,7 +71,7 @@ export default function VtxosScreen() {
   const [consolidating, setConsolidating] = useState(false);
   const [recovering, setRecovering] = useState(false);
   const [consolidation, setConsolidation] =
-    useState<ConsolidationPlan | null>(null);
+  useState<ConsolidationPlan | null>(null);
   const [recovery, setRecovery] = useState<{
     recoverable: bigint;
     subdust: bigint;
@@ -126,18 +126,18 @@ export default function VtxosScreen() {
 
   const { virtual, boarding } = useMemo(() => {
     const active = coins.filter(
-      coin => coin.status !== 'spent' && coin.status !== 'swept'
+      (coin) => coin.status !== 'spent' && coin.status !== 'swept'
     );
     return {
-      virtual: active.filter(coin => coin.kind === 'vtxo'),
-      boarding: active.filter(coin => coin.kind === 'boarding'),
+      virtual: active.filter((coin) => coin.kind === 'vtxo'),
+      boarding: active.filter((coin) => coin.kind === 'boarding')
     };
   }, [coins]);
 
   const totalVirtual = virtual.reduce((sum, coin) => sum + coin.value, 0);
   const totalBoarding = boarding.reduce((sum, coin) => sum + coin.value, 0);
   const confirmedBoarding = boarding.filter(
-    coin => coin.status === 'settled'
+    (coin) => coin.status === 'settled'
   );
   /*
    * `WalletBalance.recoverable` es el bruto; el batch solo devuelve lo que
@@ -146,18 +146,18 @@ export default function VtxosScreen() {
    */
   const recoverableBruto = balance?.recoverable ?? 0;
   const recoveryEmpty =
-    recovery !== null &&
-    recovery.recoverable <= 0n &&
-    recovery.subdust <= 0n;
+  recovery !== null &&
+  recovery.recoverable <= 0n &&
+  recovery.subdust <= 0n;
 
   const settle = async () => {
     setSettling(true);
     setError(null);
     try {
       const sats = await settleBoarding();
-      Alert.alert(
-        'Boarding liquidado',
-        `${formatBitcoin(sats)} ya forma parte de tu saldo Arkade.`
+      Alert.alert(t("Boarding liquidado"), t("{0} ya forma parte de tu saldo Arkade.", [
+
+      formatBitcoin(sats)])
       );
       await loadCoins();
     } catch (err) {
@@ -188,11 +188,11 @@ export default function VtxosScreen() {
       const result = await consolidateVtxos();
       setConsolidation(null);
       await loadCoins();
-      Alert.alert(
-        'Salidas virtuales consolidadas',
-        `${result.inputCount} salidas virtuales se unieron en una de ${formatBitcoin(
-          result.outputSats
-        )}. La comisión fue de ${formatSats(result.feeSats)} sats.`
+      Alert.alert(t("Salidas virtuales consolidadas"), t("{0} salidas virtuales se unieron en una de {1}. La comisión fue de {2} sats.", [
+
+      result.inputCount, formatBitcoin(
+        result.outputSats
+      ), formatSats(result.feeSats)])
       );
     } catch (err) {
       setError(errorMessage(err));
@@ -208,13 +208,13 @@ export default function VtxosScreen() {
       const result = await recoverVtxos();
       await loadCoins();
       await loadRecovery();
-      Alert.alert(
-        'Saldo recuperado',
-        `Se liquidaron ${result.vtxoCount} salidas virtuales recuperables${
-          result.subdustSats > 0n
-            ? `, incluidos ${formatSats(Number(result.subdustSats))} sats de polvo`
-            : ''
-        }.`
+      Alert.alert(t("Saldo recuperado"), t("Se liquidaron {0} salidas virtuales recuperables{1}.", [
+
+      result.vtxoCount,
+      result.subdustSats > 0n ? t(", incluidos {0} sats de polvo", [
+      formatSats(Number(result.subdustSats))]) :
+      ''])
+
       );
     } catch (err) {
       setError(errorMessage(err));
@@ -225,202 +225,202 @@ export default function VtxosScreen() {
 
   return (
     <SettingsScreen
-      title="Salidas virtuales"
+      title={t("Salidas virtuales")}
       onRefresh={() => void refresh()}
       refreshing={busy}
     >
-      <Notice tone="info">
-        Una salida virtual es una salida de Bitcoin que puedes gastar al
-        instante dentro de Arkade. Se liquida en Bitcoin mediante un intercambio
-        por lotes que cofirma el operador.
+      <Notice tone="info">{t("Una salida virtual es una salida de Bitcoin que puedes gastar al instante dentro de Arkade. Se liquida en Bitcoin mediante un intercambio por lotes que cofirma el operador.")}
+
+
+
       </Notice>
-      <SectionLabel>Resumen</SectionLabel>
+      <SectionLabel>{t("Resumen")}</SectionLabel>
       <Row
-        label="Saldo Arkade"
+        label={t("Saldo Arkade")}
         value={balance ? formatBitcoin(balance.available) : '—'}
       />
-      <Row label="Salidas virtuales activas" value={`${virtual.length}`} />
+      <Row label={t("Salidas virtuales activas")} value={`${virtual.length}`} />
       <Row
-        label="Total salidas virtuales"
+        label={t("Total salidas virtuales")}
         value={formatBitcoin(totalVirtual)}
       />
       <Row
-        label="Outputs onchain de boarding"
+        label={t("Outputs onchain de boarding")}
         value={formatBitcoin(totalBoarding)}
       />
       <Row
-        label="Recuperable / polvo"
+        label={t("Recuperable / polvo")}
         value={balance ? formatBitcoin(balance.recoverable) : '—'}
       />
-      {recovery ? (
-        <Row
-          label="Neto tras comisiones"
-          value={formatBitcoin(Number(recovery.recoverable))}
-        />
-      ) : null}
-      <Row label="Dirección onchain" value={boardingAddress ?? '—'} mono />
-      <Row label="Esplora" value={network.esploraUrl} mono />
+      {recovery ?
+      <Row
+        label={t("Neto tras comisiones")}
+        value={formatBitcoin(Number(recovery.recoverable))}
+      /> :
+      null}
+      <Row label={t("Dirección onchain")} value={boardingAddress ?? '—'} mono />
+      <Row label={t("Esplora")} value={network.esploraUrl} mono />
 
       {error ? <ErrorBanner message={error} /> : null}
-      {recoveryError ? (
-        <ErrorBanner
-          message={`No se pudo calcular el neto tras comisiones: ${recoveryError}`}
-        />
-      ) : null}
+      {recoveryError ?
+      <ErrorBanner
+        message={t("No se pudo calcular el neto tras comisiones: {0}", [recoveryError])}
+      /> :
+      null}
 
-      <SectionLabel>Optimizar</SectionLabel>
-      {consolidation ? (
-        <Card title="Consolidar salidas virtuales">
+      <SectionLabel>{t("Optimizar")}</SectionLabel>
+      {consolidation ?
+      <Card title={t("Consolidar salidas virtuales")}>
           <Row
-            label="Salidas virtuales"
-            value={String(consolidation.inputCount)}
-          />
-          <Row
-            label="Quedaría"
-            value={`${formatSats(consolidation.outputSats)} sats`}
-          />
-          <Row
-            label="Comisión"
-            value={`${formatSats(consolidation.feeSats)} sats`}
-          />
-          <Paragraph muted>
-            Reinicia la profundidad de la cadena, pero no abarata un envío
-            onchain inmediato: añade un intercambio por lotes.
-          </Paragraph>
-          <Button
-            title="Consolidar ahora"
-            onPress={() => void consolidate()}
-            loading={consolidating}
-          />
-          <Button
-            title="Cancelar"
-            variant="ghost"
-            onPress={() => setConsolidation(null)}
-            disabled={consolidating}
-          />
-        </Card>
-      ) : (
-        <Button
-          title="Calcular consolidación"
-          variant="secondary"
-          onPress={() => void quoteConsolidation()}
-          loading={quotingConsolidation}
-          disabled={quotingConsolidation || busy}
+          label={t("Salidas virtuales")}
+          value={String(consolidation.inputCount)}
         />
-      )}
+          <Row
+          label={t("Quedaría")}
+          value={`${formatSats(consolidation.outputSats)} sats`}
+        />
+          <Row
+          label={t("Comisión")}
+          value={`${formatSats(consolidation.feeSats)} sats`}
+        />
+          <Paragraph muted>{t("Reinicia la profundidad de la cadena, pero no abarata un envío onchain inmediato: añade un intercambio por lotes.")}
+
+
+        </Paragraph>
+          <Button
+          title={t("Consolidar ahora")}
+          onPress={() => void consolidate()}
+          loading={consolidating}
+        />
+          <Button
+          title={t("Cancelar")}
+          variant="ghost"
+          onPress={() => setConsolidation(null)}
+          disabled={consolidating}
+        />
+        </Card> :
+
       <Button
-        title="Recuperar salidas virtuales vencidas o polvo"
+        title={t("Calcular consolidación")}
+        variant="secondary"
+        onPress={() => void quoteConsolidation()}
+        loading={quotingConsolidation}
+        disabled={quotingConsolidation || busy}
+      />
+      }
+      <Button
+        title={t("Recuperar salidas virtuales vencidas o polvo")}
         variant="secondary"
         onPress={() => void recover()}
         loading={recovering}
         disabled={recovering || recoveryEmpty}
       />
-      {recoveryEmpty && recoverableBruto > 0 ? (
-        <Notice tone="warning">
-          {recoverableBruto < cashDustSats
-            ? `Tienes ${formatSats(
-                recoverableBruto
-              )} sats en polvo, por debajo del mínimo del operador (${formatSats(
-                cashDustSats
-              )} sats). El polvo solo entra en un intercambio por lotes cuando el total recuperable alcanza ese mínimo: faltan ${formatSats(
-                cashDustSats - recoverableBruto
-              )} sats. Sigue recibiendo en esta misma billetera.`
-            : `Tienes ${formatSats(
-                recoverableBruto
-              )} sats recuperables, pero las comisiones del intercambio por lotes se los comen: el neto que devolvería hoy es 0. Sigue acumulando sats en esta billetera.`}
-        </Notice>
-      ) : null}
-      {recovery && recovery.recoverable > 0n ? (
-        <Notice tone="info">
-          El batch devolvería {formatSats(Number(recovery.recoverable))} sats
-          netos de {recovery.vtxoCount} salida
+      {recoveryEmpty && recoverableBruto > 0 ?
+      <Notice tone="warning">
+          {recoverableBruto < cashDustSats ? t("Tienes {0} sats en polvo, por debajo del mínimo del operador ({1} sats). El polvo solo entra en un intercambio por lotes cuando el total recuperable alcanza ese mínimo: faltan {2} sats. Sigue recibiendo en esta misma billetera.", [
+        formatSats(
+          recoverableBruto
+        ), formatSats(
+          cashDustSats
+        ), formatSats(
+          cashDustSats - recoverableBruto
+        )]) : t("Tienes {0} sats recuperables, pero las comisiones del intercambio por lotes se los comen: el neto que devolvería hoy es 0. Sigue acumulando sats en esta billetera.", [
+        formatSats(
+          recoverableBruto
+        )])}
+        </Notice> :
+      null}
+      {recovery && recovery.recoverable > 0n ?
+      <Notice tone="info">{t("El batch devolvería")}
+        {formatSats(Number(recovery.recoverable))}{t("sats netos de")}
+        {recovery.vtxoCount} salida
           {recovery.vtxoCount === 1 ? '' : 's'} virtual
           {recovery.vtxoCount === 1 ? '' : 'es'}.
-        </Notice>
-      ) : null}
-      <Notice tone="info">
-        Consolidar reduce el número de inputs y acorta la rama de salida
-        unilateral, pero cuesta un intercambio por lotes. Hazlo mientras el
-        operador esté disponible; si ya cayó, solo queda el plan de salida.
+        </Notice> :
+      null}
+      <Notice tone="info">{t("Consolidar reduce el número de inputs y acorta la rama de salida unilateral, pero cuesta un intercambio por lotes. Hazlo mientras el operador esté disponible; si ya cayó, solo queda el plan de salida.")}
+
+
+
       </Notice>
 
-      <SectionLabel>Salidas virtuales</SectionLabel>
-      {virtual.length === 0 ? (
-        <Paragraph muted>No hay salidas virtuales activas.</Paragraph>
-      ) : (
-        <View style={styles.list}>
-          {virtual.map(coin => (
-            <CoinCard key={coin.id} coin={coin} amount={formatBitcoin(coin.value)} />
-          ))}
-        </View>
-      )}
+      <SectionLabel>{t("Salidas virtuales")}</SectionLabel>
+      {virtual.length === 0 ?
+      <Paragraph muted>{t("No hay salidas virtuales activas.")}</Paragraph> :
 
-      <SectionLabel>Boarding (onchain)</SectionLabel>
-      {boarding.length === 0 ? (
-        <Paragraph muted>No hay depósitos onchain pendientes.</Paragraph>
-      ) : (
-        <View style={styles.list}>
-          {boarding.map(coin => (
-            <CoinCard key={coin.id} coin={coin} amount={formatBitcoin(coin.value)} />
-          ))}
+      <View style={styles.list}>
+          {virtual.map((coin) =>
+        <CoinCard key={coin.id} coin={coin} amount={formatBitcoin(coin.value)} />
+        )}
         </View>
-      )}
+      }
+
+      <SectionLabel>{t("Boarding (onchain)")}</SectionLabel>
+      {boarding.length === 0 ?
+      <Paragraph muted>{t("No hay depósitos onchain pendientes.")}</Paragraph> :
+
+      <View style={styles.list}>
+          {boarding.map((coin) =>
+        <CoinCard key={coin.id} coin={coin} amount={formatBitcoin(coin.value)} />
+        )}
+        </View>
+      }
 
       <Button
-        title="Actualizar salidas virtuales"
+        title={t("Actualizar salidas virtuales")}
         onPress={refresh}
         loading={busy}
       />
       <Button
-        title="Convertir boarding a saldo Arkade"
+        title={t("Convertir boarding a saldo Arkade")}
         variant="secondary"
         onPress={settle}
         loading={settling}
         disabled={confirmedBoarding.length === 0 || busy}
       />
-      <Notice tone="info">
-        El SDK barre los depósitos onchain confirmados automáticamente cada
-        minuto. Este botón fuerza la liquidación sin esperar al siguiente ciclo.
+      <Notice tone="info">{t("El SDK barre los depósitos onchain confirmados automáticamente cada minuto. Este botón fuerza la liquidación sin esperar al siguiente ciclo.")}
+
+
       </Notice>
-      <Notice tone="info">
-        Las salidas virtuales se renuevan automáticamente antes de vencer. Si el
-        vencimiento ya pasó, el SDK las recupera en el siguiente ciclo.
+      <Notice tone="info">{t("Las salidas virtuales se renuevan automáticamente antes de vencer. Si el vencimiento ya pasó, el SDK las recupera en el siguiente ciclo.")}
+
+
       </Notice>
-      <Notice tone="info">
-        «Preconfirmado» significa que el operador ya aceptó la salida virtual,
-        pero todavía no tiene finalidad en Bitcoin. «Liquidado» significa que ya
-        está incluida en la transacción de compromiso.
+      <Notice tone="info">{t("«Preconfirmado» significa que el operador ya aceptó la salida virtual, pero todavía no tiene finalidad en Bitcoin. «Liquidado» significa que ya está incluida en la transacción de compromiso.")}
+
+
+
       </Notice>
-    </SettingsScreen>
-  );
+    </SettingsScreen>);
+
 }
 
-function CoinCard({ coin, amount }: { coin: CoinView; amount: string }) {
+function CoinCard({ coin, amount }: {coin: CoinView;amount: string;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
         <Text style={styles.amount}>{amount}</Text>
         <Badge
-          label={STATUS_LABEL[coin.status]}
+          label={t(STATUS_LABEL[coin.status])}
           tone={statusTone(coin.status)}
         />
       </View>
       <Text style={styles.meta}>
-        {coin.kind === 'vtxo' ? 'Salida virtual' : 'Output onchain'} ·{' '}
+        {coin.kind === 'vtxo' ? t("Salida virtual") : t("Output onchain")} ·{' '}
         {expiryLabel(coin.expiresAt)}
       </Text>
       <Text style={styles.txid} numberOfLines={1}>
         {coin.txid}:{coin.vout}
       </Text>
-    </View>
-  );
+    </View>);
+
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   list: {
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   card: {
     backgroundColor: colors.surface,
@@ -428,26 +428,26 @@ const createStyles = (colors: ThemeColors) =>
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     padding: spacing.md,
-    gap: 4,
+    gap: 4
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   amount: {
     color: colors.text,
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   meta: {
     color: colors.textMuted,
-    fontSize: 13,
+    fontSize: 13
   },
   txid: {
     color: colors.textMuted,
     fontSize: 11,
-    fontFamily: 'monospace',
-  },
+    fontFamily: 'monospace'
+  }
 });

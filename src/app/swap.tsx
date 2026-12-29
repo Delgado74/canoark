@@ -3,15 +3,15 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
-} from 'react';
+  useState } from
+'react';
 import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
-  View,
-} from 'react-native';
+  View } from
+'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { Quote, Swap } from '@arkade-os/swap';
 import { ASSET_CARRIER_SATS } from '@arkade-os/swap/protocol';
@@ -29,8 +29,8 @@ import {
   Screen,
   SectionLabel,
   Segmented,
-  Title,
-} from '../components/ui';
+  Title } from
+'../components/ui';
 import { ChoiceRow } from '../components/SettingsScreen';
 import { Icon } from '../components/Icon';
 import { spacing, type ThemeColors } from '../constants/theme';
@@ -50,19 +50,19 @@ import {
   swapsAvailable,
   unitsToInput,
   type BtcUsdMarket,
-  type SwapDirection,
-} from '../lib/arkade/assets';
+  type SwapDirection } from
+'../lib/arkade/assets';
 import { getArkadeSession, onchainSwapClaimTxid } from '../lib/arkade/client';
 import {
   quoteOnchainSwap,
   sendOnchainSwap,
-  type OnchainSwapQuote,
-} from '../lib/arkade/onchainSend';
+  type OnchainSwapQuote } from
+'../lib/arkade/onchainSend';
 import { onchainExplorerTxUrl } from '../lib/arkade/explorer';
 import { openExternalUrl } from '../lib/device';
 import { parseDestination } from '../lib/bip21';
 import { errorMessage, formatSats, shorten } from '../lib/format';
-import { fetchBtcRates, type BtcRates } from '../lib/rates';
+import { fetchBtcRates, type BtcRates } from '../lib/rates';import { t } from "../lib/i18n";
 
 type Stage = 'form' | 'confirm' | 'sending' | 'result';
 
@@ -76,43 +76,43 @@ type SwapMode = SwapDirection | 'arkade-to-onchain';
 function outcomeLabel(outcome: string): string {
   switch (outcome) {
     case 'accepted':
-      return 'Aceptado';
+      return t("Aceptado");
     case 'funding':
-      return 'Fondeando';
+      return t("Fondeando");
     case 'funded':
-      return 'Financiado';
+      return t("Financiado");
     case 'open':
-      return 'Esperando al solver';
+      return t("Esperando al solver");
     case 'filled':
-      return 'Completado';
+      return t("Completado");
     case 'claimed':
-      return 'Reclamado';
+      return t("Reclamado");
     case 'paid':
-      return 'Pagado';
+      return t("Pagado");
     case 'cancelling':
-      return 'Cancelando';
+      return t("Cancelando");
     case 'cancelled':
-      return 'Cancelado';
+      return t("Cancelado");
     case 'refunding':
-      return 'Reembolsando';
+      return t("Reembolsando");
     case 'refunded':
-      return 'Reembolsado';
+      return t("Reembolsado");
     case 'lapsed':
-      return 'Expirado';
+      return t("Expirado");
     case 'needs_recovery':
-      return 'Necesita recuperación';
+      return t("Necesita recuperación");
     case 'failed':
-      return 'Fallido';
+      return t("Fallido");
     default:
       return outcome;
   }
 }
 
 const fixed = (value: number, decimals = 2): string =>
-  value.toFixed(decimals);
+value.toFixed(decimals);
 
 const signedPercent = (value: number): string =>
-  `${value >= 0 ? '+' : ''}${fixed(value)} %`;
+`${value >= 0 ? '+' : ''}${fixed(value)} %`;
 
 const clockOf = (timestamp: number): string => {
   const date = new Date(timestamp);
@@ -129,10 +129,10 @@ export default function SwapScreen() {
     refresh,
     cashDustSats,
     watchOutcome,
-    network,
+    network
   } = useWallet();
   const { formatBitcoin } = usePreferences();
-  const params = useLocalSearchParams<{ direction?: string }>();
+  const params = useLocalSearchParams<{direction?: string;}>();
 
   const [markets, setMarkets] = useState<BtcUsdMarket[]>([]);
   const [marketIndex, setMarketIndex] = useState(0);
@@ -199,8 +199,8 @@ export default function SwapScreen() {
       setMarkets(found);
       setMarketIndex(0);
       if (found.length === 0) {
-        setMarketsError(
-          'El registro de solvers no publica ningún mercado BTC/USD en esta red.'
+        setMarketsError(t("El registro de solvers no publica ningún mercado BTC/USD en esta red.")
+
         );
       }
     } catch (error) {
@@ -225,16 +225,16 @@ export default function SwapScreen() {
     try {
       const { wallet } = getArkadeSession();
       const raw = await wallet.getBalance();
-      const entry = raw.availableAssets.find(asset =>
-        usdLeg.asset?.endsWith(asset.assetId)
+      const entry = raw.availableAssets.find((asset) =>
+      usdLeg.asset?.endsWith(asset.assetId)
       );
       setUsdBalance(entry?.amount ?? 0n);
       setUsdBalanceError(null);
     } catch (err) {
       // Conservar el último saldo conocido evita mostrar 0 y sugerir que no
       // hay fondos cuando en realidad falló la lectura.
-      setUsdBalanceError(
-        `No se pudo leer el saldo de ${market.usdTicker}: ${errorMessage(err)}`
+      setUsdBalanceError(t("No se pudo leer el saldo de {0}: {1}", [
+      market.usdTicker, errorMessage(err)])
       );
     }
   }, [market]);
@@ -250,7 +250,7 @@ export default function SwapScreen() {
 
   useEffect(() => {
     let cancelled = false;
-    void fetchBtcRates().then(next => {
+    void fetchBtcRates().then((next) => {
       if (!cancelled) setRates(next);
     });
     return () => {
@@ -277,7 +277,7 @@ export default function SwapScreen() {
     if (initial >= activeExpiry) return;
     const timer = setInterval(() => {
       const current = Math.floor(Date.now() / 1000);
-      setNow(prev => (prev === current ? prev : current));
+      setNow((prev) => prev === current ? prev : current);
       if (current >= activeExpiry) clearInterval(timer);
     }, 1000);
     return () => clearInterval(timer);
@@ -309,18 +309,18 @@ export default function SwapScreen() {
   }, [amountText, mode, market]);
 
   const giveBalance =
-    mode === 'usd-to-btc'
-      ? usdBalance
-      : BigInt(Math.max(0, Math.floor(balance?.available ?? 0)));
+  mode === 'usd-to-btc' ?
+  usdBalance :
+  BigInt(Math.max(0, Math.floor(balance?.available ?? 0)));
 
   const exceedsBalance =
-    amountAtomic !== null && amountAtomic > giveBalance;
+  amountAtomic !== null && amountAtomic > giveBalance;
   const onchainExceedsBalance =
-    onchainMode &&
-    onchainQuote !== null &&
-    BigInt(onchainQuote.totalSats) > giveBalance;
+  onchainMode &&
+  onchainQuote !== null &&
+  BigInt(onchainQuote.totalSats) > giveBalance;
   const amountUnparsable =
-    amountText.trim() !== '' && amountAtomic === null;
+  amountText.trim() !== '' && amountAtomic === null;
 
   /*
    * El cambio parcial de un token deja una salida virtual de cambio y necesita
@@ -328,20 +328,20 @@ export default function SwapScreen() {
    * "Insufficient funds" seco.
    */
   const lacksAssetChangeCarrier =
-    direction === 'usd-to-btc' &&
-    amountAtomic !== null &&
-    amountAtomic > 0n &&
-    amountAtomic < usdBalance &&
-    (balance?.available ?? 0) < cashDustSats * 2;
+  direction === 'usd-to-btc' &&
+  amountAtomic !== null &&
+  amountAtomic > 0n &&
+  amountAtomic < usdBalance &&
+  (balance?.available ?? 0) < cashDustSats * 2;
 
   useEffect(() => {
     if (
-      onchainMode ||
-      !market ||
-      amountAtomic === null ||
-      amountAtomic <= 0n ||
-      exceedsBalance
-    ) {
+    onchainMode ||
+    !market ||
+    amountAtomic === null ||
+    amountAtomic <= 0n ||
+    exceedsBalance)
+    {
       setQuote(null);
       setQuoteLoading(false);
       setQuoteError(null);
@@ -381,7 +381,7 @@ export default function SwapScreen() {
     [onchainAddress]
   );
   const onchainTarget =
-    onchainParsed.kind === 'onchain' ? onchainParsed.raw : '';
+  onchainParsed.kind === 'onchain' ? onchainParsed.raw : '';
 
   /*
    * El corredor onchain paga una dirección Bitcoin: el cliente suma el
@@ -390,12 +390,12 @@ export default function SwapScreen() {
    */
   useEffect(() => {
     if (
-      !onchainMode ||
-      !onchainTarget ||
-      amountAtomic === null ||
-      amountAtomic <= 0n ||
-      exceedsBalance
-    ) {
+    !onchainMode ||
+    !onchainTarget ||
+    amountAtomic === null ||
+    amountAtomic <= 0n ||
+    exceedsBalance)
+    {
       setOnchainQuote(null);
       setOnchainLoading(false);
       setOnchainError(null);
@@ -414,13 +414,13 @@ export default function SwapScreen() {
           const next = await quoteOnchainSwap({
             swaps,
             address: onchainTarget,
-            amountSats: Number(amountAtomic),
+            amountSats: Number(amountAtomic)
           });
           if (cancelled) return;
           if (!next) {
             setOnchainQuote(null);
-            setOnchainError(
-              'El solver no publica el corredor onchain ahora mismo. Vuelve a intentarlo más tarde o usa Enviar (salida del operador).'
+            setOnchainError(t("El solver no publica el corredor onchain ahora mismo. Vuelve a intentarlo más tarde o usa Enviar (salida del operador).")
+
             );
           } else {
             setOnchainQuote(next);
@@ -446,50 +446,50 @@ export default function SwapScreen() {
   const expiresIn = quote ? Math.max(0, quote.expiresAt - now) : 0;
   const quoteExpired = quote !== null && expiresIn <= 0;
 
-  const onchainExpiresIn = onchainQuote
-    ? Math.max(0, onchainQuote.quote.expiresAt - now)
-    : 0;
+  const onchainExpiresIn = onchainQuote ?
+  Math.max(0, onchainQuote.quote.expiresAt - now) :
+  0;
   const onchainQuoteExpired =
-    onchainQuote !== null && onchainExpiresIn <= 0;
+  onchainQuote !== null && onchainExpiresIn <= 0;
 
   const solverBtcPrice = info ? btcPriceInUsd(info, direction) : 0;
   const referenceRate = rates?.usd ?? 0;
   const spreadPct =
-    solverBtcPrice > 0 && referenceRate > 0
-      ? ((solverBtcPrice - referenceRate) / referenceRate) * 100
-      : null;
+  solverBtcPrice > 0 && referenceRate > 0 ?
+  (solverBtcPrice - referenceRate) / referenceRate * 100 :
+  null;
 
   const giveBalanceText =
-    market && direction === 'usd-to-btc'
-      ? `${formatUnits(giveBalance, market.usdDecimals)} ${market.usdTicker}`
-      : `${formatSats(Number(giveBalance))} sats`;
+  market && direction === 'usd-to-btc' ?
+  `${formatUnits(giveBalance, market.usdDecimals)} ${market.usdTicker}` :
+  `${formatSats(Number(giveBalance))} sats`;
 
   const quotedCard = quote?.market.kind === 'card' ? quote.market : null;
   const quoteTexts =
-    quote && market && info
-      ? {
-          pair: quotedCard?.pair ?? market.market.pair,
-          give:
-            direction === 'btc-to-usd'
-              ? formatBitcoin(Number(quote.give.amount))
-              : `${formatUnits(quote.give.amount, market.usdDecimals)} ${
-                  market.usdTicker
-                }`,
-          take:
-            direction === 'btc-to-usd'
-              ? `${formatUnits(quote.take.amount, market.usdDecimals)} ${
-                  market.usdTicker
-                }`
-              : formatBitcoin(Number(quote.take.amount)),
-          rate: `${formatUnits(
-            BigInt(Math.max(0, Math.round(solverBtcPrice * 100))),
-            2
-          )} ${market.usdTicker}/BTC`,
-          fee: `${formatUnits(quote.fee.amount, info.feeDecimals)} ${
-            info.feeTicker
-          }`,
-        }
-      : null;
+  quote && market && info ?
+  {
+    pair: quotedCard?.pair ?? market.market.pair,
+    give:
+    direction === 'btc-to-usd' ?
+    formatBitcoin(Number(quote.give.amount)) :
+    `${formatUnits(quote.give.amount, market.usdDecimals)} ${
+    market.usdTicker}`,
+
+    take:
+    direction === 'btc-to-usd' ?
+    `${formatUnits(quote.take.amount, market.usdDecimals)} ${
+    market.usdTicker}` :
+
+    formatBitcoin(Number(quote.take.amount)),
+    rate: `${formatUnits(
+      BigInt(Math.max(0, Math.round(solverBtcPrice * 100))),
+      2
+    )} ${market.usdTicker}/BTC`,
+    fee: `${formatUnits(quote.fee.amount, info.feeDecimals)} ${
+    info.feeTicker}`
+
+  } :
+  null;
 
   const changeMode = (next: SwapMode) => {
     if (next === mode) return;
@@ -500,8 +500,8 @@ export default function SwapScreen() {
     setOnchainQuote(null);
     setOnchainError(null);
     setActionError(null);
-    setQuoteNonce(value => value + 1);
-    setOnchainNonce(value => value + 1);
+    setQuoteNonce((value) => value + 1);
+    setOnchainNonce((value) => value + 1);
   };
 
   const changeMarket = (indexText: string) => {
@@ -512,7 +512,7 @@ export default function SwapScreen() {
     setQuote(null);
     setQuoteError(null);
     setActionError(null);
-    setQuoteNonce(value => value + 1);
+    setQuoteNonce((value) => value + 1);
   };
 
   const useMax = () => {
@@ -536,15 +536,15 @@ export default function SwapScreen() {
 
   const isSwapSuccess = useCallback(
     (value: string) =>
-      onchainMode ? value === 'claimed' : isSuccessfulSwapOutcome(value),
+    onchainMode ? value === 'claimed' : isSuccessfulSwapOutcome(value),
     [onchainMode]
   );
 
   const isSwapDone = useCallback(
     (value: string) =>
-      onchainMode
-        ? isTerminalSwapOutcome(value) && value !== 'filled'
-        : isTerminalSwapOutcome(value),
+    onchainMode ?
+    isTerminalSwapOutcome(value) && value !== 'filled' :
+    isTerminalSwapOutcome(value),
     [onchainMode]
   );
 
@@ -562,23 +562,23 @@ export default function SwapScreen() {
 
       const readClaimTxid = () => {
         if (!onchainMode) return;
-        void onchainSwapClaimTxid(accepted.id)
-          .then(txid => {
-            if (txid) {
-              setClaimTxid(txid);
-              setClaimError(null);
-            }
-          })
-          .catch(err => {
-            setClaimError(
-              `No se pudo leer el TXID del claim: ${errorMessage(err)}`
-            );
-          });
+        void onchainSwapClaimTxid(accepted.id).
+        then((txid) => {
+          if (txid) {
+            setClaimTxid(txid);
+            setClaimError(null);
+          }
+        }).
+        catch((err) => {
+          setClaimError(t("No se pudo leer el TXID del claim: {0}", [
+          errorMessage(err)])
+          );
+        });
       };
 
       try {
         unsubscribeRef.current?.();
-        unsubscribeRef.current = watchOutcome(accepted.id, next => {
+        unsubscribeRef.current = watchOutcome(accepted.id, (next) => {
           setOutcome(next);
           if (isSwapDone(next)) {
             unsubscribeRef.current?.();
@@ -591,8 +591,8 @@ export default function SwapScreen() {
       } catch {
         // El drive sigue trabajando aunque la UI no reciba el stream; avisamos
         // para que el usuario no interprete un estado congelado como definitivo.
-        setWatchError(
-          'No se pueden recibir actualizaciones en vivo del swap. El cliente sigue trabajando; mantén la app abierta y vuelve a abrir la pantalla para ver el estado.'
+        setWatchError(t("No se pueden recibir actualizaciones en vivo del swap. El cliente sigue trabajando; mantén la app abierta y vuelve a abrir la pantalla para ver el estado.")
+
         );
       }
 
@@ -610,9 +610,9 @@ export default function SwapScreen() {
       setActionError(null);
       setClaimTxid(null);
       setResult({
-        pair: 'BTC → onchain',
+        pair: t("BTC → onchain"),
         give: `${formatSats(onchainQuote.totalSats)} sats`,
-        take: `${formatSats(onchainQuote.amountSats)} sats`,
+        take: `${formatSats(onchainQuote.amountSats)} sats`
       });
 
       let accepted: Swap;
@@ -639,7 +639,7 @@ export default function SwapScreen() {
     setResult({
       pair: quoteTexts.pair,
       give: quoteTexts.give,
-      take: quoteTexts.take,
+      take: quoteTexts.take
     });
 
     let accepted: Swap;
@@ -675,8 +675,8 @@ export default function SwapScreen() {
     setResult(null);
     setAmountText('');
     setStage('form');
-    setQuoteNonce(value => value + 1);
-    setOnchainNonce(value => value + 1);
+    setQuoteNonce((value) => value + 1);
+    setOnchainNonce((value) => value + 1);
     void refresh();
     void loadUsdBalance();
   };
@@ -688,26 +688,26 @@ export default function SwapScreen() {
   if (stage === 'sending') {
     return (
       <Screen>
-        <Title>Fondeando el swap</Title>
+        <Title>{t("Fondeando el swap")}</Title>
         <Card>
           <View style={styles.center}>
             <ActivityIndicator color={colors.primary} />
-            <Text style={styles.muted}>
-              El solver está aceptando la cotización. No cierres la app.
+            <Text style={styles.muted}>{t("El solver está aceptando la cotización. No cierres la app.")}
+
             </Text>
           </View>
         </Card>
-      </Screen>
-    );
+      </Screen>);
+
   }
 
   if (stage === 'result' && swap) {
     const success = isSwapSuccess(outcome);
     const failed =
-      outcome === 'failed' ||
-      outcome === 'refunded' ||
-      outcome === 'cancelled' ||
-      outcome === 'lapsed';
+    outcome === 'failed' ||
+    outcome === 'refunded' ||
+    outcome === 'cancelled' ||
+    outcome === 'lapsed';
     const needsRecovery = outcome === 'needs_recovery';
     const done = isSwapDone(outcome);
 
@@ -715,138 +715,138 @@ export default function SwapScreen() {
       <Screen>
         <BackButton onPress={() => router.replace('/(tabs)')} />
         <Title>
-          {success
-            ? 'Swap completado'
-            : needsRecovery
-              ? 'Swap necesita recuperación'
-              : failed
-                ? 'El swap no se completó'
-                : 'Swap en curso'}
+          {success ? t("Swap completado") :
+
+          needsRecovery ? t("Swap necesita recuperación") :
+
+          failed ? t("El swap no se completó") : t("Swap en curso")
+
+          }
         </Title>
 
         <Card>
           <View style={styles.resultHead}>
             <View
               style={[
-                styles.resultIcon,
-                success && styles.resultIconSuccess,
-                (failed || needsRecovery) && styles.resultIconFailed,
-              ]}
+              styles.resultIcon,
+              success && styles.resultIconSuccess,
+              (failed || needsRecovery) && styles.resultIconFailed]
+              }
             >
               <Icon
                 name={
-                  success
-                    ? 'checkmark'
-                    : needsRecovery || failed
-                      ? 'alert-circle-outline'
-                      : 'time-outline'
+                success ?
+                'checkmark' :
+                needsRecovery || failed ?
+                'alert-circle-outline' :
+                'time-outline'
                 }
                 size={22}
                 color={
-                  success
-                    ? colors.success
-                    : needsRecovery || failed
-                      ? colors.danger
-                      : colors.warning
+                success ?
+                colors.success :
+                needsRecovery || failed ?
+                colors.danger :
+                colors.warning
                 }
               />
             </View>
             <Badge
               label={outcomeLabel(outcome)}
               tone={
-                success
-                  ? 'success'
-                  : failed || needsRecovery
-                    ? 'danger'
-                    : 'warning'
+              success ?
+              'success' :
+              failed || needsRecovery ?
+              'danger' :
+              'warning'
               }
             />
           </View>
 
-          {result ? (
-            <>
-              <Row label="Mercado" value={result.pair} />
-              <Row label="Entregado" value={result.give} />
-              <Row label="Recibido" value={result.take} />
-              {success && !onchainMode && direction === 'btc-to-usd' ? (
-                <Row
-                  label="Portador BTC"
-                  value={`${formatSats(Number(ASSET_CARRIER_SATS))} sats`}
-                />
-              ) : null}
-            </>
-          ) : null}
+          {result ?
+          <>
+              <Row label={t("Mercado")} value={result.pair} />
+              <Row label={t("Entregado")} value={result.give} />
+              <Row label={t("Recibido")} value={result.take} />
+              {success && !onchainMode && direction === 'btc-to-usd' ?
+            <Row
+              label={t("Portador BTC")}
+              value={`${formatSats(Number(ASSET_CARRIER_SATS))} sats`}
+            /> :
+            null}
+            </> :
+          null}
         </Card>
 
-        <CopyField label="ID del swap" value={swap.id} />
+        <CopyField label={t("ID del swap")} value={swap.id} />
 
-        {watchError ? (
-          <ErrorBanner
-            message={watchError}
-            onDismiss={() => setWatchError(null)}
-          />
-        ) : null}
-        {claimError ? (
-          <ErrorBanner
-            message={claimError}
-            onDismiss={() => setClaimError(null)}
-          />
-        ) : null}
+        {watchError ?
+        <ErrorBanner
+          message={watchError}
+          onDismiss={() => setWatchError(null)}
+        /> :
+        null}
+        {claimError ?
+        <ErrorBanner
+          message={claimError}
+          onDismiss={() => setClaimError(null)}
+        /> :
+        null}
 
-        {onchainMode ? (
-          claimTxid ? (
-            <>
-              <CopyField label="TXID del claim" value={claimTxid} />
+        {onchainMode ?
+        claimTxid ?
+        <>
+              <CopyField label={t("TXID del claim")} value={claimTxid} />
               <Button
-                title="Ver el claim en el explorador onchain"
-                variant="secondary"
-                onPress={() => {
-                  void openExternalUrl(onchainExplorerTxUrl(claimTxid, network));
-                }}
-              />
-            </>
-          ) : success ? (
-            <Notice tone="info">
-              El destinatario recibe el pago en la transacción que difunde el
-              solver. El TXID del claim aparecerá aquí en cuanto el cliente lo
-              lea del registro del swap.
-            </Notice>
-          ) : null
-        ) : null}
+            title={t("Ver el claim en el explorador onchain")}
+            variant="secondary"
+            onPress={() => {
+              void openExternalUrl(onchainExplorerTxUrl(claimTxid, network));
+            }}
+          />
+            </> :
+        success ?
+        <Notice tone="info">{t("El destinatario recibe el pago en la transacción que difunde el solver. El TXID del claim aparecerá aquí en cuanto el cliente lo lea del registro del swap.")}
 
-        {success && !onchainMode && direction === 'btc-to-usd' ? (
-          <Notice tone="info">
-            El {market?.usdTicker ?? 'activo'} recibido viaja en una salida
-            virtual con {formatSats(Number(ASSET_CARRIER_SATS))} sats de
-            portador. Por eso el historial muestra también un movimiento de esos
-            sats: no es un cobro aparte, siguen en tu saldo BTC.
-          </Notice>
-        ) : null}
 
-        {!done ? (
-          <Notice tone="info">
-            {onchainMode
-              ? 'Mantén la app abierta hasta que el HTLC se reclame: la preimagen se revela al reclamar y financia la dirección de destino.'
-              : 'El swap sigue en curso. Mantén la app abierta hasta que llegue a un estado final; el cliente reclama o reembolsa solo.'}
-          </Notice>
-        ) : null}
-        {needsRecovery ? (
-          <Notice tone="danger">
-            El swap necesita recuperación manual. Revísalo en Ajustes →
-            Avanzado → Solvers.
-          </Notice>
-        ) : null}
-        {failed ? (
-          <Notice tone="warning">
-            El swap terminó en «{outcomeLabel(outcome)}». El reembolso, si
-            corresponde, lo gestiona el cliente de swaps con tus salidas
-            virtuales.
-          </Notice>
-        ) : null}
 
-        <Button title="Hacer otro swap" variant="secondary" onPress={reset} />
-      </Screen>
-    );
+        </Notice> :
+        null :
+        null}
+
+        {success && !onchainMode && direction === 'btc-to-usd' ?
+        <Notice tone="info">
+            {t("El {0} recibido viaja en una salida virtual con {1} sats de portador. Por eso el historial muestra también un movimiento de esos sats: no es un cobro aparte, siguen en tu saldo BTC.", [
+              market?.usdTicker ?? t('activo'),
+              formatSats(Number(ASSET_CARRIER_SATS))
+            ])}
+        </Notice> :
+        null}
+
+        {!done ?
+        <Notice tone="info">
+            {onchainMode ? t("Mantén la app abierta hasta que el HTLC se reclame: la preimagen se revela al reclamar y financia la dirección de destino.") : t("El swap sigue en curso. Mantén la app abierta hasta que llegue a un estado final; el cliente reclama o reembolsa solo.")
+
+          }
+          </Notice> :
+        null}
+        {needsRecovery ?
+        <Notice tone="danger">{t("El swap necesita recuperación manual. Revísalo en Ajustes → Avanzado → Solvers.")}
+
+
+        </Notice> :
+        null}
+        {failed ?
+        <Notice tone="warning">{t("El swap terminó en «")}
+          {outcomeLabel(outcome)}{t("». El reembolso, si corresponde, lo gestiona el cliente de swaps con tus salidas virtuales.")}
+
+
+        </Notice> :
+        null}
+
+        <Button title={t("Hacer otro swap")} variant="secondary" onPress={reset} />
+      </Screen>);
+
   }
 
   if (stage === 'confirm') {
@@ -860,124 +860,124 @@ export default function SwapScreen() {
         />
 
         <View style={styles.header}>
-          <Title>Confirmar swap</Title>
-          {onchainMode ? (
-            <Badge label="Onchain" tone="primary" />
-          ) : market ? (
-            <Badge label={market.usdTicker} tone="primary" />
-          ) : null}
+          <Title>{t("Confirmar swap")}</Title>
+          {onchainMode ?
+          <Badge label={t("Onchain")} tone="primary" /> :
+          market ?
+          <Badge label={market.usdTicker} tone="primary" /> :
+          null}
         </View>
 
         {actionError ? <ErrorBanner message={actionError} /> : null}
 
-        {onchainMode && onchainQuote ? (
-          <>
-            <Card title="Resumen">
-              <Row label="Mercado" value="BTC → onchain" />
+        {onchainMode && onchainQuote ?
+        <>
+            <Card title={t("Resumen")}>
+              <Row label={t("Mercado")} value={t("BTC → onchain")} />
               <Row
-                label="Dirección de destino"
-                value={`${onchainQuote.address.slice(0, 10)}…${onchainQuote.address.slice(-6)}`}
-              />
+              label={t("Dirección de destino")}
+              value={`${onchainQuote.address.slice(0, 10)}…${onchainQuote.address.slice(-6)}`}
+            />
               <Row
-                label="Recibe el destinatario"
-                value={`${formatSats(onchainQuote.amountSats)} sats`}
-              />
+              label={t("Recibe el destinatario")}
+              value={`${formatSats(onchainQuote.amountSats)} sats`}
+            />
               <Row
-                label="Comisión (solver + claim L1)"
-                value={`${formatSats(onchainQuote.feeSats)} sats`}
-              />
+              label={t("Comisión (solver + claim L1)")}
+              value={`${formatSats(onchainQuote.feeSats)} sats`}
+            />
               <Row
-                label="Total que sale del saldo"
-                value={`${formatSats(onchainQuote.totalSats)} sats`}
-              />
+              label={t("Total que sale del saldo")}
+              value={`${formatSats(onchainQuote.totalSats)} sats`}
+            />
               <Row
-                label="Expira en"
-                value={
-                  onchainQuoteExpired ? 'Expirada' : `${onchainExpiresIn} s`
-                }
-              />
+              label={t("Expira en")}
+              value={
+              onchainQuoteExpired ? t("Expirada") : `${onchainExpiresIn} s`
+              }
+            />
             </Card>
 
-            <Notice tone="warning">
-              El solver bloquea BTC en un HTLC onchain y este dispositivo lo
-              reclama con la preimagen, pagando la dirección de destino. Mantén
-              la app abierta hasta que el claim termine; si se cierra, se
-              reanuda al desbloquear.
-            </Notice>
+            <Notice tone="warning">{t("El solver bloquea BTC en un HTLC onchain y este dispositivo lo reclama con la preimagen, pagando la dirección de destino. Mantén la app abierta hasta que el claim termine; si se cierra, se reanuda al desbloquear.")}
+
+
+
+
+          </Notice>
 
             <Button
-              title="Confirmar swap"
-              onPress={() => void confirm()}
-              disabled={onchainQuoteExpired || onchainExceedsBalance}
-            />
-            {onchainQuoteExpired ? (
-              <>
-                <Notice tone="danger">
-                  La cotización expiró. Actualízala antes de confirmar.
-                </Notice>
+            title={t("Confirmar swap")}
+            onPress={() => void confirm()}
+            disabled={onchainQuoteExpired || onchainExceedsBalance}
+          />
+            {onchainQuoteExpired ?
+          <>
+                <Notice tone="danger">{t("La cotización expiró. Actualízala antes de confirmar.")}
+
+            </Notice>
                 <Button
-                  title="Actualizar cotización"
-                  variant="secondary"
-                  onPress={() => {
-                    setOnchainNonce(value => value + 1);
-                    setStage('form');
-                  }}
-                />
-              </>
-            ) : null}
-          </>
-        ) : null}
+              title={t("Actualizar cotización")}
+              variant="secondary"
+              onPress={() => {
+                setOnchainNonce((value) => value + 1);
+                setStage('form');
+              }}
+            />
+              </> :
+          null}
+          </> :
+        null}
 
-        {!onchainMode && quoteTexts ? (
-          <>
-            <Card title="Resumen">
-              <Row label="Mercado" value={quoteTexts.pair} />
+        {!onchainMode && quoteTexts ?
+        <>
+            <Card title={t("Resumen")}>
+              <Row label={t("Mercado")} value={quoteTexts.pair} />
               <Row
-                label={direction === 'btc-to-usd' ? 'Entregas BTC' : 'Entregas'}
-                value={quoteTexts.give}
-              />
+              label={direction === 'btc-to-usd' ? t("Entregas BTC") : t("Entregas")}
+              value={quoteTexts.give}
+            />
               <Row
-                label={direction === 'btc-to-usd' ? 'Recibes' : 'Recibes BTC'}
-                value={quoteTexts.take}
-              />
-              <Row label="Tasa del solver" value={quoteTexts.rate} />
-              <Row label="Comisión del solver" value={quoteTexts.fee} />
-              <Row label="Expira en" value={`${expiresIn} s`} />
-              {quotedCard || market ? (
-                <Row
-                  label="Solver"
-                  value={quotedCard?.solver ?? market?.market.solver ?? '—'}
-                />
-              ) : null}
+              label={direction === 'btc-to-usd' ? t("Recibes") : t("Recibes BTC")}
+              value={quoteTexts.take}
+            />
+              <Row label={t("Tasa del solver")} value={quoteTexts.rate} />
+              <Row label={t("Comisión del solver")} value={quoteTexts.fee} />
+              <Row label={t("Expira en")} value={`${expiresIn} s`} />
+              {quotedCard || market ?
+            <Row
+              label={t("Solver")}
+              value={quotedCard?.solver ?? market?.market.solver ?? '—'}
+            /> :
+            null}
             </Card>
 
-            <Notice tone="warning">
-              El swap se fondea con tus salidas virtuales dentro de Arkade.
-              Mantén la app abierta hasta que termine: el cliente reclama el
-              activo recibido o reembolsa el entregado.
-            </Notice>
+            <Notice tone="warning">{t("El swap se fondea con tus salidas virtuales dentro de Arkade. Mantén la app abierta hasta que termine: el cliente reclama el activo recibido o reembolsa el entregado.")}
+
+
+
+          </Notice>
 
             <Button
-              title="Confirmar swap"
-              onPress={() => void confirm()}
-              disabled={quoteExpired}
-            />
-            {quoteExpired ? (
-              <Notice tone="danger">
-                La cotización expiró. Vuelve atrás y actualízala antes de
-                confirmar.
-              </Notice>
-            ) : null}
-          </>
-        ) : null}
+            title={t("Confirmar swap")}
+            onPress={() => void confirm()}
+            disabled={quoteExpired}
+          />
+            {quoteExpired ?
+          <Notice tone="danger">{t("La cotización expiró. Vuelve atrás y actualízala antes de confirmar.")}
+
+
+          </Notice> :
+          null}
+          </> :
+        null}
 
         <Button
-          title="Cancelar"
+          title={t("Cancelar")}
           variant="secondary"
           onPress={() => setStage('form')}
         />
-      </Screen>
-    );
+      </Screen>);
+
   }
 
   /* ---------------------------------------------------------------- */
@@ -985,504 +985,505 @@ export default function SwapScreen() {
   /* ---------------------------------------------------------------- */
 
   const shownError =
-    actionError ??
-    (onchainMode
-      ? (amountUnparsable ? 'Escribe un número entero de sats.' : onchainError)
-      : (quoteError ??
-        (amountUnparsable
-          ? direction === 'btc-to-usd'
-            ? 'Escribe un número entero de sats.'
-            : `Escribe un importe válido en ${market?.usdTicker ?? 'USD'} (máximo ${market?.usdDecimals ?? 2} decimales).`
-          : null))) ??
-    (exceedsBalance ? 'Saldo insuficiente para esa cantidad.' : null);
+  actionError ?? (
+  onchainMode ?
+  amountUnparsable ? t("Escribe un número entero de sats.") : onchainError :
+  quoteError ?? (
+  amountUnparsable ?
+  direction === 'btc-to-usd' ? t("Escribe un número entero de sats.") : t("Escribe un importe válido en {0} (máximo {1} decimales).", [
 
-  const networkLabel = network.name === 'mutinynet' ? 'Mutinynet' : 'Mainnet';
+  market?.usdTicker ?? 'USD', market?.usdDecimals ?? 2]) :
+  null)) ?? (
+  exceedsBalance ? t("Saldo insuficiente para esa cantidad.") : null);
+
+  const networkLabel = network.name === 'mutinynet' ? t("Mutinynet") : t("Mainnet");
 
   return (
     <Screen>
       <BackButton />
 
       <View style={styles.header}>
-        <Title>Swap</Title>
+        <Title>{t("Swap")}</Title>
         <View style={styles.badges}>
-          <Badge label="Arkade Intents · preview" tone="neutral" />
+          <Badge label={t("Arkade Intents · preview")} tone="neutral" />
           <Badge label={networkLabel} tone="primary" />
         </View>
       </View>
 
-      {!onchainMode && usdBalanceError ? (
-        <ErrorBanner message={usdBalanceError} />
-      ) : null}
+      {!onchainMode && usdBalanceError ?
+      <ErrorBanner message={usdBalanceError} /> :
+      null}
 
-      {available ? (
-        <Paragraph muted>
-          Elige qué quieres entregar y recibir. CanoArk pedirá una cotización al
-          solver; antes de confirmar, revisa el importe, la tasa y la comisión.
-          La cotización vence en segundos.
-        </Paragraph>
-      ) : null}
+      {available ?
+      <Paragraph muted>{t("Elige qué quieres entregar y recibir. CanoArk pedirá una cotización al solver; antes de confirmar, revisa el importe, la tasa y la comisión. La cotización vence en segundos.")}
 
-      {status !== 'unlocked' ? (
-        <Notice tone="warning">
-          {status === 'empty'
-            ? 'Crea o restaura una billetera para cotizar y ejecutar swaps.'
-            : 'Desbloquea la billetera para cotizar y ejecutar swaps.'}
-        </Notice>
-      ) : null}
 
-      {status === 'unlocked' ? (
-        <>
-          <SectionLabel>Operación</SectionLabel>
+
+      </Paragraph> :
+      null}
+
+      {status !== 'unlocked' ?
+      <Notice tone="warning">
+          {status === 'empty' ? t("Crea o restaura una billetera para cotizar y ejecutar swaps.") : t("Desbloquea la billetera para cotizar y ejecutar swaps.")
+
+        }
+        </Notice> :
+      null}
+
+      {status === 'unlocked' ?
+      <>
+          <SectionLabel>{t("Operación")}</SectionLabel>
           <Card>
-            {available ? (
-              <>
+            {available ?
+          <>
                 <ChoiceRow
-                  label={`BTC → ${market?.usdTicker ?? 'USD'}`}
-                  hint="Cambia sats por el activo USD del mercado."
-                  selected={mode === 'btc-to-usd'}
-                  onPress={() => changeMode('btc-to-usd')}
-                />
-                <ChoiceRow
-                  label={`${market?.usdTicker ?? 'USD'} → BTC`}
-                  hint="Cambia el activo USD de vuelta a sats."
-                  selected={mode === 'usd-to-btc'}
-                  onPress={() => changeMode('usd-to-btc')}
-                />
-              </>
-            ) : (
-              <Paragraph muted>
-                Los mercados BTC/USD sólo se publican en Mutinynet. En esta red
-                puedes pagar una dirección Bitcoin con el corredor del solver.
-              </Paragraph>
-            )}
-            <ChoiceRow
-              label="BTC → onchain"
-              hint="Paga una dirección Bitcoin con el corredor del solver."
-              selected={onchainMode}
-              onPress={() => changeMode('arkade-to-onchain')}
+              label={t("BTC → {0}", [market?.usdTicker ?? 'USD'])}
+              hint={t("Cambia sats por el activo USD del mercado.")}
+              selected={mode === 'btc-to-usd'}
+              onPress={() => changeMode('btc-to-usd')}
             />
+                <ChoiceRow
+              label={`${market?.usdTicker ?? 'USD'} → BTC`}
+              hint={t("Cambia el activo USD de vuelta a sats.")}
+              selected={mode === 'usd-to-btc'}
+              onPress={() => changeMode('usd-to-btc')}
+            />
+              </> :
+
+          <Paragraph muted>{t("Los mercados BTC/USD sólo se publican en Mutinynet. En esta red puedes pagar una dirección Bitcoin con el corredor del solver.")}
+
+
+          </Paragraph>
+          }
+            <ChoiceRow
+            label={t("BTC → onchain")}
+            hint={t("Paga una dirección Bitcoin con el corredor del solver.")}
+            selected={onchainMode}
+            onPress={() => changeMode('arkade-to-onchain')}
+          />
           </Card>
 
-          {onchainMode ? (
-            <>
+          {onchainMode ?
+        <>
               <Field
-                label="Dirección Bitcoin de destino"
-                value={onchainAddress}
-                onChangeText={value => {
-                  setOnchainAddress(value);
-                  setOnchainQuote(null);
-                  setOnchainError(null);
-                  setActionError(null);
-                }}
-                placeholder={
-                  network.isMainnet ? 'bc1… / bc1p…' : 'tb1… / tb1p…'
-                }
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
+            label={t("Dirección Bitcoin de destino")}
+            value={onchainAddress}
+            onChangeText={(value) => {
+              setOnchainAddress(value);
+              setOnchainQuote(null);
+              setOnchainError(null);
+              setActionError(null);
+            }}
+            placeholder={
+            network.isMainnet ? t("bc1… / bc1p…") : t("tb1… / tb1p…")
+            }
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
 
-              {onchainAddress.trim() !== '' && onchainTarget === '' ? (
-                <Notice tone="warning">
-                  Pega una dirección Bitcoin válida (o un BIP21 con dirección).
-                  Las direcciones Arkade y las facturas Lightning no sirven aquí.
-                </Notice>
-              ) : null}
+              {onchainAddress.trim() !== '' && onchainTarget === '' ?
+          <Notice tone="warning">{t("Pega una dirección Bitcoin válida (o un BIP21 con dirección). Las direcciones Arkade y las facturas Lightning no sirven aquí.")}
+
+
+          </Notice> :
+          null}
 
               <Field
-                label="Cantidad a enviar (sats)"
-                value={amountText}
-                onChangeText={value => {
-                  setAmountText(value);
-                  setOnchainQuote(null);
-                  setOnchainError(null);
-                  setActionError(null);
-                }}
-                placeholder="0"
-                keyboardType="number-pad"
-                hint={`Disponible: ${formatSats(Number(giveBalance))} sats`}
-              />
+            label={t("Cantidad a enviar (sats)")}
+            value={amountText}
+            onChangeText={(value) => {
+              setAmountText(value);
+              setOnchainQuote(null);
+              setOnchainError(null);
+              setActionError(null);
+            }}
+            placeholder="0"
+            keyboardType="number-pad"
+            hint={t("Disponible: {0} sats", [formatSats(Number(giveBalance))])}
+          />
 
               <View style={styles.maxRow}>
                 <Pressable
-                  accessibilityRole="button"
-                  onPress={useMax}
-                  style={({ pressed }) => [
-                    styles.maxButton,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text style={styles.maxText}>Usar todo</Text>
+              accessibilityRole="button"
+              onPress={useMax}
+              style={({ pressed }) => [
+              styles.maxButton,
+              pressed && styles.pressed]
+              }
+            >
+                  <Text style={styles.maxText}>{t("Usar todo")}</Text>
                 </Pressable>
               </View>
 
               {shownError ? <ErrorBanner message={shownError} /> : null}
 
-              {onchainLoading ? (
-                <Card>
+              {onchainLoading ?
+          <Card>
                   <View style={styles.quoteLoading}>
                     <ActivityIndicator size="small" color={colors.primary} />
-                    <Text style={styles.muted}>Cotizando con el solver…</Text>
+                    <Text style={styles.muted}>{t("Cotizando con el solver…")}</Text>
                   </View>
-                </Card>
-              ) : null}
+                </Card> :
+          null}
 
-              {onchainQuote ? (
-                <>
-                  <Card title="Cotización del solver">
+              {onchainQuote ?
+          <>
+                  <Card title={t("Cotización del solver")}>
                     <Row
-                      label="Recibe el destinatario"
-                      value={`${formatSats(onchainQuote.amountSats)} sats`}
-                    />
+                label={t("Recibe el destinatario")}
+                value={`${formatSats(onchainQuote.amountSats)} sats`}
+              />
                     <Row
-                      label="Comisión (solver + claim L1)"
-                      value={`${formatSats(onchainQuote.feeSats)} sats`}
-                    />
+                label={t("Comisión (solver + claim L1)")}
+                value={`${formatSats(onchainQuote.feeSats)} sats`}
+              />
                     <Row
-                      label="Total que sale del saldo"
-                      value={`${formatSats(onchainQuote.totalSats)} sats`}
-                    />
+                label={t("Total que sale del saldo")}
+                value={`${formatSats(onchainQuote.totalSats)} sats`}
+              />
                     <Row
-                      label="Expira en"
-                      value={
-                        onchainQuoteExpired
-                          ? 'Expirada'
-                          : `${onchainExpiresIn} s`
-                      }
-                    />
+                label={t("Expira en")}
+                value={
+                onchainQuoteExpired ? t("Expirada") :
+
+                `${onchainExpiresIn} s`
+                }
+              />
                   </Card>
 
-                  <Notice tone="info">
-                    El importe que recibe el destinatario es exacto: la comisión
-                    del claim L1 va incluida en la comisión total y la paga el
-                    claim, no el destinatario.
-                  </Notice>
+                  <Notice tone="info">{t("El importe que recibe el destinatario es exacto: la comisión del claim L1 va incluida en la comisión total y la paga el claim, no el destinatario.")}
 
-                  {onchainExceedsBalance ? (
-                    <Notice tone="danger">
-                      Saldo insuficiente con comisiones: necesitas{' '}
-                      {formatSats(onchainQuote.totalSats)} sats y tienes{' '}
-                      {formatSats(Number(giveBalance))} sats disponibles.
-                    </Notice>
-                  ) : null}
 
-                  {onchainQuoteExpired ? (
-                    <Button
-                      title="Actualizar cotización"
-                      variant="secondary"
-                      onPress={() => setOnchainNonce(value => value + 1)}
-                    />
-                  ) : (
-                    <Button
-                      title="Continuar"
-                      disabled={onchainExceedsBalance}
-                      onPress={() => {
-                        setActionError(null);
-                        setStage('confirm');
-                      }}
-                    />
-                  )}
-                </>
-              ) : null}
+
+            </Notice>
+
+                  {onchainExceedsBalance ?
+            <Notice tone="danger">
+                        {t("Saldo insuficiente con comisiones: necesitas {0} sats y tienes {1} sats disponibles.", [
+                          formatSats(onchainQuote.totalSats),
+                          formatSats(Number(giveBalance))
+                        ])}
+                    </Notice> :
+            null}
+
+                  {onchainQuoteExpired ?
+            <Button
+              title={t("Actualizar cotización")}
+              variant="secondary"
+              onPress={() => setOnchainNonce((value) => value + 1)}
+            /> :
+
+            <Button
+              title={t("Continuar")}
+              disabled={onchainExceedsBalance}
+              onPress={() => {
+                setActionError(null);
+                setStage('confirm');
+              }}
+            />
+            }
+                </> :
+          null}
 
               {!onchainQuote &&
-              !onchainLoading &&
-              !shownError &&
-              amountText === '' ? (
-                <Paragraph muted>
-                  Indica la dirección de destino y cuántos sats quieres enviar.
-                  La app pide la cotización al solver; la comisión del claim L1
-                  va incluida en el total.
-                </Paragraph>
-              ) : null}
-            </>
-          ) : (
-            <>
-              {loadingMarkets ? (
-                <Card>
+          !onchainLoading &&
+          !shownError &&
+          amountText === '' ?
+          <Paragraph muted>{t("Indica la dirección de destino y cuántos sats quieres enviar. La app pide la cotización al solver; la comisión del claim L1 va incluida en el total.")}
+
+
+
+          </Paragraph> :
+          null}
+            </> :
+
+        <>
+              {loadingMarkets ?
+          <Card>
                   <View style={styles.center}>
                     <ActivityIndicator color={colors.primary} />
-                    <Text style={styles.muted}>
-                      Buscando mercados BTC/USD en el registro de solvers…
-                    </Text>
-                  </View>
-                </Card>
-              ) : null}
+                    <Text style={styles.muted}>{t("Buscando mercados BTC/USD en el registro de solvers…")}
 
-              {marketsError ? (
-                <>
+              </Text>
+                  </View>
+                </Card> :
+          null}
+
+              {marketsError ?
+          <>
                   <ErrorBanner message={marketsError} />
                   <Button
-                    title="Reintentar"
-                    variant="secondary"
-                    onPress={() => void loadMarkets()}
-                  />
-                </>
-              ) : null}
+              title={t("Reintentar")}
+              variant="secondary"
+              onPress={() => void loadMarkets()}
+            />
+                </> :
+          null}
 
-              {market ? (
-                <>
-                  {markets.length > 1 ? (
-                    <>
-                      <SectionLabel>Mercado</SectionLabel>
+              {market ?
+          <>
+                  {markets.length > 1 ?
+            <>
+                      <SectionLabel>{t("Mercado")}</SectionLabel>
                       <Segmented
-                        options={markets.map((item, index) => ({
-                          value: String(index),
-                          label: item.usdTicker,
-                        }))}
-                        value={String(marketIndex)}
-                        onChange={changeMarket}
-                      />
-                    </>
-                  ) : (
-                    <Card title="Mercado">
-                      <Row label="Par" value={market.market.pair} />
-                      <Row label="Solver" value={market.market.solver} />
+                options={markets.map((item, index) => ({
+                  value: String(index),
+                  label: item.usdTicker
+                }))}
+                value={String(marketIndex)}
+                onChange={changeMarket}
+              />
+                    </> :
+
+            <Card title={t("Mercado")}>
+                      <Row label={t("Par")} value={market.market.pair} />
+                      <Row label={t("Solver")} value={market.market.solver} />
                       <Row
-                        label="Tipo"
-                        value={
-                          market.market.backend === 'feed'
-                            ? 'Precio de mercado'
-                            : 'RFQ con el solver'
-                        }
-                      />
+                label={t("Tipo")}
+                value={
+                market.market.backend === 'feed' ? t("Precio de mercado") : t("RFQ con el solver")
+
+
+                }
+              />
                     </Card>
-                  )}
+            }
 
                   <Field
-                    label={
-                      direction === 'btc-to-usd'
-                        ? 'Cantidad a entregar (sats)'
-                        : `Cantidad a entregar (${market.usdTicker})`
-                    }
-                    value={amountText}
-                    onChangeText={value => {
-                      setAmountText(value);
-                      setQuote(null);
-                      setQuoteError(null);
-                      setActionError(null);
-                    }}
-                    placeholder="0"
-                    keyboardType={
-                      direction === 'btc-to-usd' ? 'number-pad' : 'decimal-pad'
-                    }
-                    hint={`Disponible: ${giveBalanceText}`}
-                  />
+              label={
+              direction === 'btc-to-usd' ? t("Cantidad a entregar (sats)") : t("Cantidad a entregar ({0})", [
+
+              market.usdTicker])
+              }
+              value={amountText}
+              onChangeText={(value) => {
+                setAmountText(value);
+                setQuote(null);
+                setQuoteError(null);
+                setActionError(null);
+              }}
+              placeholder="0"
+              keyboardType={
+              direction === 'btc-to-usd' ? 'number-pad' : 'decimal-pad'
+              }
+              hint={t("Disponible: {0}", [giveBalanceText])}
+            />
 
                   <View style={styles.maxRow}>
                     <Pressable
-                      accessibilityRole="button"
-                      onPress={useMax}
-                      style={({ pressed }) => [
-                        styles.maxButton,
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <Text style={styles.maxText}>Usar todo</Text>
+                accessibilityRole="button"
+                onPress={useMax}
+                style={({ pressed }) => [
+                styles.maxButton,
+                pressed && styles.pressed]
+                }
+              >
+                      <Text style={styles.maxText}>{t("Usar todo")}</Text>
                     </Pressable>
                   </View>
 
                   {shownError ? <ErrorBanner message={shownError} /> : null}
-                  {lacksAssetChangeCarrier ? (
-                    <Notice tone="warning">
-                      Un cambio parcial de {market.usdTicker} necesita una salida
-                      virtual de BTC adicional para llevar el cambio del token.
-                      Deja al menos {formatSats(cashDustSats * 2)} sats libres o
-                      entrega el saldo completo de {market.usdTicker}.
-                    </Notice>
-                  ) : null}
+                  {lacksAssetChangeCarrier ?
+            <Notice tone="warning">{t("Un cambio parcial de")}
+              {market.usdTicker}{t("necesita una salida virtual de BTC adicional para llevar el cambio del token. Deja al menos")}
 
-                  {quoteLoading ? (
-                    <Card>
+              {formatSats(cashDustSats * 2)}{t("sats libres o entrega el saldo completo de")}
+              {market.usdTicker}.
+                    </Notice> :
+            null}
+
+                  {quoteLoading ?
+            <Card>
                       <View style={styles.quoteLoading}>
                         <ActivityIndicator
-                          size="small"
-                          color={colors.primary}
-                        />
-                        <Text style={styles.muted}>
-                          Cotizando con el solver…
-                        </Text>
+                  size="small"
+                  color={colors.primary}
+                />
+                        <Text style={styles.muted}>{t("Cotizando con el solver…")}
+
+                </Text>
                       </View>
-                    </Card>
-                  ) : null}
+                    </Card> :
+            null}
 
-                  {quoteTexts && quote ? (
-                    <>
-                      <Card title="Cotización del solver">
+                  {quoteTexts && quote ?
+            <>
+                      <Card title={t("Cotización del solver")}>
                         <Row
-                          label={
-                            direction === 'btc-to-usd'
-                              ? 'Entregas BTC'
-                              : `Entregas ${market.usdTicker}`
-                          }
-                          value={quoteTexts.give}
-                        />
+                  label={
+                  direction === 'btc-to-usd' ? t("Entregas BTC") : t("Entregas {0}", [
+
+                  market.usdTicker])
+                  }
+                  value={quoteTexts.give}
+                />
                         <Row
-                          label={
-                            direction === 'btc-to-usd'
-                              ? `Recibes ${market.usdTicker}`
-                              : 'Recibes BTC'
-                          }
-                          value={quoteTexts.take}
-                        />
-                        <Row label="Tasa del solver" value={quoteTexts.rate} />
+                  label={
+                  direction === 'btc-to-usd' ? t("Recibes {0}", [
+                  market.usdTicker]) : t("Recibes BTC")
+
+                  }
+                  value={quoteTexts.take}
+                />
+                        <Row label={t("Tasa del solver")} value={quoteTexts.rate} />
                         <Row
-                          label="Comisión del solver"
-                          value={quoteTexts.fee}
-                        />
+                  label={t("Comisión del solver")}
+                  value={quoteTexts.fee}
+                />
                         <Row
-                          label="Expira en"
-                          value={quoteExpired ? 'Expirada' : `${expiresIn} s`}
-                        />
+                  label={t("Expira en")}
+                  value={quoteExpired ? t("Expirada") : `${expiresIn} s`}
+                />
                       </Card>
 
-                      <Card title="Referencia de mercado">
+                      <Card title={t("Referencia de mercado")}>
                         <Row
-                          label="BTC en USD (referencia)"
-                          value={
-                            referenceRate > 0
-                              ? `${formatUnits(
-                                  BigInt(Math.round(referenceRate * 100)),
-                                  2
-                                )} USD/BTC`
-                              : 'Sin datos'
-                          }
-                        />
+                  label={t("BTC en USD (referencia)")}
+                  value={
+                  referenceRate > 0 ?
+                  `${formatUnits(
+                    BigInt(Math.round(referenceRate * 100)),
+                    2
+                  )} USD/BTC` : t("Sin datos")
+
+                  }
+                />
                         <Row
-                          label="Diferencia del solver"
-                          value={
-                            spreadPct === null ? '—' : signedPercent(spreadPct)
-                          }
-                        />
-                        {rates ? (
-                          <Text style={styles.source}>
-                            Referencia de{' '}
-                            {rates.source === 'yadio'
-                              ? 'YADIO'
-                              : rates.source === 'blockchain.info'
-                                ? 'blockchain.info'
-                                : 'caché local'}{' '}
+                  label={t("Diferencia del solver")}
+                  value={
+                  spreadPct === null ? '—' : signedPercent(spreadPct)
+                  }
+                />
+                        {rates ?
+                <Text style={styles.source}>{t("Referencia de")}
+                  {' '}
+                            {rates.source === 'yadio' ? t("YADIO") :
+
+                  rates.source === 'blockchain.info' ?
+                  'blockchain.info' : t("caché local")
+                  }{' '}
                             · {clockOf(rates.fetchedAt)}
-                          </Text>
-                        ) : null}
+                          </Text> :
+                null}
                       </Card>
 
-                      <Notice tone="info">
-                        La tasa que se ejecuta es la que fija el solver en esta
-                        cotización. La referencia de mercado es sólo informativa:
-                        no se usa para fondear ni para calcular el swap.
-                      </Notice>
+                      <Notice tone="info">{t("La tasa que se ejecuta es la que fija el solver en esta cotización. La referencia de mercado es sólo informativa: no se usa para fondear ni para calcular el swap.")}
 
-                      {quoteExpired ? (
-                        <Button
-                          title="Actualizar cotización"
-                          variant="secondary"
-                          onPress={() => setQuoteNonce(value => value + 1)}
-                        />
-                      ) : (
-                        <Button
-                          title="Continuar"
-                          onPress={() => {
-                            setActionError(null);
-                            setStage('confirm');
-                          }}
-                        />
-                      )}
-                    </>
-                  ) : null}
+
+
+              </Notice>
+
+                      {quoteExpired ?
+              <Button
+                title={t("Actualizar cotización")}
+                variant="secondary"
+                onPress={() => setQuoteNonce((value) => value + 1)}
+              /> :
+
+              <Button
+                title={t("Continuar")}
+                onPress={() => {
+                  setActionError(null);
+                  setStage('confirm');
+                }}
+              />
+              }
+                    </> :
+            null}
 
                   {!quote &&
-                  !quoteLoading &&
-                  !shownError &&
-                  amountText === '' ? (
-                    <Paragraph muted>
-                      Indica cuánto quieres cambiar. La cotización se pide al
-                      solver y caduca en segundos; confírmala sólo si el importe
-                      y la tasa te cuadran.
-                    </Paragraph>
-                  ) : null}
-                </>
-              ) : null}
+            !quoteLoading &&
+            !shownError &&
+            amountText === '' ?
+            <Paragraph muted>{t("Indica cuánto quieres cambiar. La cotización se pide al solver y caduca en segundos; confírmala sólo si el importe y la tasa te cuadran.")}
 
-              {!loadingMarkets && !marketsError && !market ? (
-                <Notice tone="warning">
-                  No hay un mercado BTC/USD disponible ahora mismo.
-                </Notice>
-              ) : null}
+
+
+            </Paragraph> :
+            null}
+                </> :
+          null}
+
+              {!loadingMarkets && !marketsError && !market ?
+          <Notice tone="warning">{t("No hay un mercado BTC/USD disponible ahora mismo.")}
+
+          </Notice> :
+          null}
             </>
-          )}
-        </>
-      ) : null}
-    </Screen>
-  );
+        }
+        </> :
+      null}
+    </Screen>);
+
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   back: {
     alignSelf: 'flex-start',
-    paddingVertical: 4,
+    paddingVertical: 4
   },
   backText: {
     color: colors.primary,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   badges: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'flex-end',
     gap: spacing.xs,
-    flexShrink: 1,
+    flexShrink: 1
   },
   center: {
     alignItems: 'center',
     gap: spacing.sm,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.md
   },
   muted: {
     color: colors.textMuted,
     fontSize: 13,
     lineHeight: 18,
-    textAlign: 'center',
+    textAlign: 'center'
   },
   maxRow: {
-    alignItems: 'flex-end',
+    alignItems: 'flex-end'
   },
   maxButton: {
     paddingVertical: 4,
-    paddingHorizontal: 4,
+    paddingHorizontal: 4
   },
   maxText: {
     color: colors.primary,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.7
   },
   quoteLoading: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.sm
   },
   source: {
     color: colors.textMuted,
     fontSize: 11,
-    lineHeight: 16,
+    lineHeight: 16
   },
   resultHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   resultIcon: {
     width: 42,
@@ -1492,12 +1493,12 @@ const createStyles = (colors: ThemeColors) =>
     justifyContent: 'center',
     backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
-    borderColor: colors.warning,
+    borderColor: colors.warning
   },
   resultIconSuccess: {
-    borderColor: colors.success,
+    borderColor: colors.success
   },
   resultIconFailed: {
-    borderColor: colors.danger,
-  },
+    borderColor: colors.danger
+  }
 });

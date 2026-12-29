@@ -9,15 +9,15 @@ import { usePreferences } from '../hooks/usePreferences';
 import { formatUnits } from '../lib/arkade/assets';
 import { bareAssetId, shortAssetId } from '../lib/arkade/assetInfo';
 import { formatSats, shorten } from '../lib/format';
-import { Icon } from './Icon';
+import { Icon } from './Icon';import { getLocale, t } from "../lib/i18n";
 
 export function transactionKey(tx: ArkTransaction): string {
   return (
     tx.key.arkTxid ??
     tx.key.boardingTxid ??
     tx.key.commitmentTxid ??
-    String(tx.createdAt)
-  );
+    String(tx.createdAt));
+
 }
 
 /** El identificador más representativo de la transacción, de más a menos específico. */
@@ -29,24 +29,24 @@ export function transactionTxid(tx: ArkTransaction): string {
     tx.key.arkTxid ??
     tx.key.boardingTxid ??
     tx.key.commitmentTxid ??
-    ''
-  );
+    '');
+
 }
 
 export function tagLabel(tag?: string): string {
   switch (tag) {
     case 'offchain':
-      return 'Arkade';
+      return t("Arkade");
     case 'boarding':
-      return 'Onchain';
+      return t("Onchain");
     case 'exit':
-      return 'Salida';
+      return t("Salida");
     case 'batch':
-      return 'Lote';
+      return t("Lote");
     case 'gated':
-      return 'Contrato';
+      return t("Contrato");
     default:
-      return 'Movimiento';
+      return t("Movimiento");
   }
 }
 
@@ -58,15 +58,15 @@ export function transactionStatus(tx: {
   label: string;
   tone: 'success' | 'warning';
 } {
-  if (tx.settled) return { label: 'Liquidada', tone: 'success' };
+  if (tx.settled) return { label: t("Liquidada"), tone: 'success' };
   if (tx.tag === 'boarding') {
-    return { label: 'Pendiente de confirmación', tone: 'warning' };
+    return { label: t("Pendiente de confirmación"), tone: 'warning' };
   }
-  return { label: 'Preconfirmada', tone: 'warning' };
+  return { label: t("Preconfirmada"), tone: 'warning' };
 }
 
 export function formatDate(timestamp: number): string {
-  if (!timestamp) return 'Sin fecha';
+  if (!timestamp) return t("Sin fecha");
   const date = new Date(timestamp);
   const day = String(date.getDate()).padStart(2, '0');
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -76,22 +76,22 @@ export function formatDate(timestamp: number): string {
 }
 
 export function formatFullDate(timestamp: number): string {
-  if (!timestamp) return 'Sin fecha';
+  if (!timestamp) return t("Sin fecha");
   const date = new Date(timestamp);
-  return date.toLocaleString('es-ES', {
+  return date.toLocaleString(getLocale(), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
-    minute: '2-digit',
+    minute: '2-digit'
   });
 }
 
 export const TransactionRow = memo(function TransactionRow({
-  tx,
-}: {
-  tx: ArkTransaction;
-}) {
+  tx
+
+
+}: {tx: ArkTransaction;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   const { formatBitcoin, bitcoinParts } = usePreferences();
   const incoming = tx.type === 'RECEIVED';
@@ -101,16 +101,16 @@ export const TransactionRow = memo(function TransactionRow({
   const txid = transactionTxid(tx);
 
   const assets = tx.assets ?? [];
-  const infos = useAssetInfo(assets.map(asset => asset.assetId));
+  const infos = useAssetInfo(assets.map((asset) => asset.assetId));
   const hasAssets = assets.length > 0;
-  const assetText = assets
-    .map(asset => {
-      const id = bareAssetId(asset.assetId);
-      const info = infos[id];
-      const ticker = info?.ticker ?? shortAssetId(id);
-      return `${formatUnits(asset.amount, info?.decimals ?? 0)} ${ticker}`;
-    })
-    .join(' · ');
+  const assetText = assets.
+  map((asset) => {
+    const id = bareAssetId(asset.assetId);
+    const info = infos[id];
+    const ticker = info?.ticker ?? shortAssetId(id);
+    return `${formatUnits(asset.amount, info?.decimals ?? 0)} ${ticker}`;
+  }).
+  join(' · ');
 
   const openDetail = () => {
     router.push({
@@ -124,24 +124,24 @@ export const TransactionRow = memo(function TransactionRow({
         arkTxid: tx.key.arkTxid ?? '',
         boardingTxid: tx.key.boardingTxid ?? '',
         commitmentTxid: tx.key.commitmentTxid ?? '',
-        assets: hasAssets
-          ? JSON.stringify(
-              assets.map(asset => ({
-                assetId: bareAssetId(asset.assetId),
-                amount: asset.amount.toString(),
-              }))
-            )
-          : '',
-      },
+        assets: hasAssets ?
+        JSON.stringify(
+          assets.map((asset) => ({
+            assetId: bareAssetId(asset.assetId),
+            amount: asset.amount.toString()
+          }))
+        ) :
+        ''
+      }
     });
   };
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${incoming ? 'Recibido' : 'Enviado'} ${
-        hasAssets ? assetText : formatBitcoin(Math.abs(tx.amount))
-      }, ${status.label}`}
+      accessibilityLabel={`${incoming ? t("Recibido") : t("Enviado")} ${
+      hasAssets ? assetText : formatBitcoin(Math.abs(tx.amount))}, ${
+      status.label}`}
       onPress={openDetail}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
@@ -155,8 +155,8 @@ export const TransactionRow = memo(function TransactionRow({
       <View style={styles.middle}>
         <View style={styles.titleRow}>
           <Text style={styles.title} numberOfLines={1}>
-            {incoming ? 'Recibido' : 'Enviado'} ·{' '}
-            {hasAssets ? 'Activo' : tagLabel(tx.tag)}
+            {incoming ? t("Recibido") : t("Enviado")} ·{' '}
+            {hasAssets ? t("Activo") : tagLabel(tx.tag)}
           </Text>
         </View>
         <Text style={styles.date} numberOfLines={1}>
@@ -165,45 +165,45 @@ export const TransactionRow = memo(function TransactionRow({
         </Text>
         <Text
           style={[
-            styles.status,
-            { color: status.tone === 'success' ? colors.success : colors.warning },
-          ]}
+          styles.status,
+          { color: status.tone === 'success' ? colors.success : colors.warning }]
+          }
           numberOfLines={1}
         >
           {status.label}
         </Text>
       </View>
       <View style={styles.right}>
-        {hasAssets ? (
-          <>
+        {hasAssets ?
+        <>
             <Text style={[styles.amount, { color }]} numberOfLines={1}>
               {sign}
               {assetText}
             </Text>
             <Text style={styles.unit} numberOfLines={1}>
-              {formatSats(Math.abs(tx.amount))} sats · portador
+              {t("{0} sats · portador", [formatSats(Math.abs(tx.amount))])}
             </Text>
-          </>
-        ) : (
-          <>
+          </> :
+
+        <>
             <Text style={[styles.amount, { color }]} numberOfLines={1}>
               {sign}
               {bitcoinParts(Math.abs(tx.amount)).value}
             </Text>
-            {bitcoinParts(Math.abs(tx.amount)).unit ? (
-              <Text style={styles.unit}>
+            {bitcoinParts(Math.abs(tx.amount)).unit ?
+          <Text style={styles.unit}>
                 {bitcoinParts(Math.abs(tx.amount)).unit}
-              </Text>
-            ) : null}
+              </Text> :
+          null}
           </>
-        )}
+        }
       </View>
-    </Pressable>
-  );
+    </Pressable>);
+
 });
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -211,58 +211,58 @@ const createStyles = (colors: ThemeColors) =>
     paddingVertical: 12,
     paddingHorizontal: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.border
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.75
   },
   icon: {
     width: 34,
     height: 34,
     borderRadius: 17,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'center'
   },
   iconIn: {
-    backgroundColor: colors.successSoft,
+    backgroundColor: colors.successSoft
   },
   iconOut: {
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surfaceAlt
   },
   middle: {
     flex: 1,
-    gap: 2,
+    gap: 2
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   title: {
     color: colors.text,
     fontSize: 14,
     fontWeight: '600',
-    flexShrink: 1,
+    flexShrink: 1
   },
   date: {
     color: colors.textMuted,
     fontSize: 12,
-    fontFamily: 'monospace',
+    fontFamily: 'monospace'
   },
   status: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   right: {
-    alignItems: 'flex-end',
+    alignItems: 'flex-end'
   },
   amount: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '800'
   },
   unit: {
     color: colors.textMuted,
     fontSize: 11,
-    fontWeight: '600',
-  },
+    fontWeight: '600'
+  }
 });

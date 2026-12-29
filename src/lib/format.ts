@@ -1,7 +1,7 @@
-import type { BitcoinUnit } from './preferences';
+import type { BitcoinUnit } from './preferences';import { t } from "./i18n";
 
 const groupThousands = (value: number): string =>
-  String(Math.trunc(Math.abs(value))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+String(Math.trunc(Math.abs(value))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 /** Formatea satoshis con coma para los miles (1,000). */
 export function formatSats(value: number | null | undefined): string {
@@ -40,17 +40,17 @@ export function satsFromInput(value: string): number {
 }
 
 export type ParsedSatsInput =
-  | { ok: true; sats: number }
-  | { ok: false; reason: 'empty' | 'invalid'; message: string };
+{ok: true;sats: number;} |
+{ok: false;reason: 'empty' | 'invalid';message: string;};
 
 /**
  * Distingue importe vacío de formato inválido para mostrar mensajes claros
  * en todos los formularios de envío, cobro, swap y vales.
  */
 export function parseSatsInput(
-  value: string,
-  emptyMessage = 'Indica cuántos sats.'
-): ParsedSatsInput {
+value: string,
+emptyMessage = t("Indica cuántos sats."))
+: ParsedSatsInput {
   const trimmed = value.trim();
   if (!trimmed) {
     return { ok: false, reason: 'empty', message: emptyMessage };
@@ -60,7 +60,7 @@ export function parseSatsInput(
     return {
       ok: false,
       reason: 'invalid',
-      message: 'Importe no válido. Usa coma para miles y punto para decimales.',
+      message: t("Importe no válido. Usa coma para miles y punto para decimales.")
     };
   }
   return { ok: true, sats };
@@ -71,9 +71,9 @@ export function parseSatsInput(
  * igual que la pantalla principal de Arkade Wallet.
  */
 export function formatBitcoinParts(
-  sats: number | null | undefined,
-  unit: BitcoinUnit
-): { value: string; unit: string } {
+sats: number | null | undefined,
+unit: BitcoinUnit)
+: {value: string;unit: string;} {
   const amount = sats ?? 0;
   if (unit === 'BIP177') {
     const sign = amount < 0 ? '-' : '';
@@ -87,9 +87,9 @@ export function formatBitcoinParts(
 
 /** Importe en la unidad de bitcoin elegida, con su etiqueta. */
 export function formatBitcoinAmount(
-  sats: number | null | undefined,
-  unit: BitcoinUnit
-): string {
+sats: number | null | undefined,
+unit: BitcoinUnit)
+: string {
   const parts = formatBitcoinParts(sats, unit);
   return parts.unit ? `${parts.value} ${parts.unit}` : parts.value;
 }

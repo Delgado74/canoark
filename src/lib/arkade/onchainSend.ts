@@ -16,7 +16,7 @@ import { ONCHAIN_DUST_SATS } from '@arkade-os/swap/protocol';
  * claim) y `quote.give.amount` como total que sale del saldo. Por eso aquí NO
  * se hace gross-up manual: se pide exactamente el importe del destinatario y se
  * valida que la cotización cuadre.
- */
+ */import { t } from "../i18n";
 
 export type OnchainSwapQuote = {
   address: string;
@@ -32,28 +32,28 @@ export type OnchainSwapQuote = {
 
 /** Errores de enrutado: no hay solver que sirva el corredor, no es un fallo del envío. */
 const NO_ROUTE_ERRORS = new Set([
-  'UnsupportedRoute',
-  'AmbiguousDestination',
-  'SolverRoutesUnavailable',
-  'SolverUnavailable',
-  'DiscoverySnapshotUnavailable',
-]);
+'UnsupportedRoute',
+'AmbiguousDestination',
+'SolverRoutesUnavailable',
+'SolverUnavailable',
+'DiscoverySnapshotUnavailable']
+);
 
 const errorName = (error: unknown): string =>
-  error instanceof Error ? error.name : '';
+error instanceof Error ? error.name : '';
 
 export const isNoRouteError = (error: unknown): boolean =>
-  NO_ROUTE_ERRORS.has(errorName(error));
+NO_ROUTE_ERRORS.has(errorName(error));
 
 export const isQuoteExpired = (error: unknown): boolean =>
-  errorName(error) === 'QuoteExpired';
+errorName(error) === 'QuoteExpired';
 
-const withTimeout = async <T>(
-  work: Promise<T>,
-  timeoutMs: number
-): Promise<T | undefined> => {
+const withTimeout = async <T,>(
+work: Promise<T>,
+timeoutMs: number)
+: Promise<T | undefined> => {
   let timer: ReturnType<typeof setTimeout>;
-  const timeout = new Promise<undefined>(resolve => {
+  const timeout = new Promise<undefined>((resolve) => {
     timer = setTimeout(() => resolve(undefined), timeoutMs);
   });
   return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
@@ -79,16 +79,16 @@ export async function quoteOnchainSwap({
   swaps,
   address,
   amountSats,
-  timeoutMs = 8_000,
+  timeoutMs = 8_000
 }: QuoteOnchainSwapParams): Promise<OnchainSwapQuote | undefined> {
   const target = address.trim();
-  if (!target) throw new Error('Indica una dirección onchain.');
+  if (!target) throw new Error(t("Indica una dirección onchain."));
   if (!Number.isSafeInteger(amountSats) || amountSats <= 0) {
-    throw new Error('Indica cuántos sats quieres enviar.');
+    throw new Error(t("Indica cuántos sats quieres enviar."));
   }
   if (amountSats < ONCHAIN_DUST_SATS) {
-    throw new Error(
-      `El importe para el destinatario (${amountSats} sats) está por debajo del mínimo de ${ONCHAIN_DUST_SATS} sats.`
+    throw new Error(t("El importe para el destinatario ({0} sats) está por debajo del mínimo de {1} sats.", [
+    amountSats, ONCHAIN_DUST_SATS])
     );
   }
 
@@ -97,7 +97,7 @@ export async function quoteOnchainSwap({
     const pending = swaps.quote({
       to: target,
       amount: BigInt(amountSats),
-      amountOn: 'take',
+      amountOn: 'take'
     });
     const result = await withTimeout(pending, timeoutMs);
     if (!result) return undefined;
@@ -111,13 +111,13 @@ export async function quoteOnchainSwap({
   const fee = Number(quote.fee.amount);
   const total = Number(quote.give.amount);
   if (payout !== amountSats || payout < ONCHAIN_DUST_SATS) {
-    throw new Error(
-      `La cotización del solver no cuadra: el destinatario recibiría ${payout} sats en vez de ${amountSats}.`
+    throw new Error(t("La cotización del solver no cuadra: el destinatario recibiría {0} sats en vez de {1}.", [
+    payout, amountSats])
     );
   }
   if (total !== payout + fee) {
-    throw new Error(
-      'La cotización del solver no cuadra: el importe que sale del saldo no es el destinatario más la comisión total.'
+    throw new Error(t("La cotización del solver no cuadra: el importe que sale del saldo no es el destinatario más la comisión total.")
+
     );
   }
 
@@ -126,26 +126,26 @@ export async function quoteOnchainSwap({
     amountSats: payout,
     feeSats: fee,
     totalSats: total,
-    quote,
+    quote
   };
 }
 
 /** Acepta la cotización: a partir de aquí el swap es durable y lo mueve el drive. */
 export async function sendOnchainSwap(
-  swaps: AcceptClient,
-  quote: OnchainSwapQuote
-): Promise<Swap> {
+swaps: AcceptClient,
+quote: OnchainSwapQuote)
+: Promise<Swap> {
   return swaps.accept(quote.quote);
 }
 
 /** Valida el techo de comisión antes de aceptar nada. */
 export function assertOnchainSwapFee(
-  quote: OnchainSwapQuote,
-  maxFeeSats: number
-): void {
+quote: OnchainSwapQuote,
+maxFeeSats: number)
+: void {
   if (quote.feeSats > maxFeeSats) {
-    throw new Error(
-      `El swap onchain cuesta ${quote.feeSats} sats de comisión (solver y claim) y el máximo es ${maxFeeSats}.`
+    throw new Error(t("El swap onchain cuesta {0} sats de comisión (solver y claim) y el máximo es {1}.", [
+    quote.feeSats, maxFeeSats])
     );
   }
 }

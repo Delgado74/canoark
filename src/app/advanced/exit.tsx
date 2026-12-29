@@ -12,17 +12,17 @@ import {
   Notice,
   Paragraph,
   Row,
-  SectionLabel,
-} from '../../components/ui';
+  SectionLabel } from
+'../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
 import { spacing, type ThemeColors } from '../../constants/theme';
 import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
 import { errorMessage, formatSats } from '../../lib/format';
-import type { StoredExitPackage } from '../../lib/storage/appData';
+import type { StoredExitPackage } from '../../lib/storage/appData';import { t } from "../../lib/i18n";
 
 function dateLabel(seconds: number | null): string {
-  if (!seconds) return 'Sin vencimiento conocido';
+  if (!seconds) return t("Sin vencimiento conocido");
   return new Date(seconds * 1000).toLocaleString();
 }
 
@@ -37,7 +37,7 @@ const EXIT_KIND_LABELS: Record<string, string> = {
   sweep: 'Barrido',
   unroll: 'Despliegue',
   claim: 'Reclamo',
-  fee_bump: 'Ajuste de comisión',
+  fee_bump: 'Ajuste de comisión'
 };
 
 const EXIT_STATUS_LABELS: Record<string, string> = {
@@ -50,12 +50,12 @@ const EXIT_STATUS_LABELS: Record<string, string> = {
   done: 'completada',
   skipped: 'omitida',
   waiting: 'esperando',
-  failed: 'fallida',
+  failed: 'fallida'
 };
 
 function eventLabel(event: ExecutorEvent): string {
-  const kind = EXIT_KIND_LABELS[event.kind] ?? event.kind;
-  const status = EXIT_STATUS_LABELS[event.status] ?? event.status;
+  const kind = t(EXIT_KIND_LABELS[event.kind] ?? event.kind);
+  const status = t(EXIT_STATUS_LABELS[event.status] ?? event.status);
   const tx = event.txid ? ` · ${event.txid.slice(0, 12)}…` : '';
   const reason = event.reason ? ` · ${errorMessage(event.reason)}` : '';
   return `[${event.stepIndex + 1}] ${kind} · ${status}${tx}${reason}`;
@@ -70,7 +70,7 @@ export default function ExitScreen() {
     listExitPackages,
     deleteExitPackage,
     executeExitPackage,
-    refresh,
+    refresh
   } = useWallet();
 
   const [walletInfo, setWalletInfo] = useState<{
@@ -93,9 +93,9 @@ export default function ExitScreen() {
     setError(null);
     try {
       const [info, stored] = await Promise.all([
-        getExitWallet(),
-        listExitPackages(),
-      ]);
+      getExitWallet(),
+      listExitPackages()]
+      );
       setWalletInfo(info);
       setPackages(stored);
     } catch (err) {
@@ -127,13 +127,13 @@ export default function ExitScreen() {
 
   const prepare = async () => {
     if (quote) {
-      Alert.alert(
-        'Preparar plan de salida',
-        `Se firmarán ${quote.totals.txCount} transacciones y se guardará el paquete en este dispositivo. No se difunde nada ni se gasta BTC todavía. ¿Continuar?`,
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          { text: 'Preparar', onPress: () => void doPrepare() },
-        ]
+      Alert.alert(t("Preparar plan de salida"), t("Se firmarán {0} transacciones y se guardará el paquete en este dispositivo. No se difunde nada ni se gasta BTC todavía. ¿Continuar?", [
+
+      quote.totals.txCount]),
+      [
+      { text: t("Cancelar"), style: 'cancel' },
+      { text: t("Preparar"), onPress: () => void doPrepare() }]
+
       );
       return;
     }
@@ -147,10 +147,10 @@ export default function ExitScreen() {
       const saved = await prepareUnilateralExit(
         sweepAddress.trim() || undefined
       );
-      setPackages(current => [saved, ...current]);
-      Alert.alert(
-        'Plan guardado',
-        'El paquete quedó guardado. Compártelo o expórtalo si quieres poder ejecutarlo desde otro dispositivo.'
+      setPackages((current) => [saved, ...current]);
+      Alert.alert(t("Plan guardado"), t("El paquete quedó guardado. Compártelo o expórtalo si quieres poder ejecutarlo desde otro dispositivo.")
+
+
       );
     } catch (err) {
       setError(errorMessage(err));
@@ -169,18 +169,18 @@ export default function ExitScreen() {
     try {
       await executeExitPackage(
         stored,
-        event => setLog(current => [...current.slice(-59), eventLabel(event)]),
+        (event) => setLog((current) => [...current.slice(-59), eventLabel(event)]),
         controller.signal
       );
-      setLog(current => [...current, 'Ejecución completada.']);
+      setLog((current) => [...current, t("Ejecución completada.")]);
       await refresh();
       await load();
     } catch (err) {
       if (controller.signal.aborted) {
-        setLog(current => [
-          ...current,
-          'Ejecución detenida. Puedes reanudarla más tarde; es idempotente.',
-        ]);
+        setLog((current) => [
+        ...current, t("Ejecución detenida. Puedes reanudarla más tarde; es idempotente.")]
+
+        );
       } else {
         setError(errorMessage(err));
       }
@@ -192,23 +192,22 @@ export default function ExitScreen() {
 
   const execute = (stored: StoredExitPackage) => {
     if (isExpired(stored.validUntil)) {
-      Alert.alert(
-        'Plan vencido',
-        'El lote de liquidación de estas salidas virtuales ya venció. Genera un plan nuevo con el saldo actual.'
+      Alert.alert(t("Plan vencido"), t("El lote de liquidación de estas salidas virtuales ya venció. Genera un plan nuevo con el saldo actual.")
+
+
       );
       return;
     }
-    Alert.alert(
-      'Ejecutar salida unilateral',
-      `Se difundirán las transacciones prefirmadas y se pagarán las comisiones desde el fondo de salida. Los fondos irán a:\n\n${stored.sweepAddress}`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Ejecutar',
-          style: 'destructive',
-          onPress: () => void run(stored),
-        },
-      ]
+    Alert.alert(t("Ejecutar salida unilateral"),
+    t("Se difundirán las transacciones prefirmadas y se pagarán las comisiones desde el fondo de salida. Los fondos irán a:\n\n{0}", [stored.sweepAddress]),
+    [
+    { text: t("Cancelar"), style: 'cancel' },
+    {
+      text: t("Ejecutar"),
+      style: 'destructive',
+      onPress: () => void run(stored)
+    }]
+
     );
   };
 
@@ -218,11 +217,11 @@ export default function ExitScreen() {
       file.create({ overwrite: true });
       await file.write(stored.envelope);
       if (!(await Sharing.isAvailableAsync())) {
-        throw new Error('Compartir no está disponible en este dispositivo.');
+        throw new Error(t("Compartir no está disponible en este dispositivo."));
       }
       await Sharing.shareAsync(file.uri, {
         mimeType: 'application/json',
-        dialogTitle: 'Paquete de salida CanoArk',
+        dialogTitle: t("Paquete de salida CanoArk")
       });
     } catch (err) {
       setError(errorMessage(err));
@@ -230,236 +229,239 @@ export default function ExitScreen() {
   };
 
   const remove = (stored: StoredExitPackage) => {
-    Alert.alert('Borrar plan', 'Solo se borra de este dispositivo.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Borrar',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            try {
-              await deleteExitPackage(stored.id);
-              setPackages(current =>
-                current.filter(item => item.id !== stored.id)
-              );
-            } catch (err) {
-              setError(errorMessage(err));
-            }
-          })();
-        },
-      },
-    ]);
+    Alert.alert(t("Borrar plan"), t("Solo se borra de este dispositivo."), [
+    { text: t("Cancelar"), style: 'cancel' },
+    {
+      text: t("Borrar"),
+      style: 'destructive',
+      onPress: () => {
+        void (async () => {
+          try {
+            await deleteExitPackage(stored.id);
+            setPackages((current) =>
+            current.filter((item) => item.id !== stored.id)
+            );
+          } catch (err) {
+            setError(errorMessage(err));
+          }
+        })();
+      }
+    }]
+    );
   };
 
   return (
     <SettingsScreen
-      title="Salida unilateral"
+      title={t("Salida unilateral")}
       onRefresh={() => void load()}
       refreshing={loading}
     >
-      <Notice tone="warning">
-        Es el último recurso si el operador deja de cofirmar. No sustituye al
-        envío onchain normal: es más lento, más caro y no debe usarse como
-        rutina.
+      <Notice tone="warning">{t("Es el último recurso si el operador deja de cofirmar. No sustituye al envío onchain normal: es más lento, más caro y no debe usarse como rutina.")}
+
+
+
       </Notice>
 
-      {error ? (
-        <ErrorBanner message={error} onDismiss={() => setError(null)} />
-      ) : null}
+      {error ?
+      <ErrorBanner message={error} onDismiss={() => setError(null)} /> :
+      null}
 
-      <SectionLabel>Fondo de salida</SectionLabel>
+      <SectionLabel>{t("Fondo de salida")}</SectionLabel>
       <Card
         title={
-          walletInfo
-            ? `${formatSats(walletInfo.balanceSats)} sats onchain`
-            : 'Cargando…'
+        walletInfo ? t("{0} sats onchain", [
+        formatSats(walletInfo.balanceSats)]) : t("Cargando…")
+
         }
-        subtitle="Las transacciones del unroll necesitan BTC onchain para pagar comisiones."
+        subtitle={t("Las transacciones del unroll necesitan BTC onchain para pagar comisiones.")}
       >
         <CopyField
-          label="Dirección para comisiones"
+          label={t("Dirección para comisiones")}
           value={walletInfo?.address ?? '—'}
         />
-        <Paragraph muted>
-          Es una P2TR derivada de tu semilla, distinta de la dirección de
-          boarding y de la dirección Arkade. Envía aquí BTC si quieres que la
-          salida pueda ejecutarse sin depender de nadie más.
+        <Paragraph muted>{t("Es una P2TR derivada de tu semilla, distinta de la dirección de boarding y de la dirección Arkade. Envía aquí BTC si quieres que la salida pueda ejecutarse sin depender de nadie más.")}
+
+
+
         </Paragraph>
       </Card>
 
-      <SectionLabel>Destino del rescate</SectionLabel>
+      <SectionLabel>{t("Destino del rescate")}</SectionLabel>
       <Field
-        label="Dirección onchain (opcional)"
+        label={t("Dirección onchain (opcional)")}
         value={sweepAddress}
         onChangeText={setSweepAddress}
-        placeholder={walletInfo?.address ?? 'bc1… / tb1…'}
+        placeholder={walletInfo?.address ?? t("bc1… / tb1…")}
         autoCapitalize="none"
         autoCorrect={false}
-        hint="Si lo dejas vacío, los fondos vuelven al fondo de salida. Usa una dirección externa si quieres que el plan sirva aunque pierdas la semilla."
+        hint={t("Si lo dejas vacío, los fondos vuelven al fondo de salida. Usa una dirección externa si quieres que el plan sirva aunque pierdas la semilla.")}
       />
 
       <Button
-        title="Calcular coste de salida"
+        title={t("Calcular coste de salida")}
         onPress={() => void estimate()}
         loading={quoting}
         disabled={quoting || preparing || Boolean(executingId)}
       />
 
-      {quote ? (
-        <Card title="Coste real" subtitle={`Fee rate ${quote.feeRate} sat/vB`}>
-          <Row label="Transacciones" value={String(quote.totals.txCount)} />
+      {quote ?
+      <Card title={t("Coste real")} subtitle={t("Fee rate {0} sat/vB", [quote.feeRate])}>
+          <Row label={t("Transacciones")} value={String(quote.totals.txCount)} />
           <Row
-            label="Comisión total"
-            value={`${formatSats(quote.totals.totalFeeSats)} sats`}
-          />
+          label={t("Comisión total")}
+          value={`${formatSats(quote.totals.totalFeeSats)} sats`}
+        />
           <Row
-            label="Necesitas onchain"
-            value={`${formatSats(quote.totals.fundingRequiredSats)} sats`}
-          />
+          label={t("Necesitas onchain")}
+          value={`${formatSats(quote.totals.fundingRequiredSats)} sats`}
+        />
           <Row
-            label="Saldo del fondo"
-            value={`${formatSats(quote.currentBalanceSats)} sats`}
-          />
+          label={t("Saldo del fondo")}
+          value={`${formatSats(quote.currentBalanceSats)} sats`}
+        />
           <Row
-            label="Falta depositar"
-            value={
-              quote.shortfallSats > 0
-                ? `${formatSats(quote.shortfallSats)} sats`
-                : 'Nada'
-            }
-          />
+          label={t("Falta depositar")}
+          value={
+          quote.shortfallSats > 0 ?
+          `${formatSats(quote.shortfallSats)} sats` : t("Nada")
+
+          }
+        />
           <Row
-            label="Recibirás"
-            value={`${formatSats(quote.totals.recoveredSats)} sats`}
-          />
-          {quote.vtxos.some(vtxo => vtxo.skipped) ? (
-            <Paragraph muted>
-              Algunas salidas virtuales se omiten por no compensar su salida:{' '}
-              {quote.vtxos
-                .filter(vtxo => vtxo.skipped)
-                .slice(0, 3)
-                .map(vtxo => vtxo.skipped)
-                .join(' · ')}
-            </Paragraph>
-          ) : null}
-        </Card>
-      ) : null}
+          label={t("Recibirás")}
+          value={`${formatSats(quote.totals.recoveredSats)} sats`}
+        />
+          {quote.vtxos.some((vtxo) => vtxo.skipped) ?
+        <Paragraph muted>{t("Algunas salidas virtuales se omiten por no compensar su salida:")}
+          {' '}
+              {quote.vtxos.
+          filter((vtxo) => vtxo.skipped).
+          slice(0, 3).
+          map((vtxo) => vtxo.skipped).
+          join(' · ')}
+            </Paragraph> :
+        null}
+        </Card> :
+      null}
 
       <Button
-        title="Preparar y guardar plan"
+        title={t("Preparar y guardar plan")}
         variant="secondary"
         onPress={() => void prepare()}
         loading={preparing}
         disabled={preparing || quoting || Boolean(executingId)}
       />
 
-      <Notice tone="info">
-        El plan se firma ahora pero no se difunde hasta que pulses Ejecutar. No
-        gasta BTC al prepararlo. Queda obsoleto si mueves o renuevas las salidas
-        virtuales incluidas.
+      <Notice tone="info">{t("El plan se firma ahora pero no se difunde hasta que pulses Ejecutar. No gasta BTC al prepararlo. Queda obsoleto si mueves o renuevas las salidas virtuales incluidas.")}
+
+
+
       </Notice>
 
-      <SectionLabel>Planes guardados</SectionLabel>
-      {packages.length === 0 ? (
-        <Paragraph muted>No hay planes guardados en este dispositivo.</Paragraph>
-      ) : (
-        <View style={styles.list}>
-          {packages.map(stored => {
-            const expired = isExpired(stored.validUntil);
-            const running = executingId === stored.id;
-            return (
-              <View key={stored.id} style={styles.card}>
+      <SectionLabel>{t("Planes guardados")}</SectionLabel>
+      {packages.length === 0 ?
+      <Paragraph muted>{t("No hay planes guardados en este dispositivo.")}</Paragraph> :
+
+      <View style={styles.list}>
+          {packages.map((stored) => {
+          const expired = isExpired(stored.validUntil);
+          const running = executingId === stored.id;
+          return (
+            <View key={stored.id} style={styles.card}>
                 <View style={styles.cardHeader}>
                   <Text style={styles.amount}>
                     {formatSats(stored.recoveredSats)} sats
                   </Text>
                   <Text style={[styles.state, expired && styles.expired]}>
-                    {expired ? 'Vencido' : 'Listo'}
+                    {expired ? t("Vencido") : t("Listo")}
                   </Text>
                 </View>
                 <Text style={styles.meta}>
-                  {stored.txCount} txs · fee {formatSats(stored.totalFeeSats)}{' '}
-                  sats · {new Date(stored.createdAt).toLocaleString()}
+                  {t("{0} txs · fee {1} sats · {2}", [
+                    stored.txCount,
+                    formatSats(stored.totalFeeSats),
+                    new Date(stored.createdAt).toLocaleString()
+                  ])}
                 </Text>
-                <Text style={styles.meta}>
-                  Vence: {dateLabel(stored.validUntil)}
+                <Text style={styles.meta}>{t("Vence:")}
+                {dateLabel(stored.validUntil)}
                 </Text>
                 <Text style={styles.address} numberOfLines={2}>
                   → {stored.sweepAddress}
                 </Text>
                 <View style={styles.actions}>
                   <Button
-                    title={running ? 'Ejecutando…' : 'Ejecutar'}
-                    onPress={() => execute(stored)}
-                    loading={running}
-                    disabled={expired || Boolean(executingId)}
-                  />
+                  title={running ? t("Ejecutando…") : t("Ejecutar")}
+                  onPress={() => execute(stored)}
+                  loading={running}
+                  disabled={expired || Boolean(executingId)}
+                />
                   <Button
-                    title="Compartir"
-                    variant="secondary"
-                    onPress={() => void share(stored)}
-                    disabled={Boolean(executingId)}
-                  />
+                  title={t("Compartir")}
+                  variant="secondary"
+                  onPress={() => void share(stored)}
+                  disabled={Boolean(executingId)}
+                />
                   <Button
-                    title="Borrar"
-                    variant="danger"
-                    onPress={() => remove(stored)}
-                    disabled={Boolean(executingId)}
-                  />
+                  title={t("Borrar")}
+                  variant="danger"
+                  onPress={() => remove(stored)}
+                  disabled={Boolean(executingId)}
+                />
                 </View>
-              </View>
-            );
-          })}
-        </View>
-      )}
+              </View>);
 
-      {executingId || log.length > 0 ? (
-        <Card title="Progreso de la salida">
-          {log.length === 0 ? (
-            <Paragraph muted>Esperando el primer paso…</Paragraph>
-          ) : (
-            log.map((line, index) => (
-              <Text key={`${index}-${line}`} style={styles.log}>
+        })}
+        </View>
+      }
+
+      {executingId || log.length > 0 ?
+      <Card title={t("Progreso de la salida")}>
+          {log.length === 0 ?
+        <Paragraph muted>{t("Esperando el primer paso…")}</Paragraph> :
+
+        log.map((line, index) =>
+        <Text key={`${index}-${line}`} style={styles.log}>
                 {line}
               </Text>
-            ))
-          )}
-          {executingId ? (
-            <>
+        )
+        }
+          {executingId ?
+        <>
               <Button
-                title="Detener"
-                variant="danger"
-                onPress={() => abortRef.current?.abort()}
-              />
-              <Paragraph muted>
-                Detener no revierte lo ya difundido. Puedes reanudar más tarde:
-                el ejecutor comprueba el estado de la cadena antes de repetir un
-                paso.
-              </Paragraph>
-            </>
-          ) : (
-            <Button
-              title="Ocultar progreso"
-              variant="secondary"
-              onPress={() => setLog([])}
-            />
-          )}
-        </Card>
-      ) : null}
+            title={t("Detener")}
+            variant="danger"
+            onPress={() => abortRef.current?.abort()}
+          />
+              <Paragraph muted>{t("Detener no revierte lo ya difundido. Puedes reanudar más tarde: el ejecutor comprueba el estado de la cadena antes de repetir un paso.")}
 
-      <Notice tone="danger">
-        El paquete no contiene tu semilla, pero cualquiera que lo tenga puede
-        difundirlo. Los fondos solo pueden ir a la dirección de rescate elegida.
-        Guárdalo en un lugar seguro y no lo compartas con desconocidos.
+
+
+          </Paragraph>
+            </> :
+
+        <Button
+          title={t("Ocultar progreso")}
+          variant="secondary"
+          onPress={() => setLog([])}
+        />
+        }
+        </Card> :
+      null}
+
+      <Notice tone="danger">{t("El paquete no contiene tu semilla, pero cualquiera que lo tenga puede difundirlo. Los fondos solo pueden ir a la dirección de rescate elegida. Guárdalo en un lugar seguro y no lo compartas con desconocidos.")}
+
+
+
       </Notice>
-    </SettingsScreen>
-  );
+    </SettingsScreen>);
+
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   list: {
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   card: {
     backgroundColor: colors.surface,
@@ -467,47 +469,47 @@ const createStyles = (colors: ThemeColors) =>
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     padding: spacing.md,
-    gap: 6,
+    gap: 6
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   amount: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   state: {
     color: colors.success,
     fontSize: 12,
     fontWeight: '800',
-    textTransform: 'uppercase',
+    textTransform: 'uppercase'
   },
   expired: {
-    color: colors.danger,
+    color: colors.danger
   },
   meta: {
     color: colors.textMuted,
     fontSize: 12,
-    lineHeight: 17,
+    lineHeight: 17
   },
   address: {
     color: colors.text,
     fontFamily: 'monospace',
     fontSize: 11,
-    lineHeight: 16,
+    lineHeight: 16
   },
   actions: {
     gap: spacing.sm,
-    marginTop: spacing.xs,
+    marginTop: spacing.xs
   },
   log: {
     color: colors.text,
     fontFamily: 'monospace',
     fontSize: 11,
-    lineHeight: 16,
-  },
+    lineHeight: 16
+  }
 });

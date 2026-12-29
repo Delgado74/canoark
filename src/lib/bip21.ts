@@ -3,16 +3,16 @@ import {
   invoiceAmountSats,
   isArkadeAddress,
   isLightningInvoice,
-  isOnchainAddress,
-} from './arkade/lightning';
-import { isLightningAddress } from './arkade/lnurl-pay';
+  isOnchainAddress } from
+'./arkade/lightning';
+import { isLightningAddress } from './arkade/lnurl-pay';import { t } from "./i18n";
 
 export type ParsedDestinationKind =
-  | 'arkade'
-  | 'lightning'
-  | 'lnurl'
-  | 'onchain'
-  | 'unknown';
+'arkade' |
+'lightning' |
+'lnurl' |
+'onchain' |
+'unknown';
 
 export type ParsedDestination = {
   /** Texto normalizado que se pasa al SDK. */
@@ -23,7 +23,7 @@ export type ParsedDestination = {
 };
 
 const stripScheme = (value: string, scheme: string): string =>
-  value.toLowerCase().startsWith(scheme) ? value.slice(scheme.length) : value;
+value.toLowerCase().startsWith(scheme) ? value.slice(scheme.length) : value;
 
 /**
  * Interpreta lo que el usuario pega o escanea:
@@ -40,18 +40,18 @@ export function parseDestination(input: string): ParsedDestination {
       const parsed = BIP21.parse(value);
       const params = parsed.params;
       const amountSats =
-        typeof params.amount === 'number' &&
-        Number.isFinite(params.amount) &&
-        params.amount > 0
-          ? Math.round(params.amount * 100_000_000)
-          : undefined;
+      typeof params.amount === 'number' &&
+      Number.isFinite(params.amount) &&
+      params.amount > 0 ?
+      Math.round(params.amount * 100_000_000) :
+      undefined;
       const ark = typeof params.ark === 'string' ? params.ark : undefined;
       const lightning =
-        typeof params.lightning === 'string'
-          ? params.lightning.trim().replace(/^lightning:/i, '')
-          : undefined;
+      typeof params.lightning === 'string' ?
+      params.lightning.trim().replace(/^lightning:/i, '') :
+      undefined;
       const address =
-        typeof params.address === 'string' ? params.address : undefined;
+      typeof params.address === 'string' ? params.address : undefined;
 
       if (ark && isArkadeAddress(ark)) {
         return { raw: ark, kind: 'arkade', amountSats };
@@ -63,7 +63,7 @@ export function parseDestination(input: string): ParsedDestination {
         return {
           raw: lightning,
           kind: isLightningInvoice(lightning) ? 'lightning' : 'unknown',
-          amountSats: amountSats ?? invoiceAmountSats(lightning),
+          amountSats: amountSats ?? invoiceAmountSats(lightning)
         };
       }
       if (address && isOnchainAddress(address)) {
@@ -82,7 +82,7 @@ export function parseDestination(input: string): ParsedDestination {
     return {
       raw: withoutLightning,
       kind: 'lightning',
-      amountSats: invoiceAmountSats(withoutLightning),
+      amountSats: invoiceAmountSats(withoutLightning)
     };
   }
   if (isArkadeAddress(value)) return { raw: value, kind: 'arkade' };
@@ -100,15 +100,15 @@ export function parseDestination(input: string): ParsedDestination {
 export function destinationKindLabel(kind: ParsedDestinationKind): string {
   switch (kind) {
     case 'arkade':
-      return 'Dirección Arkade';
+      return t("Dirección Arkade");
     case 'lightning':
-      return 'Factura Lightning';
+      return t("Factura Lightning");
     case 'lnurl':
-      return 'Lightning Address';
+      return t("Lightning Address");
     case 'onchain':
-      return 'Dirección onchain';
+      return t("Dirección onchain");
     default:
-      return 'Destino';
+      return t("Destino");
   }
 }
 
@@ -118,6 +118,6 @@ export function buildOnchainUri(address: string, sats: number): string {
   if (!sats || sats <= 0) return address;
   return BIP21.create({
     address,
-    amount: sats / 100_000_000,
+    amount: sats / 100_000_000
   });
 }

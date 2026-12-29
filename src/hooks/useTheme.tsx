@@ -11,12 +11,14 @@ import {
   type ThemeColors,
   type ThemeName,
 } from '../constants/theme';
+import type { Language } from '../lib/i18n';
 import { usePreferences } from './usePreferences';
 
 type ThemeContextValue = {
   name: ThemeName;
   colors: ThemeColors;
   isDark: boolean;
+  language: Language;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -24,6 +26,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { preferences } = usePreferences();
   const name = preferences.theme;
+  const language = preferences.language;
   useEffect(() => {
     // Alinea diálogos nativos, teclado y barras del sistema con el tema elegido.
     Appearance.setColorScheme(name);
@@ -33,8 +36,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       name,
       colors: themes[name],
       isDark: name === 'dark',
+      language,
     }),
-    [name]
+    [name, language]
   );
 
   return (
@@ -58,6 +62,8 @@ export function useTheme(): ThemeContextValue {
 export function useThemedStyles<T>(
   factory: (colors: ThemeColors) => T
 ): { colors: ThemeColors; styles: T } {
+  // Suscribe también a preferencias para que un cambio de idioma re-renderice.
+  usePreferences();
   const { colors } = useTheme();
   const styles = useMemo(() => factory(colors), [factory, colors]);
   return { colors, styles };

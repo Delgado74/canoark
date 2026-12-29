@@ -6,8 +6,8 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import {
   bytesToHex,
   hexToBytes,
-  utf8ToBytes,
-} from '@noble/hashes/utils.js';
+  utf8ToBytes } from
+'@noble/hashes/utils.js';
 import { ACTIVE_NETWORK } from '../../constants/network';
 
 /**
@@ -17,7 +17,7 @@ import { ACTIVE_NETWORK } from '../../constants/network';
  * Vive en su propia base de datos y con un único executor durante todo el
  * proceso, igual que las demás bases: dos conexiones al mismo archivo pueden
  * intercalar escrituras.
- */
+ */import { t } from "../i18n";
 export const APP_DB = 'canoark-app.db';
 
 /**
@@ -30,7 +30,7 @@ const NONCE_BYTES = 24;
 const KEY_BYTES = 32;
 
 const secureOptions: SecureStore.SecureStoreOptions = {
-  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY
 };
 
 export type NoteDirection = 'sent' | 'received';
@@ -105,24 +105,24 @@ function db(): SQLite.SQLiteDatabase {
   if (!database) {
     const opened = SQLite.openDatabaseSync(APP_DB);
     opened.execSync(INIT_SQL);
-    const columns = opened.getAllSync<{ name: string }>(
+    const columns = opened.getAllSync<{name: string;}>(
       'PRAGMA table_info(cash_tokens)'
     );
     needsCashMigration =
-      columns.length > 0 &&
-      !columns.some(column => column.name === 'token_hash');
+    columns.length > 0 &&
+    !columns.some((column) => column.name === 'token_hash');
     if (!needsCashMigration) {
       // Bases cifradas anteriores a la opción A: añade las columnas nuevas sin
       // perder los tokens guardados.
-      const existing = new Set(columns.map(column => column.name));
+      const existing = new Set(columns.map((column) => column.name));
       const additions: [string, string][] = [
-        ['action', "TEXT NOT NULL DEFAULT 'issued'"],
-        ['updated_at', 'INTEGER NOT NULL DEFAULT 0'],
-        ['funding_txid', 'TEXT'],
-        ['claim_txid', 'TEXT'],
-        ['issues_json', "TEXT NOT NULL DEFAULT '[]'"],
-        ['claims_json', "TEXT NOT NULL DEFAULT '[]'"],
-      ];
+      ['action', "TEXT NOT NULL DEFAULT 'issued'"],
+      ['updated_at', 'INTEGER NOT NULL DEFAULT 0'],
+      ['funding_txid', 'TEXT'],
+      ['claim_txid', 'TEXT'],
+      ['issues_json', "TEXT NOT NULL DEFAULT '[]'"],
+      ['claims_json', "TEXT NOT NULL DEFAULT '[]'"]];
+
       for (const [name, ddl] of additions) {
         if (!existing.has(name)) {
           opened.execSync(`ALTER TABLE cash_tokens ADD COLUMN ${name} ${ddl}`);
@@ -159,7 +159,7 @@ const toNote = (row: NoteRow): TransactionNote => ({
   direction: row.direction === 'received' ? 'received' : 'sent',
   amount: row.amount,
   createdAt: row.created_at,
-  updatedAt: row.updated_at,
+  updatedAt: row.updated_at
 });
 
 /**
@@ -219,7 +219,7 @@ export async function saveTransactionNote(params: {
 }): Promise<void> {
   const key = params.key.trim();
   const note = params.note.trim();
-  if (!key) throw new Error('La transacción no tiene identificador.');
+  if (!key) throw new Error(t("La transacción no tiene identificador."));
   if (!note) {
     await deleteTransactionNote(key);
     return;
@@ -236,14 +236,14 @@ export async function saveTransactionNote(params: {
        amount = excluded.amount,
        updated_at = excluded.updated_at`,
     [
-      ACTIVE_NETWORK.name,
-      key,
-      note,
-      params.direction,
-      Math.abs(Math.round(params.amount)),
-      params.createdAt || now,
-      now,
-    ]
+    ACTIVE_NETWORK.name,
+    key,
+    note,
+    params.direction,
+    Math.abs(Math.round(params.amount)),
+    params.createdAt || now,
+    now]
+
   );
 }
 
@@ -259,17 +259,17 @@ export async function deleteTransactionNote(key: string): Promise<void> {
 /* ------------------------------------------------------------------ */
 
 export type CashTokenStatus =
-  | 'available'
-  | 'claimed'
-  | 'recovering'
-  | 'expired'
-  | 'exited'
-  | 'unissued';
+'available' |
+'claimed' |
+'recovering' |
+'expired' |
+'exited' |
+'unissued';
 
 export type CashTokenAction = 'issued' | 'claimed';
 
 /** Importe de la parte del vale que movió una transacción concreta. */
-export type CashTokenTx = { txid: string; amount: number };
+export type CashTokenTx = {txid: string;amount: number;};
 
 export type SavedCashToken = {
   /** Hash del token: identifica el registro aunque el secreto se haya borrado. */
@@ -326,39 +326,39 @@ let cashKeyPromise: Promise<Uint8Array> | null = null;
 let cashReadyPromise: Promise<Uint8Array> | null = null;
 
 const CASH_STATUSES: CashTokenStatus[] = [
-  'available',
-  'claimed',
-  'recovering',
-  'expired',
-  'exited',
-  'unissued',
-];
+'available',
+'claimed',
+'recovering',
+'expired',
+'exited',
+'unissued'];
+
 
 function normalizeCashStatus(value: string): CashTokenStatus {
   if (value === 'active') return 'available';
-  return CASH_STATUSES.includes(value as CashTokenStatus)
-    ? (value as CashTokenStatus)
-    : 'available';
+  return CASH_STATUSES.includes(value as CashTokenStatus) ?
+  value as CashTokenStatus :
+  'available';
 }
 
 function parseCashTxs(raw: string): CashTokenTx[] {
   try {
     const parsed: unknown = JSON.parse(raw || '[]');
     if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map(entry => {
-        if (!entry || typeof entry !== 'object') return null;
-        const { txid, amount } = entry as { txid?: unknown; amount?: unknown };
-        if (typeof txid !== 'string' || !txid) return null;
-        return {
-          txid,
-          amount:
-            typeof amount === 'number' && Number.isFinite(amount)
-              ? Math.round(amount)
-              : 0,
-        };
-      })
-      .filter((entry): entry is CashTokenTx => entry !== null);
+    return parsed.
+    map((entry) => {
+      if (!entry || typeof entry !== 'object') return null;
+      const { txid, amount } = entry as {txid?: unknown;amount?: unknown;};
+      if (typeof txid !== 'string' || !txid) return null;
+      return {
+        txid,
+        amount:
+        typeof amount === 'number' && Number.isFinite(amount) ?
+        Math.round(amount) :
+        0
+      };
+    }).
+    filter((entry): entry is CashTokenTx => entry !== null);
   } catch {
     return [];
   }
@@ -373,7 +373,7 @@ function getCashKey(): Promise<Uint8Array> {
     if (stored) {
       const key = hexToBytes(stored);
       if (key.length !== KEY_BYTES) {
-        throw new Error('La clave local de los vales no es válida.');
+        throw new Error(t("La clave local de los vales no es válida."));
       }
       return key;
     }
@@ -381,7 +381,7 @@ function getCashKey(): Promise<Uint8Array> {
     const key = Crypto.getRandomBytes(KEY_BYTES);
     await SecureStore.setItemAsync(CASH_KEY, bytesToHex(key), secureOptions);
     return key;
-  })().catch(error => {
+  })().catch((error) => {
     cashKeyPromise = null;
     throw error;
   });
@@ -390,18 +390,18 @@ function getCashKey(): Promise<Uint8Array> {
 }
 
 const tokenHash = (token: string): string =>
-  bytesToHex(sha256(utf8ToBytes(token)));
+bytesToHex(sha256(utf8ToBytes(token)));
 
 function encryptToken(
-  token: string,
-  key: Uint8Array
-): { nonce: string; ciphertext: string } {
+token: string,
+key: Uint8Array)
+: {nonce: string;ciphertext: string;} {
   const nonce = Crypto.getRandomBytes(NONCE_BYTES);
   return {
     nonce: bytesToHex(nonce),
     ciphertext: bytesToHex(
       xchacha20poly1305(key, nonce).encrypt(utf8ToBytes(token))
-    ),
+    )
   };
 }
 
@@ -410,7 +410,7 @@ function decryptToken(row: CashRow, key: Uint8Array): string | null {
   const plaintext = xchacha20poly1305(key, hexToBytes(row.nonce)).decrypt(
     hexToBytes(row.ciphertext)
   );
-  return Array.from(plaintext, byte => String.fromCharCode(byte)).join('');
+  return Array.from(plaintext, (byte) => String.fromCharCode(byte)).join('');
 }
 
 const toCash = (row: CashRow, key: Uint8Array): SavedCashToken => ({
@@ -426,7 +426,7 @@ const toCash = (row: CashRow, key: Uint8Array): SavedCashToken => ({
   claims: parseCashTxs(row.claims_json),
   createdAt: row.created_at,
   claimedAt: row.claimed_at,
-  updatedAt: row.updated_at || row.created_at,
+  updatedAt: row.updated_at || row.created_at
 });
 
 /**
@@ -441,12 +441,12 @@ async function migrateCashTokens(key: Uint8Array): Promise<void> {
        FROM cash_tokens`
   );
 
-  const encrypted = legacy.map(row => {
+  const encrypted = legacy.map((row) => {
     const status = normalizeCashStatus(row.status);
     const secret =
-      status === 'claimed' || status === 'exited'
-        ? { nonce: '', ciphertext: '' }
-        : encryptToken(row.token, key);
+    status === 'claimed' || status === 'exited' ?
+    { nonce: '', ciphertext: '' } :
+    encryptToken(row.token, key);
     return {
       hash: tokenHash(row.token),
       network: row.network,
@@ -455,7 +455,7 @@ async function migrateCashTokens(key: Uint8Array): Promise<void> {
       status,
       createdAt: row.created_at,
       claimedAt: row.claimed_at,
-      ...secret,
+      ...secret
     };
   });
 
@@ -472,17 +472,17 @@ async function migrateCashTokens(key: Uint8Array): Promise<void> {
             claims_json, nonce, ciphertext)
          VALUES (?, ?, ?, ?, ?, 'issued', ?, ?, ?, NULL, NULL, '[]', '[]', ?, ?)`,
         [
-          row.hash,
-          row.network,
-          row.amount,
-          row.note,
-          row.status,
-          row.createdAt,
-          row.claimedAt,
-          row.createdAt,
-          row.nonce,
-          row.ciphertext,
-        ]
+        row.hash,
+        row.network,
+        row.amount,
+        row.note,
+        row.status,
+        row.createdAt,
+        row.claimedAt,
+        row.createdAt,
+        row.nonce,
+        row.ciphertext]
+
       );
     }
     database.execSync('DROP TABLE cash_tokens_legacy');
@@ -500,7 +500,7 @@ function ensureCashReady(): Promise<Uint8Array> {
       const key = await getCashKey();
       if (needsCashMigration) await migrateCashTokens(key);
       return key;
-    })().catch(error => {
+    })().catch((error) => {
       cashReadyPromise = null;
       throw error;
     });
@@ -534,16 +534,16 @@ export async function saveCashToken(params: {
        nonce = CASE WHEN cash_tokens.ciphertext = '' THEN excluded.nonce ELSE cash_tokens.nonce END,
        ciphertext = CASE WHEN cash_tokens.ciphertext = '' THEN excluded.ciphertext ELSE cash_tokens.ciphertext END`,
     [
-      tokenHash(token),
-      ACTIVE_NETWORK.name,
-      Math.round(params.amount),
-      params.note?.trim() ?? '',
-      params.action === 'claimed' ? 'claimed' : 'issued',
-      now,
-      now,
-      nonce,
-      ciphertext,
-    ]
+    tokenHash(token),
+    ACTIVE_NETWORK.name,
+    Math.round(params.amount),
+    params.note?.trim() ?? '',
+    params.action === 'claimed' ? 'claimed' : 'issued',
+    now,
+    now,
+    nonce,
+    ciphertext]
+
   );
 }
 
@@ -558,12 +558,12 @@ export async function listCashTokens(): Promise<SavedCashToken[]> {
       ORDER BY created_at DESC`,
     [ACTIVE_NETWORK.name]
   );
-  return rows.map(row => toCash(row, key));
+  return rows.map((row) => toCash(row, key));
 }
 
 export async function findCashTokenById(
-  id: string
-): Promise<SavedCashToken | null> {
+id: string)
+: Promise<SavedCashToken | null> {
   const key = await ensureCashReady();
   const row = await db().getFirstAsync<CashRow>(
     `SELECT token_hash, amount, note, status, action, created_at, claimed_at,
@@ -583,9 +583,9 @@ export async function findCashTokenById(
  * el historial se conserva, pero el secreto deja de estar en el dispositivo.
  */
 export async function updateCashTokenStatus(
-  target: { id?: string; token?: string },
-  update: CashStatusUpdate
-): Promise<void> {
+target: {id?: string;token?: string;},
+update: CashStatusUpdate)
+: Promise<void> {
   await ensureCashReady();
   const id = target.id ?? (target.token ? tokenHash(target.token.trim()) : '');
   if (!id) return;
@@ -593,13 +593,13 @@ export async function updateCashTokenStatus(
   const now = Date.now();
   const terminal = update.status === 'claimed' || update.status === 'exited';
   const issuesJson =
-    update.issues && update.issues.length > 0
-      ? JSON.stringify(update.issues)
-      : null;
+  update.issues && update.issues.length > 0 ?
+  JSON.stringify(update.issues) :
+  null;
   const claimsJson =
-    update.claims && update.claims.length > 0
-      ? JSON.stringify(update.claims)
-      : null;
+  update.claims && update.claims.length > 0 ?
+  JSON.stringify(update.claims) :
+  null;
   const fundingTxid = update.issues?.[0]?.txid ?? null;
   const claimTxid = update.claims?.[0]?.txid ?? null;
 
@@ -631,30 +631,30 @@ export async function updateCashTokenStatus(
             ciphertext = CASE WHEN ? THEN '' ELSE ciphertext END
       WHERE network = ? AND token_hash = ?`,
     [
-      update.status,
-      now,
-      update.status,
-      now,
-      fundingTxid,
-      fundingTxid,
-      claimTxid,
-      claimTxid,
-      issuesJson,
-      issuesJson,
-      claimsJson,
-      claimsJson,
-      terminal ? 1 : 0,
-      terminal ? 1 : 0,
-      ACTIVE_NETWORK.name,
-      id,
-    ]
+    update.status,
+    now,
+    update.status,
+    now,
+    fundingTxid,
+    fundingTxid,
+    claimTxid,
+    claimTxid,
+    issuesJson,
+    issuesJson,
+    claimsJson,
+    claimsJson,
+    terminal ? 1 : 0,
+    terminal ? 1 : 0,
+    ACTIVE_NETWORK.name,
+    id]
+
   );
 }
 
 export async function markCashClaimed(
-  token: string,
-  params?: { claims?: CashTokenTx[] }
-): Promise<void> {
+token: string,
+params?: {claims?: CashTokenTx[];})
+: Promise<void> {
   await updateCashTokenStatus(
     { token },
     { status: 'claimed', claims: params?.claims }
@@ -720,7 +720,7 @@ const toExitPackage = (row: ExitRow): StoredExitPackage => ({
   txCount: row.tx_count,
   totalFeeSats: row.total_fee_sats,
   fundingRequiredSats: row.funding_required_sats,
-  recoveredSats: row.recovered_sats,
+  recoveredSats: row.recovered_sats
 });
 
 export async function saveExitPackage(params: {
@@ -733,7 +733,7 @@ export async function saveExitPackage(params: {
   recoveredSats: number;
 }): Promise<StoredExitPackage> {
   const envelope = params.envelope.trim();
-  if (!envelope) throw new Error('El paquete de salida está vacío.');
+  if (!envelope) throw new Error(t("El paquete de salida está vacío."));
 
   const row: StoredExitPackage = {
     id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
@@ -744,7 +744,7 @@ export async function saveExitPackage(params: {
     txCount: params.txCount,
     totalFeeSats: params.totalFeeSats,
     fundingRequiredSats: params.fundingRequiredSats,
-    recoveredSats: params.recoveredSats,
+    recoveredSats: params.recoveredSats
   };
 
   await db().runAsync(
@@ -753,17 +753,17 @@ export async function saveExitPackage(params: {
         tx_count, total_fee_sats, funding_required_sats, recovered_sats)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
-      row.id,
-      ACTIVE_NETWORK.name,
-      row.envelope,
-      row.sweepAddress,
-      row.createdAt,
-      row.validUntil,
-      row.txCount,
-      row.totalFeeSats,
-      row.fundingRequiredSats,
-      row.recoveredSats,
-    ]
+    row.id,
+    ACTIVE_NETWORK.name,
+    row.envelope,
+    row.sweepAddress,
+    row.createdAt,
+    row.validUntil,
+    row.txCount,
+    row.totalFeeSats,
+    row.fundingRequiredSats,
+    row.recoveredSats]
+
   );
 
   return row;
@@ -796,18 +796,18 @@ export function closeAppDatabase(): void {
   const pendingKey = cashKeyPromise;
   cashKeyPromise = null;
   if (pendingKey) {
-    void pendingKey
-      .then(key => {
-        key.fill(0);
-      })
-      .catch(() => undefined);
+    void pendingKey.
+    then((key) => {
+      key.fill(0);
+    }).
+    catch(() => undefined);
   }
   try {
     current?.closeSync();
   } catch {
+
     // Si había una consulta en curso, no impedir el cierre/borrado posterior.
-  }
-}
+  }}
 
 /** Borra notas y vales guardados. Tras crear/restaurar o eliminar la wallet. */
 export async function wipeAppDatabase(): Promise<void> {

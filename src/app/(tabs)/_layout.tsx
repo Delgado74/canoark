@@ -4,13 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../components/Icon';
 import { spacing } from '../../constants/theme';
 import { useTheme } from '../../hooks/useTheme';
-import { useWallet } from '../../hooks/useWallet';
+import { useWallet } from '../../hooks/useWallet';import { t } from "../../lib/i18n";
 
 const icon = (name: IconName) =>
-  function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    const { colors } = useTheme();
-    return <Icon name={name} size={size} color={color ?? colors.textMuted} />;
-  };
+function TabIcon({ color, size }: {color: ColorValue;size: number;}) {
+  const { colors } = useTheme();
+  return <Icon name={name} size={size} color={color ?? colors.textMuted} />;
+};
 
 export default function TabsLayout() {
   const { status } = useWallet();
@@ -34,34 +34,34 @@ export default function TabsLayout() {
           borderTopWidth: 1,
           height: 54 + bottomPadding,
           paddingTop: spacing.xs,
-          paddingBottom: bottomPadding,
+          paddingBottom: bottomPadding
         },
         tabBarItemStyle: {
-          paddingVertical: 2,
+          paddingVertical: 2
         },
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: '700',
+          fontWeight: '700'
         },
         sceneStyle: { backgroundColor: colors.background },
-        tabBarHideOnKeyboard: true,
+        tabBarHideOnKeyboard: true
       }}
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'Billetera', tabBarIcon: icon('wallet-outline') }}
+        options={{ title: t("Billetera"), tabBarIcon: icon('wallet-outline') }}
       />
       <Tabs.Screen
         name="history"
-        options={{ title: 'Historial', tabBarIcon: icon('time-outline') }}
+        options={{ title: t("Historial"), tabBarIcon: icon('time-outline') }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          title: 'Configuración',
-          tabBarIcon: icon('settings-outline'),
+          title: t("Configuración"),
+          tabBarIcon: icon('settings-outline')
         }}
       />
-    </Tabs>
-  );
+    </Tabs>);
+
 }

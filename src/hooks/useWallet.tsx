@@ -5,8 +5,8 @@ import {
   useEffect,
   useRef,
   useState,
-  type ReactNode,
-} from 'react';
+  type ReactNode } from
+'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import type { PayResult } from '@arkade-os/swap';
 import {
@@ -24,8 +24,8 @@ import {
   type ExtendedCoin,
   type NormalizedExtendedVirtualCoin,
   type RelativeTimelock,
-  type WalletBalance,
-} from '@arkade-os/sdk';
+  type WalletBalance } from
+'@arkade-os/sdk';
 import { ACTIVE_NETWORK, type NetworkConfig } from '../constants/network';
 import type { BalanceView, CoinView } from '../types/wallet';
 import { usePreferences } from './usePreferences';
@@ -33,8 +33,8 @@ import {
   closeArkadeSession,
   getArkadeSession,
   openArkadeSession,
-  type ArkadeSession,
-} from '../lib/arkade/client';
+  type ArkadeSession } from
+'../lib/arkade/client';
 import {
   canUseBiometrics,
   changeWalletPassphrase,
@@ -51,8 +51,8 @@ import {
   savePassphraseForUnlock,
   type ChangePassphraseResult,
   type CreateWalletResult,
-  type SavedPassphraseMode,
-} from '../lib/arkade/identity';
+  type SavedPassphraseMode } from
+'../lib/arkade/identity';
 import {
   forgetLnurlSecrets,
   hasPendingSwaps,
@@ -60,52 +60,52 @@ import {
   isOnchainAddress,
   payThroughSolver,
   receiveLightning,
-  watchSwap,
-} from '../lib/arkade/lightning';
+  watchSwap } from
+'../lib/arkade/lightning';
 import {
   consolidateVtxos as consolidateWalletVtxos,
   planVtxoConsolidation,
   quoteCollaborativeExit,
   sendCollaborativeExit,
   type CollaborativeExitPlan,
-  type ConsolidationPlan,
-} from '../lib/arkade/offboard';
+  type ConsolidationPlan } from
+'../lib/arkade/offboard';
 import {
   estimateExit,
   executeExitPackage as runExitPackage,
-  prepareExit,
-} from '../lib/arkade/exit';
+  prepareExit } from
+'../lib/arkade/exit';
 import {
   closeAppDatabase,
   deleteExitPackage as deleteStoredExitPackage,
   listExitPackages as listStoredExitPackages,
   saveExitPackage,
-  type StoredExitPackage,
-} from '../lib/storage/appData';
+  type StoredExitPackage } from
+'../lib/storage/appData';
 import { bareAssetId } from '../lib/arkade/assetInfo';
 import { wipeStorageDatabases } from '../lib/storage/sqlite';
 import {
   clearWalletMode,
   loadWalletMode,
   saveWalletMode,
-  type WalletMode,
-} from '../lib/arkade/walletMode';
-import { errorMessage, formatSats } from '../lib/format';
+  type WalletMode } from
+'../lib/arkade/walletMode';
+import { errorMessage, formatSats } from '../lib/format';import { t } from "../lib/i18n";
 
 export type WalletStatus = 'loading' | 'empty' | 'locked' | 'unlocked';
 
 export type SendOutcome =
-  | { kind: 'arkade'; txid: string }
-  | {
-      kind: 'onchain';
-      txid: string;
-      feeSats: number;
-      changeSats: number;
-    }
-  | PayResult;
+{kind: 'arkade';txid: string;} |
+{
+  kind: 'onchain';
+  txid: string;
+  feeSats: number;
+  changeSats: number;
+} |
+PayResult;
 
 /** Activo que llegó con un pago recibido. */
-export type ReceivedAssetLine = { assetId: string; amount: bigint };
+export type ReceivedAssetLine = {assetId: string;amount: bigint;};
 
 /**
  * Aviso de fondos entrantes. Se calcula comparando el saldo anterior con el
@@ -170,19 +170,19 @@ type WalletContextValue = {
   }) => Promise<void>;
   /** Guarda la contraseña (verificada) para desbloquear sin escribirla. */
   savePassphrase: (
-    passphrase: string,
-    options?: { useBiometrics?: boolean }
-  ) => Promise<SavedPassphraseMode>;
+  passphrase: string,
+  options?: {useBiometrics?: boolean;})
+  => Promise<SavedPassphraseMode>;
   /** Olvida la contraseña guardada. */
   forgetSavedPassphrase: () => Promise<void>;
   lock: () => Promise<void>;
   wipe: () => Promise<void>;
   refresh: () => Promise<void>;
   sendPayment: (
-    destination: string,
-    amountSats: number,
-    maxFeeSats: number
-  ) => Promise<SendOutcome>;
+  destination: string,
+  amountSats: number,
+  maxFeeSats: number)
+  => Promise<SendOutcome>;
   /**
    * Envía unidades de un activo Arkade a otra dirección Arkade. El activo
    * viaja en una salida virtual que lleva además los sats de portador (dust)
@@ -192,15 +192,15 @@ type WalletContextValue = {
     assetId: string;
     amount: bigint;
     address: string;
-  }) => Promise<{ txid: string }>;
+  }) => Promise<{txid: string;}>;
   createInvoice: (amountSats: number) => Promise<{
     id: string;
     invoice: string;
   }>;
   watchOutcome: (
-    swapId: string,
-    onOutcome: (outcome: string) => void
-  ) => () => void;
+  swapId: string,
+  onOutcome: (outcome: string) => void)
+  => () => void;
   /** Solo disponible con la billetera desbloqueada. */
   revealMnemonic: () => string | null;
   /** Recarga los coins (salidas virtuales + outputs onchain de boarding) bajo demanda. */
@@ -236,17 +236,17 @@ type WalletContextValue = {
    * `savePassphrase` es true, actualiza también la contraseña guardada.
    */
   changePassphrase: (
-    currentPassphrase: string,
-    nextPassphrase: string,
-    savePassphrase: boolean
-  ) => Promise<ChangePassphraseResult>;
+  currentPassphrase: string,
+  nextPassphrase: string,
+  savePassphrase: boolean)
+  => Promise<ChangePassphraseResult>;
   /** Cotiza una salida onchain sin aplicar el techo de comisión. */
   quoteOnchainSend: (
-    destination: string,
-    amountSats: number
-  ) => Promise<CollaborativeExitPlan>;
+  destination: string,
+  amountSats: number)
+  => Promise<CollaborativeExitPlan>;
   /** Dirección P2TR de la misma semilla que paga los fees de una salida unilateral. */
-  getExitWallet: () => Promise<{ address: string; balanceSats: number }>;
+  getExitWallet: () => Promise<{address: string;balanceSats: number;}>;
   /** Cotiza el unroll + sweep de todas las salidas virtuales gastables. */
   estimateUnilateralExit: (sweepAddress?: string) => Promise<ExitQuote>;
   /** Prefirma el paquete de salida y lo guarda en este dispositivo. */
@@ -255,10 +255,10 @@ type WalletContextValue = {
   deleteExitPackage: (id: string) => Promise<void>;
   /** Ejecuta un paquete con el executor sin claves; se puede reanudar. */
   executeExitPackage: (
-    stored: StoredExitPackage,
-    onEvent?: (event: ExecutorEvent) => void,
-    signal?: AbortSignal
-  ) => Promise<void>;
+  stored: StoredExitPackage,
+  onEvent?: (event: ExecutorEvent) => void,
+  signal?: AbortSignal)
+  => Promise<void>;
   quoteVtxoConsolidation: () => Promise<ConsolidationPlan>;
   consolidateVtxos: () => Promise<{
     txid: string;
@@ -293,7 +293,7 @@ const WalletContext = createContext<WalletContextValue | null>(null);
 
 /** Hex de un script, sin depender de utilidades externas al SDK. */
 const toHex = (bytes: Uint8Array): string =>
-  Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 /**
  * El timelock de salida más corto del boarding UTXO, que es el que decide si
@@ -301,13 +301,13 @@ const toHex = (bytes: Uint8Array): string =>
  * `isExpiredUtxo` de Arkade Wallet.
  */
 function earliestBoardingTimelock(
-  utxo: ExtendedCoin
-): RelativeTimelock | undefined {
+utxo: ExtendedCoin)
+: RelativeTimelock | undefined {
   let earliest: RelativeTimelock | undefined;
   for (const path of VtxoScript.decode(utxo.tapTree).exitPaths()) {
-    earliest = !earliest || path.params.timelock.value < earliest.value
-      ? path.params.timelock
-      : earliest;
+    earliest = !earliest || path.params.timelock.value < earliest.value ?
+    path.params.timelock :
+    earliest;
   }
   return earliest;
 }
@@ -325,23 +325,23 @@ const OUTPUT_FEE_ROUNDS = 8;
  * vez se queda corto. Misma lógica que `outputAfterItsFee` de Arkade Wallet.
  */
 function outputAfterItsFee(
-  estimator: Estimator,
-  address: string,
-  amount: number
-): number {
+estimator: Estimator,
+address: string,
+amount: number)
+: number {
   const script = toHex(ArkAddress.decode(address).pkScript);
   let out = amount;
   for (let round = 0; round < OUTPUT_FEE_ROUNDS; round++) {
     const next =
-      amount -
-      estimator.evalOffchainOutput({
-        amount: BigInt(Math.max(out, 0)),
-        script,
-      }).satoshis;
+    amount -
+    estimator.evalOffchainOutput({
+      amount: BigInt(Math.max(out, 0)),
+      script
+    }).satoshis;
     if (next === out) return Math.max(out, 0);
     out = next;
   }
-  throw new Error(`La comisión de salida no cuadra para ${amount} sats.`);
+  throw new Error(t("La comisión de salida no cuadra para {0} sats.", [amount]));
 }
 
 const toBalanceView = (raw: WalletBalance): BalanceView => ({
@@ -352,9 +352,9 @@ const toBalanceView = (raw: WalletBalance): BalanceView => ({
   boarding: raw.boarding.total,
   boardingConfirmed: raw.boarding.confirmed,
   boardingUnconfirmed: raw.boarding.unconfirmed,
-  assets: raw.availableAssets
-    .filter(asset => asset.amount > 0n)
-    .map(asset => ({ assetId: asset.assetId, amount: asset.amount })),
+  assets: raw.availableAssets.
+  filter((asset) => asset.amount > 0n).
+  map((asset) => ({ assetId: asset.assetId, amount: asset.amount }))
 });
 
 const vtxoStatus = (vtxo: NormalizedExtendedVirtualCoin): CoinView['status'] => {
@@ -368,11 +368,11 @@ const vtxoStatus = (vtxo: NormalizedExtendedVirtualCoin): CoinView['status'] => 
 };
 
 function toCoinViews(
-  vtxos: NormalizedExtendedVirtualCoin[],
-  boarding: ExtendedCoin[],
-  boardingExitDelay: number
-): CoinView[] {
-  const virtual = vtxos.map<CoinView>(vtxo => ({
+vtxos: NormalizedExtendedVirtualCoin[],
+boarding: ExtendedCoin[],
+boardingExitDelay: number)
+: CoinView[] {
+  const virtual = vtxos.map<CoinView>((vtxo) => ({
     id: `vtxo:${vtxo.txid}:${vtxo.vout}`,
     kind: 'vtxo',
     value: vtxo.value,
@@ -382,24 +382,24 @@ function toCoinViews(
     createdAt: vtxo.createdAt ? vtxo.createdAt.getTime() : null,
     status: vtxoStatus(vtxo),
     isSpent: Boolean(vtxo.isSpent),
-    isSwept: Boolean(vtxo.isSwept),
+    isSwept: Boolean(vtxo.isSwept)
   }));
 
-  const onchain = boarding.map<CoinView>(utxo => ({
+  const onchain = boarding.map<CoinView>((utxo) => ({
     id: `boarding:${utxo.txid}:${utxo.vout}`,
     kind: 'boarding',
     value: utxo.value,
     txid: utxo.txid,
     vout: utxo.vout,
-    expiresAt: utxo.status.block_time
-      ? (utxo.status.block_time + boardingExitDelay) * 1000
-      : null,
-    createdAt: utxo.status.block_time
-      ? utxo.status.block_time * 1000
-      : null,
+    expiresAt: utxo.status.block_time ?
+    (utxo.status.block_time + boardingExitDelay) * 1000 :
+    null,
+    createdAt: utxo.status.block_time ?
+    utxo.status.block_time * 1000 :
+    null,
     status: utxo.status.confirmed ? 'settled' : 'unconfirmed',
     isSpent: false,
-    isSwept: false,
+    isSwept: false
   }));
 
   return [...virtual, ...onchain].sort((a, b) => b.value - a.value);
@@ -412,22 +412,22 @@ function toCoinViews(
  */
 function sameBalance(a: BalanceView, b: BalanceView): boolean {
   if (
-    a.available !== b.available ||
-    a.settled !== b.settled ||
-    a.preconfirmed !== b.preconfirmed ||
-    a.recoverable !== b.recoverable ||
-    a.boarding !== b.boarding ||
-    a.boardingConfirmed !== b.boardingConfirmed ||
-    a.boardingUnconfirmed !== b.boardingUnconfirmed ||
-    a.assets.length !== b.assets.length
-  ) {
+  a.available !== b.available ||
+  a.settled !== b.settled ||
+  a.preconfirmed !== b.preconfirmed ||
+  a.recoverable !== b.recoverable ||
+  a.boarding !== b.boarding ||
+  a.boardingConfirmed !== b.boardingConfirmed ||
+  a.boardingUnconfirmed !== b.boardingUnconfirmed ||
+  a.assets.length !== b.assets.length)
+  {
     return false;
   }
   for (let i = 0; i < a.assets.length; i++) {
     if (
-      a.assets[i].assetId !== b.assets[i].assetId ||
-      a.assets[i].amount !== b.assets[i].amount
-    ) {
+    a.assets[i].assetId !== b.assets[i].assetId ||
+    a.assets[i].amount !== b.assets[i].amount)
+    {
       return false;
     }
   }
@@ -440,17 +440,17 @@ function sameCoins(a: CoinView[], b: CoinView[]): boolean {
     const x = a[i];
     const y = b[i];
     if (
-      x.id !== y.id ||
-      x.kind !== y.kind ||
-      x.value !== y.value ||
-      x.txid !== y.txid ||
-      x.vout !== y.vout ||
-      x.expiresAt !== y.expiresAt ||
-      x.createdAt !== y.createdAt ||
-      x.status !== y.status ||
-      x.isSpent !== y.isSpent ||
-      x.isSwept !== y.isSwept
-    ) {
+    x.id !== y.id ||
+    x.kind !== y.kind ||
+    x.value !== y.value ||
+    x.txid !== y.txid ||
+    x.vout !== y.vout ||
+    x.expiresAt !== y.expiresAt ||
+    x.createdAt !== y.createdAt ||
+    x.status !== y.status ||
+    x.isSpent !== y.isSpent ||
+    x.isSwept !== y.isSwept)
+    {
       return false;
     }
   }
@@ -463,15 +463,15 @@ function sameHistory(a: ArkTransaction[], b: ArkTransaction[]): boolean {
     const x = a[i];
     const y = b[i];
     if (
-      x.type !== y.type ||
-      x.amount !== y.amount ||
-      x.settled !== y.settled ||
-      x.createdAt !== y.createdAt ||
-      x.tag !== y.tag ||
-      x.key.arkTxid !== y.key.arkTxid ||
-      x.key.boardingTxid !== y.key.boardingTxid ||
-      x.key.commitmentTxid !== y.key.commitmentTxid
-    ) {
+    x.type !== y.type ||
+    x.amount !== y.amount ||
+    x.settled !== y.settled ||
+    x.createdAt !== y.createdAt ||
+    x.tag !== y.tag ||
+    x.key.arkTxid !== y.key.arkTxid ||
+    x.key.boardingTxid !== y.key.boardingTxid ||
+    x.key.commitmentTxid !== y.key.commitmentTxid)
+    {
       return false;
     }
     const xa = x.assets ?? [];
@@ -479,9 +479,9 @@ function sameHistory(a: ArkTransaction[], b: ArkTransaction[]): boolean {
     if (xa.length !== ya.length) return false;
     for (let j = 0; j < xa.length; j++) {
       if (
-        xa[j].assetId !== ya[j].assetId ||
-        xa[j].amount !== ya[j].amount
-      ) {
+      xa[j].assetId !== ya[j].assetId ||
+      xa[j].amount !== ya[j].amount)
+      {
         return false;
       }
     }
@@ -505,17 +505,17 @@ const INCOMING_DEBOUNCE_MS = 1200;
 
 /** Une los activos de dos avisos consecutivos. */
 function mergeReceivedAssets(
-  a: ReceivedAssetLine[],
-  b: ReceivedAssetLine[]
-): ReceivedAssetLine[] {
-  const merged = new Map(a.map(line => [line.assetId, line.amount] as const));
+a: ReceivedAssetLine[],
+b: ReceivedAssetLine[])
+: ReceivedAssetLine[] {
+  const merged = new Map(a.map((line) => [line.assetId, line.amount] as const));
   for (const line of b) {
     merged.set(line.assetId, (merged.get(line.assetId) ?? 0n) + line.amount);
   }
   return Array.from(merged, ([assetId, amount]) => ({ assetId, amount }));
 }
 
-export function WalletProvider({ children }: { children: ReactNode }) {
+export function WalletProvider({ children }: {children: ReactNode;}) {
   const { preferences } = usePreferences();
   const relockAfterMs = preferences.autoLockMinutes * 60 * 1000;
   const [status, setStatus] = useState<WalletStatus>('loading');
@@ -533,13 +533,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [coinsLoaded, setCoinsLoaded] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
   const [savedPassphraseMode, setSavedPassphraseMode] =
-    useState<SavedPassphraseMode>('none');
+  useState<SavedPassphraseMode>('none');
   const biometricEnabled = savedPassphraseMode === 'biometric';
   const [biometricAvailable] = useState(() => canUseBiometrics());
   const [walletMode, setWalletModeState] = useState<WalletMode>('static');
   const [cashDustSats, setCashDustSats] = useState(330);
   const [receivedPayment, setReceivedPayment] =
-    useState<ReceivedPayment | null>(null);
+  useState<ReceivedPayment | null>(null);
 
   const mnemonicRef = useRef<string | null>(null);
   const walletModeRef = useRef<WalletMode>('static');
@@ -578,10 +578,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         const [exists, savedMode, mode] = await Promise.all([
-          hasStoredWallet(),
-          getSavedPassphraseMode(),
-          loadWalletMode(),
-        ]);
+        hasStoredWallet(),
+        getSavedPassphraseMode(),
+        loadWalletMode()]
+        );
         if (cancelled) return;
         walletModeRef.current = mode;
         setWalletModeState(mode);
@@ -626,7 +626,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
       const mnemonic = mnemonicRef.current;
       if (!mnemonic) {
-        throw new Error('La billetera está bloqueada.');
+        throw new Error(t("La billetera está bloqueada."));
       }
       const pending = openArkadeSession(mnemonic, walletModeRef.current);
       sessionPromiseRef.current = pending;
@@ -644,16 +644,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const seq = connectSeqRef.current;
     const session = await ensureSession();
     const [vtxos, boarding, info] = await Promise.all([
-      session.wallet.getVtxos({ withRecoverable: true }),
-      session.wallet.getBoardingUtxos(),
-      session.wallet.getOperatorInfo().catch(() => null),
-    ]);
+    session.wallet.getVtxos({ withRecoverable: true }),
+    session.wallet.getBoardingUtxos(),
+    session.wallet.getOperatorInfo().catch(() => null)]
+    );
     const exitDelay = info ? Number(info.boardingExitDelay) : 0;
     const next = toCoinViews(vtxos, boarding, exitDelay);
     if (statusRef.current !== 'unlocked' || seq !== connectSeqRef.current) {
       return next;
     }
-    setCoins(previous => (sameCoins(previous, next) ? previous : next));
+    setCoins((previous) => sameCoins(previous, next) ? previous : next);
     setCoinsLoaded(true);
     return next;
   }, [ensureSession]);
@@ -671,7 +671,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // no son gastables y no suman a `available`, pero son dinero recibido.
     const total = next.available + next.boarding + next.recoverable;
     const assets = new Map(
-      next.assets.map(asset => [asset.assetId, asset.amount] as const)
+      next.assets.map((asset) => [asset.assetId, asset.amount] as const)
     );
     const previous = baselineRef.current;
     baselineRef.current = { total, recoverable: next.recoverable, assets };
@@ -686,7 +686,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // total también subió (una salida virtual que expira o un cambio subdust
     // sube `recoverable` sin que haya entrado dinero nuevo).
     const incomingRecoverable =
-      deltaSats > 0 ? Math.min(deltaRecoverable, deltaSats) : 0;
+    deltaSats > 0 ? Math.min(deltaRecoverable, deltaSats) : 0;
     const incomingAssets: ReceivedAssetLine[] = [];
     for (const [assetId, amount] of assets) {
       const before = previous.assets.get(assetId) ?? 0n;
@@ -695,38 +695,38 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
     if (deltaSats <= 0 && incomingAssets.length === 0) return;
 
-    setReceivedPayment(current => ({
+    setReceivedPayment((current) => ({
       sats: (current?.sats ?? 0) + Math.max(0, deltaSats),
       recoverableSats: (current?.recoverableSats ?? 0) + incomingRecoverable,
-      assets: current
-        ? mergeReceivedAssets(current.assets, incomingAssets)
-        : incomingAssets,
-      at: Date.now(),
+      assets: current ?
+      mergeReceivedAssets(current.assets, incomingAssets) :
+      incomingAssets,
+      at: Date.now()
     }));
   }, []);
 
   const connect = useCallback(async () => {
     const seq = ++connectSeqRef.current;
     const isStale = () =>
-      seq !== connectSeqRef.current || statusRef.current !== 'unlocked';
+    seq !== connectSeqRef.current || statusRef.current !== 'unlocked';
 
     const session = await ensureSession();
     if (isStale()) return;
 
     const [nextAddress, nextBoardingAddress, rawBalance] = await Promise.all([
-      session.wallet.getAddress(),
-      session.wallet.getBoardingAddress(),
-      session.wallet.getBalance(),
-    ]);
+    session.wallet.getAddress(),
+    session.wallet.getBoardingAddress(),
+    session.wallet.getBalance()]
+    );
     if (isStale()) return;
 
     const nextBalance = toBalanceView(rawBalance);
-    setAddress(previous => (previous === nextAddress ? previous : nextAddress));
-    setBoardingAddress(previous =>
-      previous === nextBoardingAddress ? previous : nextBoardingAddress
+    setAddress((previous) => previous === nextAddress ? previous : nextAddress);
+    setBoardingAddress((previous) =>
+    previous === nextBoardingAddress ? previous : nextBoardingAddress
     );
-    setBalance(previous =>
-      previous && sameBalance(previous, nextBalance) ? previous : nextBalance
+    setBalance((previous) =>
+    previous && sameBalance(previous, nextBalance) ? previous : nextBalance
     );
     setCashDustSats(Number(session.wallet.dustAmount));
     observeBalance(nextBalance);
@@ -740,15 +740,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const nextAddresses = Array.from(
         new Set([nextBoardingAddress, ...watched])
       );
-      setBoardingAddresses(previous =>
-        sameStrings(previous, nextAddresses) ? previous : nextAddresses
+      setBoardingAddresses((previous) =>
+      sameStrings(previous, nextAddresses) ? previous : nextAddresses
       );
     } catch {
       if (isStale()) return;
-      setBoardingAddresses(previous =>
-        sameStrings(previous, [nextBoardingAddress])
-          ? previous
-          : [nextBoardingAddress]
+      setBoardingAddresses((previous) =>
+      sameStrings(previous, [nextBoardingAddress]) ?
+      previous :
+      [nextBoardingAddress]
       );
     }
 
@@ -757,8 +757,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const transactions = await session.wallet.getTransactionHistory();
       if (isStale()) return;
       const sorted = [...transactions].sort((a, b) => b.createdAt - a.createdAt);
-      setHistory(previous =>
-        sameHistory(previous, sorted) ? previous : sorted
+      setHistory((previous) =>
+      sameHistory(previous, sorted) ? previous : sorted
       );
     } catch {
       // El historial es secundario: no debe tumbar la sincronización, pero sí
@@ -776,16 +776,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
     if (isStale()) return;
     if (historyFailed && coinsFailed) {
-      setSyncWarning(
-        'El saldo se actualizó, pero no se pudieron cargar el historial ni el detalle de salidas virtuales.'
+      setSyncWarning(t("El saldo se actualizó, pero no se pudieron cargar el historial ni el detalle de salidas virtuales.")
+
       );
     } else if (historyFailed) {
-      setSyncWarning(
-        'El saldo se actualizó, pero no se pudo cargar el historial.'
+      setSyncWarning(t("El saldo se actualizó, pero no se pudo cargar el historial.")
+
       );
     } else if (coinsFailed) {
-      setSyncWarning(
-        'El saldo se actualizó, pero no se pudo cargar el detalle de salidas virtuales.'
+      setSyncWarning(t("El saldo se actualizó, pero no se pudo cargar el detalle de salidas virtuales.")
+
       );
     } else {
       setSyncWarning(null);
@@ -846,16 +846,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       mnemonic,
       passphrase,
       useBiometrics = false,
-      walletMode: requestedMode = 'hd',
-    }: {
-      mnemonic: string;
-      passphrase: string;
-      useBiometrics?: boolean;
-      walletMode?: WalletMode;
-    }) => {
+      walletMode: requestedMode = 'hd'
+
+
+
+
+
+    }: {mnemonic: string;passphrase: string;useBiometrics?: boolean;walletMode?: WalletMode;}) => {
       const phrase = normalizeMnemonic(mnemonic);
       if (!isValidMnemonic(phrase)) {
-        throw new Error('La frase de recuperación no es válida.');
+        throw new Error(t("La frase de recuperación no es válida."));
       }
 
       setBusy(true);
@@ -888,7 +888,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         const result = await createWalletSecrets({
           mnemonic: phrase,
           passphrase,
-          useBiometrics,
+          useBiometrics
         });
         setSavedPassphraseMode(result.savedPassphraseMode);
         mnemonicRef.current = phrase;
@@ -899,10 +899,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           await connect();
         } catch (err) {
           // La wallet existe y está desbloqueada; el error es de red.
-          setError(
-            `La billetera se creó, pero no se pudo sincronizar con el operador: ${errorMessage(
-              err
-            )}`
+          setError(t("La billetera se creó, pero no se pudo sincronizar con el operador: {0}", [
+          errorMessage(
+            err
+          )])
           );
         }
         return result;
@@ -918,21 +918,21 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       passphrase,
       useBiometrics = false,
       useSavedPassphrase = false,
-      savePassphrase: rememberPassphrase = false,
-    }: {
-      passphrase?: string;
-      useBiometrics?: boolean;
-      useSavedPassphrase?: boolean;
-      savePassphrase?: boolean;
-    } = {}) => {
+      savePassphrase: rememberPassphrase = false
+
+
+
+
+
+    }: {passphrase?: string;useBiometrics?: boolean;useSavedPassphrase?: boolean;savePassphrase?: boolean;} = {}) => {
       setBusy(true);
       setError(null);
       try {
-        const mnemonic = useBiometrics
-          ? await loadWalletMnemonicWithBiometrics()
-          : useSavedPassphrase
-            ? await loadWalletMnemonicWithSavedPassphrase()
-            : await loadWalletMnemonicWithPassphrase(passphrase ?? '');
+        const mnemonic = useBiometrics ?
+        await loadWalletMnemonicWithBiometrics() :
+        useSavedPassphrase ?
+        await loadWalletMnemonicWithSavedPassphrase() :
+        await loadWalletMnemonicWithPassphrase(passphrase ?? '');
         mnemonicRef.current = mnemonic;
         setStatus('unlocked');
         statusRef.current = 'unlocked';
@@ -940,14 +940,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         if (rememberPassphrase && !useBiometrics && !useSavedPassphrase) {
           try {
             const mode = await savePassphraseForUnlock(passphrase ?? '', {
-              useBiometrics: true,
+              useBiometrics: true
             });
             setSavedPassphraseMode(mode.savedPassphraseMode);
           } catch (err) {
-            setError(
-              `La billetera se desbloqueó, pero no se pudo guardar la contraseña en este dispositivo: ${errorMessage(
-                err
-              )}`
+            setError(t("La billetera se desbloqueó, pero no se pudo guardar la contraseña en este dispositivo: {0}", [
+            errorMessage(
+              err
+            )])
             );
           }
         }
@@ -969,9 +969,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const savePassphrase = useCallback(
     async (
-      passphrase: string,
-      options?: { useBiometrics?: boolean }
-    ): Promise<SavedPassphraseMode> => {
+    passphrase: string,
+    options?: {useBiometrics?: boolean;})
+    : Promise<SavedPassphraseMode> => {
       const result = await savePassphraseForUnlock(passphrase, options);
       setSavedPassphraseMode(result.savedPassphraseMode);
       return result.savedPassphraseMode;
@@ -1032,16 +1032,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async (destination: string, amountSats: number, maxFeeSats: number) => {
       const session = await ensureSession();
       const target = destination.trim();
-      if (!target) throw new Error('Indica un destino.');
+      if (!target) throw new Error(t("Indica un destino."));
 
       if (isArkadeAddress(target)) {
         if (amountSats <= 0) {
-          throw new Error('Indica cuántos sats quieres enviar.');
+          throw new Error(t("Indica cuántos sats quieres enviar."));
         }
         const txid = await session.wallet.send({
           recipients: [
-            { address: target, amount: Math.floor(amountSats) },
-          ],
+          { address: target, amount: Math.floor(amountSats) }]
+
         });
         await refresh();
         return { kind: 'arkade' as const, txid };
@@ -1074,23 +1074,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
    * instantánea que un pago Arkade, con una lista de activos por destinatario.
    */
   const sendAsset = useCallback(
-    async (params: { assetId: string; amount: bigint; address: string }) => {
+    async (params: {assetId: string;amount: bigint;address: string;}) => {
       const session = await ensureSession();
       const address = params.address.trim();
       const assetId = bareAssetId(params.assetId);
 
       if (!isArkadeAddress(address)) {
-        throw new Error(
-          'Los activos sólo se pueden enviar a una dirección Arkade (ark1… / tark1…).'
+        throw new Error(t("Los activos sólo se pueden enviar a una dirección Arkade (ark1… / tark1…).")
+
         );
       }
-      if (!assetId) throw new Error('Indica qué activo quieres enviar.');
+      if (!assetId) throw new Error(t("Indica qué activo quieres enviar."));
       if (params.amount <= 0n) {
-        throw new Error('Indica una cantidad mayor que cero.');
+        throw new Error(t("Indica una cantidad mayor que cero."));
       }
 
       const txid = await session.wallet.send({
-        recipients: [{ address, assets: [{ assetId, amount: params.amount }] }],
+        recipients: [{ address, assets: [{ assetId, amount: params.amount }] }]
       });
       await refresh();
       return { txid };
@@ -1102,7 +1102,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async (amountSats: number) => {
       await ensureSession();
       if (amountSats <= 0) {
-        throw new Error('Indica cuántos sats quieres recibir.');
+        throw new Error(t("Indica cuántos sats quieres recibir."));
       }
       return receiveLightning(amountSats);
     },
@@ -1111,7 +1111,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const watchOutcome = useCallback(
     (swapId: string, onOutcome: (outcome: string) => void) =>
-      watchSwap(swapId, onOutcome),
+    watchSwap(swapId, onOutcome),
     []
   );
 
@@ -1119,12 +1119,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async (note: string) => {
       const session = await ensureSession();
       const raw = note.trim();
-      if (!raw) throw new Error('Introduce una nota Ark.');
-      const inputs = raw
-        .split(/\s+/)
-        .filter(Boolean)
-        .map(value => ArkNote.fromString(value));
-      if (inputs.length === 0) throw new Error('La nota no es válida.');
+      if (!raw) throw new Error(t("Introduce una nota Ark."));
+      const inputs = raw.
+      split(/\s+/).
+      filter(Boolean).
+      map((value) => ArkNote.fromString(value));
+      if (inputs.length === 0) throw new Error(t("La nota no es válida."));
       const amount = inputs.reduce(
         (total, input) => total + BigInt(input.value),
         0n
@@ -1132,7 +1132,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const address = await session.wallet.getAddress();
       await session.wallet.settle({
         inputs,
-        outputs: [{ address, amount }],
+        outputs: [{ address, amount }]
       });
       await refresh();
     },
@@ -1143,7 +1143,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async (amountSats: number) => {
       const session = await ensureSession();
       if (!Number.isSafeInteger(amountSats) || amountSats <= 0) {
-        throw new Error('El importe debe ser un número entero positivo de sats.');
+        throw new Error(t("El importe debe ser un número entero positivo de sats."));
       }
       try {
         const cash = await session.wallet.createCash(amountSats);
@@ -1163,7 +1163,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async (cashString: string) => {
       const session = await ensureSession();
       const raw = cashString.trim();
-      if (!raw) throw new Error('Introduce un vale.');
+      if (!raw) throw new Error(t("Introduce un vale."));
       return readArkadeCash(
         raw,
         session.wallet.indexerProvider,
@@ -1178,7 +1178,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async (cashString: string) => {
       const session = await ensureSession();
       const raw = cashString.trim();
-      if (!raw) throw new Error('Introduce un vale.');
+      if (!raw) throw new Error(t("Introduce un vale."));
       const result = await session.wallet.claimCash(raw);
       await refresh();
       return result;
@@ -1211,26 +1211,26 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const settleBoarding = useCallback(async () => {
     const session = await ensureSession();
     const [utxos, info] = await Promise.all([
-      session.wallet.getBoardingUtxos(),
-      session.wallet.getOperatorInfo(),
-    ]);
+    session.wallet.getBoardingUtxos(),
+    session.wallet.getOperatorInfo()]
+    );
 
     // Mismo criterio que Arkade Wallet: solo UTXOs confirmados, no expirados
     // y cuyo fee de entrada no se coma el importe.
     const estimator = new Estimator(info.fees.intentFee ?? {});
-    const priced = utxos
-      .filter(utxo => utxo.status.confirmed && !isBoardingUtxoExpired(utxo))
-      .map(input => {
-        const fee = estimator.evalOnchainInput({
-          amount: BigInt(input.value),
-        }).satoshis;
-        return { input, fee };
-      })
-      .filter(({ input, fee }) => fee < input.value);
+    const priced = utxos.
+    filter((utxo) => utxo.status.confirmed && !isBoardingUtxoExpired(utxo)).
+    map((input) => {
+      const fee = estimator.evalOnchainInput({
+        amount: BigInt(input.value)
+      }).satoshis;
+      return { input, fee };
+    }).
+    filter(({ input, fee }) => fee < input.value);
 
     if (priced.length === 0) {
-      throw new Error(
-        'No hay depósitos onchain confirmados y liquidables (o están por debajo de la comisión).'
+      throw new Error(t("No hay depósitos onchain confirmados y liquidables (o están por debajo de la comisión).")
+
       );
     }
 
@@ -1242,14 +1242,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const amount = outputAfterItsFee(estimator, address, net);
     const dust = Number(info.dust);
     if (amount < dust) {
-      throw new Error(
-        `El importe liquidable (${amount} sats) está por debajo del mínimo (${dust} sats).`
+      throw new Error(t("El importe liquidable ({0} sats) está por debajo del mínimo ({1} sats).", [
+      amount, dust])
       );
     }
 
     await session.wallet.settle({
       inputs: priced.map(({ input }) => input),
-      outputs: [{ address, amount: BigInt(amount) }],
+      outputs: [{ address, amount: BigInt(amount) }]
     });
     await refresh();
     return amount;
@@ -1259,7 +1259,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async (destination: string, amountSats: number) => {
       const session = await ensureSession();
       const target = destination.trim();
-      if (!target) throw new Error('Indica una dirección onchain.');
+      if (!target) throw new Error(t("Indica una dirección onchain."));
       return quoteCollaborativeExit(
         session.wallet,
         target,
@@ -1282,7 +1282,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       return estimateExit({
         wallet: session.wallet,
         onchainWallet: session.onchainWallet,
-        sweepAddress: target,
+        sweepAddress: target
       });
     },
     [ensureSession]
@@ -1295,7 +1295,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const { package: pkg, envelope } = await prepareExit({
         wallet: session.wallet,
         onchainWallet: session.onchainWallet,
-        sweepAddress: target,
+        sweepAddress: target
       });
       return saveExitPackage({
         envelope,
@@ -1304,7 +1304,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         txCount: pkg.totals.txCount,
         totalFeeSats: pkg.totals.totalFeeSats,
         fundingRequiredSats: pkg.totals.fundingRequiredSats,
-        recoveredSats: pkg.totals.recoveredSats,
+        recoveredSats: pkg.totals.recoveredSats
       });
     },
     [ensureSession]
@@ -1319,17 +1319,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const executeExitPackage = useCallback(
     async (
-      stored: StoredExitPackage,
-      onEvent?: (event: ExecutorEvent) => void,
-      signal?: AbortSignal
-    ) => {
+    stored: StoredExitPackage,
+    onEvent?: (event: ExecutorEvent) => void,
+    signal?: AbortSignal) =>
+    {
       const session = await ensureSession();
       await runExitPackage({
         envelope: stored.envelope,
         provider: session.onchainWallet.provider,
         feeWallet: session.onchainWallet,
         onEvent,
-        signal,
+        signal
       });
       await refresh();
     },
@@ -1361,20 +1361,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (raw.recoverable > 0) {
         const dust = Number(session.wallet.dustAmount);
         throw new Error(
-          raw.recoverable < dust
-            ? `Tienes ${formatSats(
-                raw.recoverable
-              )} sats en polvo, por debajo del mínimo del operador (${formatSats(
-                dust
-              )} sats). El polvo solo entra en un intercambio por lotes cuando el total recuperable alcanza ese mínimo: faltan ${formatSats(
-                dust - raw.recoverable
-              )} sats.`
-            : `Tienes ${formatSats(
-                raw.recoverable
-              )} sats recuperables, pero las comisiones del intercambio por lotes se los comen: el neto que devolvería hoy es 0.`
+          raw.recoverable < dust ? t("Tienes {0} sats en polvo, por debajo del mínimo del operador ({1} sats). El polvo solo entra en un intercambio por lotes cuando el total recuperable alcanza ese mínimo: faltan {2} sats.", [
+          formatSats(
+            raw.recoverable
+          ), formatSats(
+            dust
+          ), formatSats(
+            dust - raw.recoverable
+          )]) : t("Tienes {0} sats recuperables, pero las comisiones del intercambio por lotes se los comen: el neto que devolvería hoy es 0.", [
+          formatSats(
+            raw.recoverable
+          )])
         );
       }
-      throw new Error('No hay salidas virtuales recuperables ni polvo que liquidar.');
+      throw new Error(t("No hay salidas virtuales recuperables ni polvo que liquidar."));
     }
     const txid = await session.vtxoManager.recoverVtxos();
     await refresh();
@@ -1382,16 +1382,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       txid,
       recoverableSats: before.recoverable,
       subdustSats: before.subdust,
-      vtxoCount: before.vtxoCount,
+      vtxoCount: before.vtxoCount
     };
   }, [ensureSession, refresh]);
 
   const changePassphrase = useCallback(
     async (
-      currentPassphrase: string,
-      nextPassphrase: string,
-      useBiometrics: boolean
-    ) => {
+    currentPassphrase: string,
+    nextPassphrase: string,
+    useBiometrics: boolean) =>
+    {
       const result = await changeWalletPassphrase(
         currentPassphrase,
         nextPassphrase,
@@ -1440,9 +1440,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         }
         stopIncomingRef.current = stop;
       } catch {
+
         // Si el SSE no está disponible, el polling sigue cubriendo el saldo.
-      }
-    })();
+      }})();
 
     return () => {
       cancelled = true;
@@ -1475,10 +1475,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           const since = backgroundAtRef.current;
           backgroundAtRef.current = null;
           if (
-            since !== null &&
-            Date.now() - since > relockAfterMs &&
-            statusRef.current === 'unlocked'
-          ) {
+          since !== null &&
+          Date.now() - since > relockAfterMs &&
+          statusRef.current === 'unlocked')
+          {
             void (async () => {
               // Cerrar la sesión detiene el drive de swaps. Un envío onchain
               // necesita reclamar su HTLC y una recepción Lightning su lockup:
@@ -1553,12 +1553,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     quoteVtxoRecovery,
     changePassphrase,
     receivedPayment,
-    dismissReceivedPayment: () => setReceivedPayment(null),
+    dismissReceivedPayment: () => setReceivedPayment(null)
   };
 
   return (
-    <WalletContext.Provider value={value}>{children}</WalletContext.Provider>
-  );
+    <WalletContext.Provider value={value}>{children}</WalletContext.Provider>);
+
 }
 
 export function useWallet(): WalletContextValue {

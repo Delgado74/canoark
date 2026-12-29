@@ -8,21 +8,21 @@ import {
   ErrorBanner,
   SectionLabel,
   Segmented,
-  Title,
-} from '../../components/ui';
+  Title } from
+'../../components/ui';
 import { radius, spacing, type ThemeColors } from '../../constants/theme';
 import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
 import {
   TransactionRow,
-  transactionKey,
-} from '../../components/TransactionRow';
+  transactionKey } from
+'../../components/TransactionRow';
 import { errorMessage, formatSats } from '../../lib/format';
 import { CashMovementRow } from '../../components/CashMovementRow';
 import {
   listCashTokens,
-  type SavedCashToken,
-} from '../../lib/storage/appData';
+  type SavedCashToken } from
+'../../lib/storage/appData';import { getLocale, t } from "../../lib/i18n";
 
 type Filter = 'all' | 'received' | 'sent';
 
@@ -37,13 +37,13 @@ type CashMovement = {
 };
 
 type HistoryEntry =
-  | { kind: 'tx'; tx: ArkTransaction; createdAt: number; type: 'RECEIVED' | 'SENT' }
-  | {
-      kind: 'cash';
-      cash: CashMovement;
-      createdAt: number;
-      type: 'RECEIVED' | 'SENT';
-    };
+{kind: 'tx';tx: ArkTransaction;createdAt: number;type: 'RECEIVED' | 'SENT';} |
+{
+  kind: 'cash';
+  cash: CashMovement;
+  createdAt: number;
+  type: 'RECEIVED' | 'SENT';
+};
 
 type HistorySection = {
   key: string;
@@ -57,19 +57,19 @@ const dayKey = (timestamp: number): string => {
 };
 
 const dayLabel = (timestamp: number): string => {
-  if (!timestamp) return 'Sin fecha';
+  if (!timestamp) return t("Sin fecha");
   const date = new Date(timestamp);
   const today = new Date();
   const yesterday = new Date();
   yesterday.setDate(today.getDate() - 1);
 
-  if (dayKey(timestamp) === dayKey(today.getTime())) return 'Hoy';
-  if (dayKey(timestamp) === dayKey(yesterday.getTime())) return 'Ayer';
+  if (dayKey(timestamp) === dayKey(today.getTime())) return t("Hoy");
+  if (dayKey(timestamp) === dayKey(yesterday.getTime())) return t("Ayer");
 
-  return date.toLocaleDateString('es-ES', {
+  return date.toLocaleDateString(getLocale(), {
     day: '2-digit',
     month: 'long',
-    year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric',
+    year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric'
   });
 };
 
@@ -84,17 +84,17 @@ function cashMovements(tokens: SavedCashToken[]): CashMovement[] {
           txid: issue.txid,
           amount: issue.amount > 0 ? issue.amount : entry.amount,
           direction: 'sent',
-          label: 'Vale emitido',
-          createdAt: entry.createdAt,
+          label: t("Vale emitido"),
+          createdAt: entry.createdAt
         });
       }
     } else {
       const claims =
-        entry.claims.length > 0
-          ? entry.claims
-          : entry.claimTxid
-            ? [{ txid: entry.claimTxid, amount: entry.amount }]
-            : [];
+      entry.claims.length > 0 ?
+      entry.claims :
+      entry.claimTxid ?
+      [{ txid: entry.claimTxid, amount: entry.amount }] :
+      [];
       for (const claim of claims) {
         movements.push({
           kind: 'cash',
@@ -102,8 +102,8 @@ function cashMovements(tokens: SavedCashToken[]): CashMovement[] {
           txid: claim.txid,
           amount: claim.amount > 0 ? claim.amount : entry.amount,
           direction: 'received',
-          label: 'Vale reclamado',
-          createdAt: entry.claimedAt ?? entry.createdAt,
+          label: t("Vale reclamado"),
+          createdAt: entry.claimedAt ?? entry.createdAt
         });
       }
     }
@@ -125,8 +125,8 @@ export default function HistoryScreen() {
     } catch (err) {
       // El historial del SDK sigue disponible aunque falle la base local,
       // pero avisamos de que los vales guardados pueden faltar.
-      setCashError(
-        `No se pudieron leer los vales guardados: ${errorMessage(err)}`
+      setCashError(t("No se pudieron leer los vales guardados: {0}", [
+      errorMessage(err)])
       );
     }
   }, []);
@@ -145,19 +145,19 @@ export default function HistoryScreen() {
     const knownTxids = new Set<string>();
     for (const tx of history) {
       for (const id of [
-        tx.key.arkTxid,
-        tx.key.boardingTxid,
-        tx.key.commitmentTxid,
-      ]) {
+      tx.key.arkTxid,
+      tx.key.boardingTxid,
+      tx.key.commitmentTxid])
+      {
         if (id) knownTxids.add(id);
       }
     }
     const seen = new Set(knownTxids);
-    const result: HistoryEntry[] = history.map(tx => ({
+    const result: HistoryEntry[] = history.map((tx) => ({
       kind: 'tx',
       tx,
       createdAt: tx.createdAt,
-      type: tx.type === 'RECEIVED' ? 'RECEIVED' : 'SENT',
+      type: tx.type === 'RECEIVED' ? 'RECEIVED' : 'SENT'
     }));
     for (const movement of cashMovements(cashTokens)) {
       if (seen.has(movement.txid)) continue;
@@ -166,7 +166,7 @@ export default function HistoryScreen() {
         kind: 'cash',
         cash: movement,
         createdAt: movement.createdAt,
-        type: movement.direction === 'received' ? 'RECEIVED' : 'SENT',
+        type: movement.direction === 'received' ? 'RECEIVED' : 'SENT'
       });
     }
     result.sort((a, b) => b.createdAt - a.createdAt);
@@ -175,11 +175,11 @@ export default function HistoryScreen() {
 
   const filtered = useMemo(
     () =>
-      entries.filter(entry => {
-        if (filter === 'received') return entry.type === 'RECEIVED';
-        if (filter === 'sent') return entry.type === 'SENT';
-        return true;
-      }),
+    entries.filter((entry) => {
+      if (filter === 'received') return entry.type === 'RECEIVED';
+      if (filter === 'sent') return entry.type === 'SENT';
+      return true;
+    }),
     [entries, filter]
   );
 
@@ -188,12 +188,12 @@ export default function HistoryScreen() {
     for (const entry of filtered) {
       const key = dayKey(entry.createdAt);
       const section = map.get(key);
-      if (section) section.data.push(entry);
-      else {
+      if (section) section.data.push(entry);else
+      {
         map.set(key, {
           key,
           title: dayLabel(entry.createdAt),
-          data: [entry],
+          data: [entry]
         });
       }
     }
@@ -205,109 +205,109 @@ export default function HistoryScreen() {
     let sent = 0;
     for (const entry of filtered) {
       const amount =
-        entry.kind === 'tx'
-          ? Math.abs(entry.tx.amount)
-          : Math.abs(entry.cash.amount);
-      if (entry.type === 'RECEIVED') received += amount;
-      else sent += amount;
+      entry.kind === 'tx' ?
+      Math.abs(entry.tx.amount) :
+      Math.abs(entry.cash.amount);
+      if (entry.type === 'RECEIVED') received += amount;else
+      sent += amount;
     }
     return { received, sent };
   }, [filtered]);
 
   const keyExtractor = useCallback((entry: HistoryEntry, index: number) => {
-    return entry.kind === 'tx'
-      ? `tx-${transactionKey(entry.tx)}-${index}`
-      : `cash-${entry.cash.entry.id}-${entry.cash.txid}-${index}`;
+    return entry.kind === 'tx' ?
+    `tx-${transactionKey(entry.tx)}-${index}` :
+    `cash-${entry.cash.entry.id}-${entry.cash.txid}-${index}`;
   }, []);
 
   const renderItem = useCallback(
     ({
       item,
       index,
-      section,
-    }: {
-      item: HistoryEntry;
-      index: number;
-      section: HistorySection;
-    }) => {
+      section
+
+
+
+
+    }: {item: HistoryEntry;index: number;section: HistorySection;}) => {
       const first = index === 0;
       const last = index === section.data.length - 1;
       return (
         <View
           style={[
-            styles.itemWrap,
-            first && styles.itemFirst,
-            last && styles.itemLast,
-          ]}
+          styles.itemWrap,
+          first && styles.itemFirst,
+          last && styles.itemLast]
+          }
         >
-          {item.kind === 'tx' ? (
-            <TransactionRow tx={item.tx} />
-          ) : (
-            <CashMovementRow
-              entry={item.cash.entry}
-              txid={item.cash.txid}
-              amount={item.cash.amount}
-              direction={item.cash.direction}
-              label={item.cash.label}
-              createdAt={item.cash.createdAt}
-            />
-          )}
-        </View>
-      );
+          {item.kind === 'tx' ?
+          <TransactionRow tx={item.tx} /> :
+
+          <CashMovementRow
+            entry={item.cash.entry}
+            txid={item.cash.txid}
+            amount={item.cash.amount}
+            direction={item.cash.direction}
+            label={item.cash.label}
+            createdAt={item.cash.createdAt}
+          />
+          }
+        </View>);
+
     },
     []
   );
 
   const renderSectionHeader = useCallback(
-    ({ section }: { section: HistorySection }) => (
-      <View style={styles.group}>
+    ({ section }: {section: HistorySection;}) =>
+    <View style={styles.group}>
         <SectionLabel>{section.title}</SectionLabel>
-      </View>
-    ),
+      </View>,
+
     []
   );
 
-  const header = (
-    <View style={styles.headerWrap}>
+  const header =
+  <View style={styles.headerWrap}>
       <View style={styles.topRow}>
-        <Title>Historial</Title>
+        <Title>{t("Historial")}</Title>
         <Text style={styles.count}>
           {entries.length} {entries.length === 1 ? 'movimiento' : 'movimientos'}
         </Text>
       </View>
 
       <Segmented
-        value={filter}
-        onChange={setFilter}
-        options={[
-          { value: 'all', label: 'Todos' },
-          { value: 'received', label: 'Recibidos' },
-          { value: 'sent', label: 'Enviados' },
-        ]}
-      />
+      value={filter}
+      onChange={setFilter}
+      options={[
+      { value: 'all', label: t("Todos") },
+      { value: 'received', label: t("Recibidos") },
+      { value: 'sent', label: t("Enviados") }]
+      }
+    />
 
       {cashError ? <ErrorBanner message={cashError} /> : null}
 
-      {filtered.length > 0 ? (
-        <Card tone="alt">
+      {filtered.length > 0 ?
+    <Card tone="alt">
           <View style={styles.summary}>
             <View style={styles.summaryItem}>
-              <Text style={styles.summaryLabel}>Recibido</Text>
+              <Text style={styles.summaryLabel}>{t("Recibido")}</Text>
               <Text style={[styles.summaryValue, { color: colors.success }]}>
                 +{formatSats(totals.received)} sats
               </Text>
             </View>
             <View style={styles.summaryItem}>
-              <Text style={styles.summaryLabel}>Enviado</Text>
+              <Text style={styles.summaryLabel}>{t("Enviado")}</Text>
               <Text style={styles.summaryValue}>
                 −{formatSats(totals.sent)} sats
               </Text>
             </View>
           </View>
-        </Card>
-      ) : null}
-    </View>
-  );
+        </Card> :
+    null}
+    </View>;
+
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -318,11 +318,11 @@ export default function HistoryScreen() {
         renderSectionHeader={renderSectionHeader}
         ListHeaderComponent={header}
         ListEmptyComponent={
-          <Card>
+        <Card>
             <Text style={styles.muted}>
-              {entries.length === 0
-                ? 'Todavía no hay movimientos en esta billetera. Cuando envíes o recibas sats aparecerán aquí.'
-                : 'No hay movimientos con este filtro. Cambia a «Todos» para verlos.'}
+              {entries.length === 0 ? t("Todavía no hay movimientos en esta billetera. Cuando envíes o recibas sats aparecerán aquí.") : t("No hay movimientos con este filtro. Cambia a «Todos» para verlos.")
+
+            }
             </Text>
           </Card>
         }
@@ -334,15 +334,15 @@ export default function HistoryScreen() {
         initialNumToRender={12}
         windowSize={7}
       />
-    </SafeAreaView>
-  );
+    </SafeAreaView>);
+
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.background
   },
   scroll: {
     flexGrow: 1,
@@ -350,65 +350,65 @@ const createStyles = (colors: ThemeColors) =>
     maxWidth: 560,
     alignSelf: 'center',
     padding: spacing.md,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.xl
   },
   headerWrap: {
-    gap: spacing.md,
+    gap: spacing.md
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: spacing.md
   },
   count: {
     color: colors.textMuted,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '600'
   },
   summary: {
     flexDirection: 'row',
-    gap: spacing.md,
+    gap: spacing.md
   },
   summaryItem: {
     flex: 1,
-    gap: 2,
+    gap: 2
   },
   summaryLabel: {
     color: colors.textMuted,
     fontSize: 11,
     fontWeight: '700',
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.5
   },
   summaryValue: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '800'
   },
   group: {
-    paddingTop: spacing.xs,
+    paddingTop: spacing.xs
   },
   itemWrap: {
     backgroundColor: colors.surface,
     borderLeftWidth: StyleSheet.hairlineWidth,
     borderRightWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    overflow: 'hidden',
+    overflow: 'hidden'
   },
   itemFirst: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopRightRadius: radius.lg
   },
   itemLast: {
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomLeftRadius: radius.lg,
-    borderBottomRightRadius: radius.lg,
+    borderBottomRightRadius: radius.lg
   },
   muted: {
     color: colors.textMuted,
     fontSize: 13,
-    lineHeight: 19,
-  },
+    lineHeight: 19
+  }
 });

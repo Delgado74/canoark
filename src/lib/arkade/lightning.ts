@@ -5,21 +5,21 @@ import {
   btcOn,
   isSwapError,
   type PayResult,
-  type Swap,
-} from '@arkade-os/swap';
+  type Swap } from
+'@arkade-os/swap';
 import {
   l1ScriptForAddress,
   preimageForSwapRecord,
-  type SwapSecretsProjection,
-} from '@arkade-os/swap/protocol';
+  type SwapSecretsProjection } from
+'@arkade-os/swap/protocol';
 import {
   createLnurlClient,
   deriveSessionTokenWithSigner,
   LnurlError,
   type LnurlAddressErrorCode,
   type LnurlSession,
-  type RegisteredAddress,
-} from '@arkade-os/lnurl-client';
+  type RegisteredAddress } from
+'@arkade-os/lnurl-client';
 import { ACTIVE_NETWORK } from '../../constants/network';
 import { errorMessage } from '../format';
 import { getArkadeSession } from './client';
@@ -27,7 +27,7 @@ import { compressedPublicKeyHex } from './identity';
 import { isLightningAddress, resolveLightningAddress } from './lnurl-pay';
 import { isTerminalSwapOutcome } from './assets';
 
-/** Asset id del BTC dentro de Arkade, en la red configurada. */
+/** Asset id del BTC dentro de Arkade, en la red configurada. */import { t } from "../i18n";
 function btcAsset() {
   return btcOn('arkade', ACTIVE_NETWORK.swapNetwork);
 }
@@ -39,8 +39,8 @@ export function isLightningInvoice(value: string): boolean {
 }
 
 /** Milisats del HRP (`lnbc2500u1…`) o `undefined` si la factura no lleva importe. */
-const amountSectionSats = (sections: { name: string; value?: unknown }[]) => {
-  const each = sections.find(section => section.name === 'amount');
+const amountSectionSats = (sections: {name: string;value?: unknown;}[]) => {
+  const each = sections.find((section) => section.name === 'amount');
   const millisats = each?.value;
   if (typeof millisats !== 'string' || !/^\d+$/.test(millisats)) return undefined;
   const sats = Number(BigInt(millisats) / 1000n);
@@ -68,11 +68,11 @@ export function invoiceAmountSats(value: string): number | undefined {
 export function isOnchainAddress(value: string): boolean {
   const address = value.trim();
   if (!address) return false;
-  const network = ACTIVE_NETWORK.isMainnet
-    ? 'bitcoin'
-    : address.toLowerCase().startsWith('bcrt1')
-      ? 'regtest'
-      : 'testnet';
+  const network = ACTIVE_NETWORK.isMainnet ?
+  'bitcoin' :
+  address.toLowerCase().startsWith('bcrt1') ?
+  'regtest' :
+  'testnet';
   try {
     l1ScriptForAddress(address, network);
     return true;
@@ -85,13 +85,13 @@ function assertInvoiceNetwork(invoice: string): void {
   const lower = invoice.trim().replace(/^lightning:/i, '').toLowerCase();
   const isMainnetInvoice = /^lnbc(\d|1)/.test(lower);
   if (ACTIVE_NETWORK.isMainnet && !isMainnetInvoice) {
-    throw new Error(
-      `Esa factura Lightning no es de Bitcoin mainnet. CanoArk está conectado a ${ACTIVE_NETWORK.label}.`
+    throw new Error(t("Esa factura Lightning no es de Bitcoin mainnet. CanoArk está conectado a {0}.", [
+    ACTIVE_NETWORK.label])
     );
   }
   if (!ACTIVE_NETWORK.isMainnet && isMainnetInvoice) {
-    throw new Error(
-      `Esa factura Lightning es de Bitcoin mainnet. CanoArk está conectado a ${ACTIVE_NETWORK.label}.`
+    throw new Error(t("Esa factura Lightning es de Bitcoin mainnet. CanoArk está conectado a {0}.", [
+    ACTIVE_NETWORK.label])
     );
   }
 }
@@ -123,7 +123,7 @@ export function isArkadeAddress(value: string): boolean {
 
 const feeCeiling = (maxFeeSats: number) => ({
   amount: BigInt(Math.max(0, Math.floor(maxFeeSats))),
-  asset: btcAsset(),
+  asset: btcAsset()
 });
 
 /**
@@ -135,20 +135,20 @@ const feeCeiling = (maxFeeSats: number) => ({
  * LNURL-pay a una factura BOLT11 por el importe indicado antes de pagar.
  */
 export async function payThroughSolver(
-  destination: string,
-  amountSats: number,
-  maxFeeSats = 500
-): Promise<PayResult> {
+destination: string,
+amountSats: number,
+maxFeeSats = 500)
+: Promise<PayResult> {
   const { swaps } = getArkadeSession();
 
   const target = destination.trim().replace(/^lightning:/i, '');
-  const invoice = isLightningAddress(target)
-    ? await resolveLightningAddress(target, amountSats)
-    : target;
+  const invoice = isLightningAddress(target) ?
+  await resolveLightningAddress(target, amountSats) :
+  target;
 
   if (!isLightningInvoice(invoice)) {
-    throw new Error(
-      'El solver sólo paga facturas Lightning en esta ruta. Para enviar onchain usa una dirección Bitcoin.'
+    throw new Error(t("El solver sólo paga facturas Lightning en esta ruta. Para enviar onchain usa una dirección Bitcoin.")
+
     );
   }
   assertInvoiceNetwork(invoice);
@@ -158,12 +158,12 @@ export async function payThroughSolver(
   // indiquemos nosotros.
   const amountless = invoiceAmountSats(invoice) === undefined;
   if (amountless && amountSats <= 0) {
-    throw new Error('La factura no incluye importe: indica cuántos sats pagar.');
+    throw new Error(t("La factura no incluye importe: indica cuántos sats pagar."));
   }
 
   return swaps.pay(invoice, {
     ...(amountless ? { amount: BigInt(Math.floor(amountSats)) } : {}),
-    maxFee: feeCeiling(maxFeeSats),
+    maxFee: feeCeiling(maxFeeSats)
   });
 }
 
@@ -172,16 +172,16 @@ export async function payThroughSolver(
  * (y el swap client) viva hasta que el pago llegue o la ventana expire.
  */
 export async function receiveLightning(
-  amountSats: number
-): Promise<{ id: string; invoice: string }> {
+amountSats: number)
+: Promise<{id: string;invoice: string;}> {
   const { swaps } = getArkadeSession();
   const request = await swaps.receive({
     via: 'lightning',
-    amount: BigInt(Math.max(1, Math.floor(amountSats))),
+    amount: BigInt(Math.max(1, Math.floor(amountSats)))
   });
 
   if (request.artifact.kind !== 'invoice') {
-    throw new Error('El solver no devolvió una factura BOLT11.');
+    throw new Error(t("El solver no devolvió una factura BOLT11."));
   }
 
   return { id: request.id, invoice: request.artifact.bolt11 };
@@ -193,36 +193,36 @@ export async function receiveLightning(
  * usa el flujo quote -> accept con `amountOn: 'give'`.
  */
 export async function receiveExactForLnurl(
-  amountSats: number,
-  maxFeeSats = 500
-): Promise<{ id: string; invoice: string }> {
+amountSats: number,
+maxFeeSats = 500)
+: Promise<{id: string;invoice: string;}> {
   const { swaps } = getArkadeSession();
   const amount = BigInt(Math.max(1, Math.floor(amountSats)));
 
   const quote = await swaps.quote({
     via: 'lightning',
     amount,
-    amountOn: 'give',
+    amountOn: 'give'
   });
 
   if (quote.fee.amount > feeCeiling(maxFeeSats).amount) {
-    throw new Error(
-      `La comisión del solver (${quote.fee.amount} sats) supera el máximo permitido.`
+    throw new Error(t("La comisión del solver ({0} sats) supera el máximo permitido.", [
+    quote.fee.amount])
     );
   }
 
   const swap = await swaps.accept(quote);
   if (swap.artifact?.kind !== 'invoice') {
-    throw new Error('El solver no devolvió una factura BOLT11.');
+    throw new Error(t("El solver no devolvió una factura BOLT11."));
   }
 
   return { id: swap.id, invoice: swap.artifact.bolt11 };
 }
 
 export function watchSwap(
-  swapId: string,
-  onOutcome: (outcome: string) => void
-): () => void {
+swapId: string,
+onOutcome: (outcome: string) => void)
+: () => void {
   const { swaps } = getArkadeSession();
   return swaps.onUpdate(({ swap, outcome }) => {
     if (swap.id === swapId) onOutcome(outcome);
@@ -231,13 +231,13 @@ export function watchSwap(
 
 /** Estados en los que el drive todavía tiene trabajo pendiente. */
 export const PENDING_SWAP_OUTCOMES = [
-  'accepted',
-  'funding',
-  'funded',
-  'open',
-  'cancelling',
-  'refunding',
-] as const;
+'accepted',
+'funding',
+'funded',
+'open',
+'cancelling',
+'refunding'] as
+const;
 
 export function isPendingSwapOutcome(outcome: string): boolean {
   return (PENDING_SWAP_OUTCOMES as readonly string[]).includes(outcome);
@@ -256,7 +256,7 @@ export async function listSwaps(): Promise<Swap[]> {
 export async function hasPendingSwaps(): Promise<boolean> {
   try {
     const swaps = await listSwaps();
-    return swaps.some(swap => isPendingSwapOutcome(swap.outcome));
+    return swaps.some((swap) => isPendingSwapOutcome(swap.outcome));
   } catch {
     return false;
   }
@@ -267,19 +267,19 @@ export function swapErrorMessage(error: unknown): string {
   let current: unknown = error;
   for (let depth = 0; current && depth < 5; depth += 1) {
     const message =
-      current instanceof Error
-        ? depth === 0 && isSwapError(current)
-          ? `${current.name}: ${current.message}`
-          : current.message
-        : String(current);
+    current instanceof Error ?
+    depth === 0 && isSwapError(current) ?
+    `${current.name}: ${current.message}` :
+    current.message :
+    String(current);
     if (message && !parts.includes(message)) parts.push(message);
     current =
-      current instanceof Error
-        ? (current as { cause?: unknown }).cause
-        : undefined;
+    current instanceof Error ?
+    (current as {cause?: unknown;}).cause :
+    undefined;
   }
   if (parts.length === 0) return String(error);
-  return parts.join('\nCausa: ');
+  return parts.join(`\n${t('Causa:')} `);
 }
 
 /* ------------------------------------------------------------------ */
@@ -287,12 +287,12 @@ export function swapErrorMessage(error: unknown): string {
 /* ------------------------------------------------------------------ */
 
 const hexOf = (bytes: Uint8Array): string =>
-  Array.from(bytes)
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
+Array.from(bytes).
+map((b) => b.toString(16).padStart(2, '0')).
+join('');
 
 type HashlockProfile = {
-  signer?: { signingDescriptor?: string };
+  signer?: {signingDescriptor?: string;};
   hashlock?: {
     preimageHex?: string;
     preimageSaltHex?: string;
@@ -307,8 +307,8 @@ type HashlockProfile = {
  * `paymentHash` del registro.
  */
 export async function settlementPreimage(
-  swapId: string
-): Promise<string | null> {
+swapId: string)
+: Promise<string | null> {
   const { wallet, storage } = getArkadeSession();
   const record = await storage.swapRepository.getSwapRecord(swapId);
   if (!record || record.family !== 'rfq') return null;
@@ -319,11 +319,11 @@ export async function settlementPreimage(
   const profile = record.profile as HashlockProfile;
   if (!profile.hashlock) return null;
 
-  const projection: SwapSecretsProjection & { paymentHash?: string } = {
+  const projection: SwapSecretsProjection & {paymentHash?: string;} = {
     signingDescriptor: profile.signer?.signingDescriptor,
     preimageHex: profile.hashlock.preimageHex,
     preimageSaltHex: profile.hashlock.preimageSaltHex,
-    paymentHash: profile.hashlock.paymentHash,
+    paymentHash: profile.hashlock.paymentHash
   };
 
   const preimage = await preimageForSwapRecord(wallet, projection);
@@ -343,13 +343,13 @@ export function getLnurlConfig(): LnurlConfig | null {
   // Mismos valores que Arkade Wallet: servidor y dominio se pueden sobrescribir
   // por entorno, pero por defecto salen de la red activa.
   const baseUrl =
-    process.env.EXPO_PUBLIC_LNURL_BASE_URL?.trim() ||
-    process.env.EXPO_PUBLIC_LNURL_SERVER?.trim() ||
-    ACTIVE_NETWORK.lnurlServer;
+  process.env.EXPO_PUBLIC_LNURL_BASE_URL?.trim() ||
+  process.env.EXPO_PUBLIC_LNURL_SERVER?.trim() ||
+  ACTIVE_NETWORK.lnurlServer;
   if (!baseUrl) return null;
 
   const configuredDomain =
-    process.env.EXPO_PUBLIC_LNURL_DOMAIN?.trim() || ACTIVE_NETWORK.lnurlDomain;
+  process.env.EXPO_PUBLIC_LNURL_DOMAIN?.trim() || ACTIVE_NETWORK.lnurlDomain;
   let domain = configuredDomain;
   if (!domain) {
     try {
@@ -362,13 +362,13 @@ export function getLnurlConfig(): LnurlConfig | null {
 }
 
 const safeDomain = (domain: string) =>
-  domain.replace(/[^a-zA-Z0-9._-]/g, '_');
+domain.replace(/[^a-zA-Z0-9._-]/g, '_');
 
 const tokenStorageKey = (domain: string) =>
-  `canoark.lnurl.token.${safeDomain(domain)}`;
+`canoark.lnurl.token.${safeDomain(domain)}`;
 
 const addressStorageKey = (domain: string) =>
-  `canoark.lnurl.address.${safeDomain(domain)}`;
+`canoark.lnurl.address.${safeDomain(domain)}`;
 
 async function getStoredToken(domain: string): Promise<string | null> {
   try {
@@ -379,7 +379,7 @@ async function getStoredToken(domain: string): Promise<string | null> {
 }
 
 const SECURE_STORE_OPTIONS: SecureStore.SecureStoreOptions = {
-  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY
 };
 
 async function saveToken(domain: string, token: string): Promise<void> {
@@ -419,7 +419,7 @@ export async function getOrCreateLnurlToken(domain: string): Promise<string> {
   const { wallet } = getArkadeSession();
   const token = await deriveSessionTokenWithSigner(
     (message, signatureType) =>
-      wallet.identity.signMessage(message, signatureType),
+    wallet.identity.signMessage(message, signatureType),
     domain
   );
   await saveToken(domain, token);
@@ -446,11 +446,11 @@ export async function registerLightningAddress(params: {
   claimCode?: string;
   /** Receptor sin dirección (LNURL de sesión), útil si el dominio no permite nombres. */
   nameless?: boolean;
-}): Promise<{ token: string; registered: RegisteredAddress }> {
+}): Promise<{token: string;registered: RegisteredAddress;}> {
   const config = getLnurlConfig();
   if (!config) {
-    throw new Error(
-      'Configura EXPO_PUBLIC_LNURL_BASE_URL para usar Lightning Address.'
+    throw new Error(t("Configura EXPO_PUBLIC_LNURL_BASE_URL para usar Lightning Address.")
+
     );
   }
 
@@ -466,7 +466,7 @@ export async function registerLightningAddress(params: {
     domain: config.domain,
     ...(username ? { username } : {}),
     ...(claimCode ? { claimCode } : {}),
-    ...(params.nameless && !username && !claimCode ? { nameless: true } : {}),
+    ...(params.nameless && !username && !claimCode ? { nameless: true } : {})
   });
 
   // Sin dirección (nameless) no hay handle LUD-16 que enlazar; el servidor
@@ -479,7 +479,7 @@ export async function registerLightningAddress(params: {
       domain: registered.domain,
       arkadeAddress: params.arkadeAddress,
       claimPublicKey,
-      boardingAddress: params.boardingAddress,
+      boardingAddress: params.boardingAddress
     });
   }
 
@@ -517,7 +517,7 @@ export async function getLnurlCapabilities(): Promise<LnurlCapabilities | null> 
   return {
     domain: config.domain,
     allocationModes: capabilities.allocationModes,
-    usernameRules: capabilities.usernameRules,
+    usernameRules: capabilities.usernameRules
   };
 }
 
@@ -535,19 +535,19 @@ const LNURL_ERROR_MESSAGES: Partial<Record<LnurlAddressErrorCode, string>> = {
     'La sesión con el servidor LNURL no es válida. Vuelve a intentarlo.',
   not_found: 'El servidor no encuentra esa dirección.',
   already_named: 'Esa dirección ya tiene nombre.',
-  invalid_rails: 'El servidor rechazó las opciones de pago de la dirección.',
+  invalid_rails: 'El servidor rechazó las opciones de pago de la dirección.'
 };
 
 /** Traduce los códigos del servidor LNURL a algo legible en la app. */
 export function lnurlErrorMessage(error: unknown): string {
   if (error instanceof LnurlError) {
     if (error.httpStatus === 429) {
-      return 'Demasiados intentos. Espera un minuto y vuelve a probar.';
+      return t("Demasiados intentos. Espera un minuto y vuelve a probar.");
     }
-    const mapped = error.code
-      ? LNURL_ERROR_MESSAGES[error.code as LnurlAddressErrorCode]
-      : undefined;
-    return mapped ?? error.reason ?? error.message;
+    const mapped = error.code ?
+    LNURL_ERROR_MESSAGES[error.code as LnurlAddressErrorCode] :
+    undefined;
+    return mapped ? t(mapped) : error.reason ?? error.message;
   }
   return errorMessage(error);
 }
@@ -573,13 +573,13 @@ export type LightningAddressSessionOptions = {
  * Hay que mantenerla abierta para recibir mientras la app está en primer plano.
  */
 export async function openLightningAddressSession(
-  handlers: LightningAddressSessionHandlers = {},
-  options: LightningAddressSessionOptions = {}
-): Promise<LnurlSession> {
+handlers: LightningAddressSessionHandlers = {},
+options: LightningAddressSessionOptions = {})
+: Promise<LnurlSession> {
   const config = getLnurlConfig();
   if (!config) {
-    throw new Error(
-      'Configura EXPO_PUBLIC_LNURL_BASE_URL para usar Lightning Address.'
+    throw new Error(t("Configura EXPO_PUBLIC_LNURL_BASE_URL para usar Lightning Address.")
+
     );
   }
 
@@ -596,7 +596,7 @@ export async function openLightningAddressSession(
       onInvoiceRequest: async (request, respond) => {
         const sats = Math.floor(request.amountMsat / 1_000);
         if (sats <= 0) {
-          await respond.rejectInvoice('El importe debe ser al menos 1 sat.');
+          await respond.rejectInvoice(t("El importe debe ser al menos 1 sat."));
           return;
         }
         if (closed) return;
@@ -615,7 +615,7 @@ export async function openLightningAddressSession(
             activeSubscriptions.delete(fn);
             fn();
           };
-          unsubscribe = watchSwap(invoice.id, outcome => {
+          unsubscribe = watchSwap(invoice.id, (outcome) => {
             handlers.onOutcome?.(invoice.id, outcome);
 
             if (!isTerminalSwapOutcome(outcome)) return;
@@ -648,7 +648,7 @@ export async function openLightningAddressSession(
         }
       },
       onSettled: handlers.onSettled,
-      onError: handlers.onError,
+      onError: handlers.onError
     }
   );
 
@@ -660,9 +660,9 @@ export async function openLightningAddressSession(
       try {
         unsub();
       } catch {
+
         // Ignorar errores al desuscribir en cierre.
-      }
-    }
+      }}
     activeSubscriptions.clear();
     originalClose();
   };

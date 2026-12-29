@@ -1,20 +1,20 @@
 import type {
   CashTokenAction,
-  CashTokenStatus,
-} from '../storage/appData';
-
+  CashTokenStatus } from
+'../storage/appData';
+import { getLocale, t } from '../i18n';
 export const CASH_STATUS_LABEL: Record<CashTokenStatus, string> = {
   available: 'Disponible',
   claimed: 'Reclamado',
   recovering: 'En recuperación',
   expired: 'Vencido',
   exited: 'Salida unilateral',
-  unissued: 'No emitido',
+  unissued: 'No emitido'
 };
 
 export const CASH_ACTION_LABEL: Record<CashTokenAction, string> = {
   issued: 'Emitido',
-  claimed: 'Reclamado',
+  claimed: 'Reclamado'
 };
 
 export type CashBadgeTone = 'success' | 'warning' | 'danger' | 'neutral';
@@ -41,12 +41,12 @@ export function isTerminalCashStatus(status: CashTokenStatus): boolean {
 }
 
 export function formatCashDate(timestamp: number): string {
-  if (!timestamp) return 'Sin fecha';
-  return new Date(timestamp).toLocaleString('es-ES', {
+  if (!timestamp) return t("Sin fecha");
+  return new Date(timestamp).toLocaleString(getLocale(), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
-    minute: '2-digit',
+    minute: '2-digit'
   });
 }

@@ -6,33 +6,33 @@ import { Icon } from './Icon';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 
-/** Cabecera con botón de vuelta para las pantallas de ajustes. */
+/** Cabecera con botón de vuelta para las pantallas de ajustes. */import { t } from "../lib/i18n";
 export function SettingsHeader({
   title,
-  badge,
-}: {
-  title: string;
-  badge?: string;
-}) {
+  badge
+
+
+
+}: {title: string;badge?: string;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.headerWrap}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Volver"
+        accessibilityLabel={t("Volver")}
         onPress={() => router.back()}
         hitSlop={8}
         style={({ pressed }) => [styles.back, pressed && styles.pressed]}
       >
         <Icon name="chevron-back" size={18} color={colors.primary} />
-        <Text style={styles.backText}>Volver</Text>
+        <Text style={styles.backText}>{t("Volver")}</Text>
       </Pressable>
       <View style={styles.titleRow}>
         <Title>{title}</Title>
         {badge ? <Badge label={badge} /> : null}
       </View>
-    </View>
-  );
+    </View>);
+
 }
 
 export function SettingsScreen({
@@ -40,24 +40,24 @@ export function SettingsScreen({
   badge,
   children,
   onRefresh,
-  refreshing,
-}: {
-  title: string;
-  badge?: string;
-  children: ReactNode;
-  onRefresh?: () => void;
-  refreshing?: boolean;
-}) {
+  refreshing
+
+
+
+
+
+
+}: {title: string;badge?: string;children: ReactNode;onRefresh?: () => void;refreshing?: boolean;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Screen onRefresh={onRefresh} refreshing={refreshing}>
       <SettingsHeader title={title} badge={badge} />
       {children}
-    </Screen>
-  );
+    </Screen>);
+
 }
 
-export function SettingsGroup({ children }: { children: ReactNode }) {
+export function SettingsGroup({ children }: {children: ReactNode;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return <View style={styles.group}>{children}</View>;
 }
@@ -66,13 +66,13 @@ export function ChoiceRow({
   label,
   hint,
   selected,
-  onPress,
-}: {
-  label: string;
-  hint?: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
+  onPress
+
+
+
+
+
+}: {label: string;hint?: string;selected: boolean;onPress: () => void;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
@@ -87,29 +87,29 @@ export function ChoiceRow({
         {hint ? <Text style={styles.choiceHint}>{hint}</Text> : null}
       </View>
       <View style={styles.check}>
-        {selected ? (
-          <Icon name="checkmark" size={18} color={colors.primary} />
-        ) : null}
+        {selected ?
+        <Icon name="checkmark" size={18} color={colors.primary} /> :
+        null}
       </View>
-    </Pressable>
-  );
+    </Pressable>);
+
 }
 
-export function UnavailableNotice({ children }: { children: ReactNode }) {
+export function UnavailableNotice({ children }: {children: ReactNode;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return <Notice tone="info">{children}</Notice>;
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   headerWrap: {
-    gap: spacing.xs,
+    gap: spacing.xs
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   back: {
     alignSelf: 'flex-start',
@@ -117,23 +117,23 @@ const createStyles = (colors: ThemeColors) =>
     alignItems: 'center',
     gap: 2,
     paddingVertical: 6,
-    paddingRight: spacing.sm,
+    paddingRight: spacing.sm
   },
   backText: {
     color: colors.primary,
     fontSize: 14,
     fontWeight: '700',
-    letterSpacing: 0.2,
+    letterSpacing: 0.2
   },
   pressed: {
-    opacity: 0.6,
+    opacity: 0.6
   },
   group: {
     backgroundColor: colors.surface,
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    overflow: 'hidden',
+    overflow: 'hidden'
   },
   choice: {
     flexDirection: 'row',
@@ -143,24 +143,24 @@ const createStyles = (colors: ThemeColors) =>
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.border
   },
   choiceText: {
     flex: 1,
-    gap: 2,
+    gap: 2
   },
   choiceLabel: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '600'
   },
   choiceHint: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: 12
   },
   check: {
     width: 20,
     alignItems: 'center',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center'
+  }
 });

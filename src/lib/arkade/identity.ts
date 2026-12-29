@@ -5,8 +5,8 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import {
   bytesToHex,
   hexToBytes,
-  utf8ToBytes,
-} from '@noble/hashes/utils.js';
+  utf8ToBytes } from
+'@noble/hashes/utils.js';
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { generateMnemonic, validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
@@ -18,7 +18,7 @@ import { ACTIVE_NETWORK } from '../../constants/network';
  * contraseña del usuario. SecureStore solo actúa como caja fuerte del blob ya
  * cifrado, de modo que la contraseña protege la semilla incluso si alguien
  * consigue leer los datos de la app.
- */
+ */import { t } from "../i18n";
 const VAULT_KEY = 'canoark.vault.v1';
 /** Contraseña cifrada por el Keystore y protegida con biometría (opcional). */
 const BIOMETRIC_KEY = 'canoark.passphraseBio.v1';
@@ -44,14 +44,14 @@ const NONCE_BYTES = 24;
 const KEY_BYTES = 32;
 
 const secureOptions: SecureStore.SecureStoreOptions = {
-  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY
 };
 
-const biometricOptions: SecureStore.SecureStoreOptions = {
+const biometricOptions = (): SecureStore.SecureStoreOptions => ({
   ...secureOptions,
   requireAuthentication: true,
-  authenticationPrompt: 'Desbloquea CanoArk',
-};
+  authenticationPrompt: t('Desbloquea CanoArk')
+});
 
 interface VaultBlob {
   v: 1;
@@ -90,20 +90,20 @@ export function normalizeMnemonic(mnemonic: string): string {
 
 export function validatePassphrase(passphrase: string): void {
   if (passphrase.length < MIN_PASSPHRASE_LENGTH) {
-    throw new Error(
-      `La contraseña debe tener al menos ${MIN_PASSPHRASE_LENGTH} caracteres.`
+    throw new Error(t("La contraseña debe tener al menos {0} caracteres.", [
+    MIN_PASSPHRASE_LENGTH])
     );
   }
 }
 
 function deriveKey(
-  passphrase: string,
-  salt: Uint8Array,
-  iterations: number
-): Uint8Array {
+passphrase: string,
+salt: Uint8Array,
+iterations: number)
+: Uint8Array {
   return pbkdf2(sha256, utf8ToBytes(passphrase.normalize('NFKC')), salt, {
     c: iterations,
-    dkLen: KEY_BYTES,
+    dkLen: KEY_BYTES
   });
 }
 
@@ -113,9 +113,9 @@ function decodePhrase(bytes: Uint8Array): string {
 }
 
 function encryptPhrase(
-  phrase: string,
-  passphrase: string
-): { blob: VaultBlob; passphrase: string } {
+phrase: string,
+passphrase: string)
+: {blob: VaultBlob;passphrase: string;} {
   const salt = Crypto.getRandomBytes(SALT_BYTES);
   const nonce = Crypto.getRandomBytes(NONCE_BYTES);
   const key = deriveKey(passphrase, salt, KDF_ITERATIONS);
@@ -130,9 +130,9 @@ function encryptPhrase(
       iter: KDF_ITERATIONS,
       salt: bytesToHex(salt),
       nonce: bytesToHex(nonce),
-      ciphertext: bytesToHex(ciphertext),
+      ciphertext: bytesToHex(ciphertext)
     },
-    passphrase,
+    passphrase
   };
 }
 
@@ -143,8 +143,8 @@ async function readVault(): Promise<VaultBlob | null> {
   try {
     raw = await SecureStore.getItemAsync(VAULT_KEY, secureOptions);
   } catch {
-    throw new Error(
-      'No se pudo leer el almacenamiento seguro del dispositivo. Vuelve a intentarlo.'
+    throw new Error(t("No se pudo leer el almacenamiento seguro del dispositivo. Vuelve a intentarlo.")
+
     );
   }
   if (!raw) return null;
@@ -153,25 +153,25 @@ async function readVault(): Promise<VaultBlob | null> {
   try {
     parsed = JSON.parse(raw) as VaultBlob;
   } catch {
-    throw new Error(
-      'La bóveda guardada está dañada. Restaura tu billetera con la frase de recuperación.'
+    throw new Error(t("La bóveda guardada está dañada. Restaura tu billetera con la frase de recuperación.")
+
     );
   }
 
   const validIter =
-    Number.isInteger(parsed?.iter) &&
-    parsed.iter >= KDF_ITERATIONS &&
-    parsed.iter <= MAX_KDF_ITERATIONS;
+  Number.isInteger(parsed?.iter) &&
+  parsed.iter >= KDF_ITERATIONS &&
+  parsed.iter <= MAX_KDF_ITERATIONS;
   if (
-    parsed?.v !== 1 ||
-    parsed.kdf !== 'pbkdf2-sha256' ||
-    !validIter ||
-    typeof parsed.salt !== 'string' ||
-    typeof parsed.nonce !== 'string' ||
-    typeof parsed.ciphertext !== 'string'
-  ) {
-    throw new Error(
-      'La bóveda guardada tiene un formato no válido. Restaura tu billetera con la frase de recuperación.'
+  parsed?.v !== 1 ||
+  parsed.kdf !== 'pbkdf2-sha256' ||
+  !validIter ||
+  typeof parsed.salt !== 'string' ||
+  typeof parsed.nonce !== 'string' ||
+  typeof parsed.ciphertext !== 'string')
+  {
+    throw new Error(t("La bóveda guardada tiene un formato no válido. Restaura tu billetera con la frase de recuperación.")
+
     );
   }
   return parsed;
@@ -188,14 +188,14 @@ function decryptVault(blob: VaultBlob, passphrase: string): string {
     );
     phrase = decodePhrase(plaintext);
   } catch {
-    throw new Error('Contraseña incorrecta. Inténtalo de nuevo.');
+    throw new Error(t("Contraseña incorrecta. Inténtalo de nuevo."));
   } finally {
     key?.fill(0);
     plaintext?.fill(0);
   }
 
   if (!isValidMnemonic(phrase)) {
-    throw new Error('El contenido guardado no es una frase válida.');
+    throw new Error(t("El contenido guardado no es una frase válida."));
   }
   return normalizeMnemonic(phrase);
 }
@@ -207,8 +207,8 @@ async function writeVault(phrase: string, passphrase: string): Promise<void> {
 
 async function deleteLegacySecrets(): Promise<void> {
   await Promise.all(
-    [LEGACY_MNEMONIC_KEY, LEGACY_AUTH_KEY].map(key =>
-      SecureStore.deleteItemAsync(key).catch(() => undefined)
+    [LEGACY_MNEMONIC_KEY, LEGACY_AUTH_KEY].map((key) =>
+    SecureStore.deleteItemAsync(key).catch(() => undefined)
     )
   );
 }
@@ -219,12 +219,12 @@ async function deleteLegacySecrets(): Promise<void> {
  */
 async function readLegacyMnemonic(): Promise<string | null> {
   const needsAuth =
-    (await SecureStore.getItemAsync(LEGACY_AUTH_KEY).catch(() => null)) === '1';
+  (await SecureStore.getItemAsync(LEGACY_AUTH_KEY).catch(() => null)) === '1';
 
   try {
     const raw = await SecureStore.getItemAsync(LEGACY_MNEMONIC_KEY, {
       ...secureOptions,
-      ...(needsAuth ? biometricOptions : {}),
+      ...(needsAuth ? biometricOptions() : {})
     });
     if (!raw) return null;
     const phrase = normalizeMnemonic(raw);
@@ -238,8 +238,8 @@ export async function hasStoredWallet(): Promise<boolean> {
   try {
     return (await SecureStore.getItemAsync(MARKER_KEY)) === '1';
   } catch {
-    throw new Error(
-      'No se pudo acceder al almacenamiento seguro del dispositivo.'
+    throw new Error(t("No se pudo acceder al almacenamiento seguro del dispositivo.")
+
     );
   }
 }
@@ -258,11 +258,11 @@ export interface SavedPassphraseResult {
 async function clearSavedPassphraseSecrets(): Promise<void> {
   await Promise.all(
     [
-      BIOMETRIC_KEY,
-      BIOMETRIC_FLAG_KEY,
-      DEVICE_PASSPHRASE_KEY,
-      DEVICE_PASSPHRASE_FLAG_KEY,
-    ].map(key => SecureStore.deleteItemAsync(key).catch(() => undefined))
+    BIOMETRIC_KEY,
+    BIOMETRIC_FLAG_KEY,
+    DEVICE_PASSPHRASE_KEY,
+    DEVICE_PASSPHRASE_FLAG_KEY].
+    map((key) => SecureStore.deleteItemAsync(key).catch(() => undefined))
   );
 }
 
@@ -273,9 +273,9 @@ async function clearSavedPassphraseSecrets(): Promise<void> {
 export async function getSavedPassphraseMode(): Promise<SavedPassphraseMode> {
   try {
     const [biometricFlag, deviceFlag] = await Promise.all([
-      SecureStore.getItemAsync(BIOMETRIC_FLAG_KEY),
-      SecureStore.getItemAsync(DEVICE_PASSPHRASE_FLAG_KEY),
-    ]);
+    SecureStore.getItemAsync(BIOMETRIC_FLAG_KEY),
+    SecureStore.getItemAsync(DEVICE_PASSPHRASE_FLAG_KEY)]
+    );
     if (biometricFlag === '1' && canUseBiometrics()) return 'biometric';
     if (deviceFlag === '1') return 'device';
     return 'none';
@@ -313,12 +313,12 @@ export interface CreateWalletOptions {
 export interface CreateWalletResult extends SavedPassphraseResult {}
 
 async function writeSavedPassphrase(
-  passphrase: string,
-  preferBiometrics: boolean
-): Promise<SavedPassphraseMode> {
+passphrase: string,
+preferBiometrics: boolean)
+: Promise<SavedPassphraseMode> {
   const useBiometrics = preferBiometrics && canUseBiometrics();
   if (useBiometrics) {
-    await SecureStore.setItemAsync(BIOMETRIC_KEY, passphrase, biometricOptions);
+    await SecureStore.setItemAsync(BIOMETRIC_KEY, passphrase, biometricOptions());
     await SecureStore.deleteItemAsync(DEVICE_PASSPHRASE_KEY).catch(
       () => undefined
     );
@@ -350,17 +350,17 @@ function modeResult(mode: SavedPassphraseMode): SavedPassphraseResult {
 
 /** Guarda la contraseña (previa verificación) para desbloqueo sin escribirla. */
 export async function savePassphraseForUnlock(
-  passphrase: string,
-  options: { useBiometrics?: boolean } = {}
-): Promise<SavedPassphraseResult> {
+passphrase: string,
+options: {useBiometrics?: boolean;} = {})
+: Promise<SavedPassphraseResult> {
   // Verifica que la contraseña descifra la bóveda antes de guardarla. No se
   // revalida la longitud aquí: una wallet antigua con una contraseña más corta
   // debe poder activar «Recordar contraseña» sin cambiarla.
   await loadWalletMnemonicWithPassphrase(passphrase);
 
   if (!(await SecureStore.isAvailableAsync())) {
-    throw new Error(
-      'El almacenamiento seguro no está disponible en este dispositivo.'
+    throw new Error(t("El almacenamiento seguro no está disponible en este dispositivo.")
+
     );
   }
 
@@ -372,8 +372,8 @@ export async function savePassphraseForUnlock(
     );
   } catch {
     await clearSavedPassphraseSecrets();
-    throw new Error(
-      'No se pudo guardar la contraseña en el almacenamiento seguro.'
+    throw new Error(t("No se pudo guardar la contraseña en el almacenamiento seguro.")
+
     );
   }
   return modeResult(mode);
@@ -391,17 +391,17 @@ export async function disableSavedPassphrase(): Promise<void> {
 export async function createWalletSecrets({
   mnemonic,
   passphrase,
-  useBiometrics = false,
+  useBiometrics = false
 }: CreateWalletOptions): Promise<CreateWalletResult> {
   const phrase = normalizeMnemonic(mnemonic);
   if (!isValidMnemonic(phrase)) {
-    throw new Error('La frase de recuperación no es válida.');
+    throw new Error(t("La frase de recuperación no es válida."));
   }
   validatePassphrase(passphrase);
 
   if (!(await SecureStore.isAvailableAsync())) {
-    throw new Error(
-      'El almacenamiento seguro no está disponible en este dispositivo.'
+    throw new Error(t("El almacenamiento seguro no está disponible en este dispositivo.")
+
     );
   }
 
@@ -427,8 +427,8 @@ export async function createWalletSecrets({
 }
 
 export async function loadWalletMnemonicWithPassphrase(
-  passphrase: string
-): Promise<string> {
+passphrase: string)
+: Promise<string> {
   const vault = await readVault();
 
   if (vault) {
@@ -438,8 +438,8 @@ export async function loadWalletMnemonicWithPassphrase(
   // Sin bóveda nueva: intenta migrar desde el esquema antiguo.
   const legacy = await readLegacyMnemonic();
   if (!legacy) {
-    throw new Error(
-      'No se encontró una billetera guardada. Vuelve a importar tu frase.'
+    throw new Error(t("No se encontró una billetera guardada. Vuelve a importar tu frase.")
+
     );
   }
 
@@ -452,25 +452,25 @@ export async function loadWalletMnemonicWithPassphrase(
 
 export async function loadWalletMnemonicWithBiometrics(): Promise<string> {
   if (!(await hasBiometricUnlock())) {
-    throw new Error('El desbloqueo con biometría no está configurado.');
+    throw new Error(t("El desbloqueo con biometría no está configurado."));
   }
 
   let passphrase: string | null = null;
   try {
     passphrase = await SecureStore.getItemAsync(
       BIOMETRIC_KEY,
-      biometricOptions
+      biometricOptions()
     );
   } catch {
     // Huellas cambiadas o clave invalidada por el Keystore.
-    throw new Error(
-      'No se pudo usar la biometría. Introduce tu contraseña para desbloquear.'
+    throw new Error(t("No se pudo usar la biometría. Introduce tu contraseña para desbloquear.")
+
     );
   }
 
   if (!passphrase) {
-    throw new Error(
-      'No se pudo recuperar la contraseña biométrica. Introduce tu contraseña.'
+    throw new Error(t("No se pudo recuperar la contraseña biométrica. Introduce tu contraseña.")
+
     );
   }
 
@@ -487,7 +487,7 @@ export async function loadWalletMnemonicWithSavedPassphrase(): Promise<string> {
     return loadWalletMnemonicWithBiometrics();
   }
   if (mode !== 'device') {
-    throw new Error('No hay una contraseña guardada en este dispositivo.');
+    throw new Error(t("No hay una contraseña guardada en este dispositivo."));
   }
 
   let passphrase: string | null = null;
@@ -497,13 +497,13 @@ export async function loadWalletMnemonicWithSavedPassphrase(): Promise<string> {
       secureOptions
     );
   } catch {
-    throw new Error(
-      'No se pudo leer la contraseña guardada. Introduce tu contraseña.'
+    throw new Error(t("No se pudo leer la contraseña guardada. Introduce tu contraseña.")
+
     );
   }
   if (!passphrase) {
-    throw new Error(
-      'No se pudo recuperar la contraseña guardada. Introduce tu contraseña.'
+    throw new Error(t("No se pudo recuperar la contraseña guardada. Introduce tu contraseña.")
+
     );
   }
   return loadWalletMnemonicWithPassphrase(passphrase);
@@ -516,10 +516,10 @@ export interface ChangePassphraseResult extends SavedPassphraseResult {}
  * custodia: sigue siendo PBKDF2 + XChaCha20-Poly1305 en SecureStore.
  */
 export async function changeWalletPassphrase(
-  currentPassphrase: string,
-  nextPassphrase: string,
-  savePassphrase: boolean
-): Promise<ChangePassphraseResult> {
+currentPassphrase: string,
+nextPassphrase: string,
+savePassphrase: boolean)
+: Promise<ChangePassphraseResult> {
   const phrase = await loadWalletMnemonicWithPassphrase(currentPassphrase);
   validatePassphrase(nextPassphrase);
   await writeVault(phrase, nextPassphrase);
@@ -543,30 +543,30 @@ export async function changeWalletPassphrase(
 export async function deleteWalletSecrets(): Promise<void> {
   await Promise.all(
     [
-      VAULT_KEY,
-      BIOMETRIC_KEY,
-      BIOMETRIC_FLAG_KEY,
-      DEVICE_PASSPHRASE_KEY,
-      DEVICE_PASSPHRASE_FLAG_KEY,
-      MARKER_KEY,
-      LEGACY_MNEMONIC_KEY,
-      LEGACY_AUTH_KEY,
-    ].map(key => SecureStore.deleteItemAsync(key).catch(() => undefined))
+    VAULT_KEY,
+    BIOMETRIC_KEY,
+    BIOMETRIC_FLAG_KEY,
+    DEVICE_PASSPHRASE_KEY,
+    DEVICE_PASSPHRASE_FLAG_KEY,
+    MARKER_KEY,
+    LEGACY_MNEMONIC_KEY,
+    LEGACY_AUTH_KEY].
+    map((key) => SecureStore.deleteItemAsync(key).catch(() => undefined))
   );
 }
 
 export function identityFromMnemonic(mnemonic: string): MnemonicIdentity {
   return MnemonicIdentity.fromMnemonic(normalizeMnemonic(mnemonic), {
-    isMainnet: ACTIVE_NETWORK.isMainnet,
+    isMainnet: ACTIVE_NETWORK.isMainnet
   });
 }
 
 /** Public key comprimida (33 bytes) en hex, la que espera lnurl-server. */
 export async function compressedPublicKeyHex(
-  identity: Identity
-): Promise<string> {
+identity: Identity)
+: Promise<string> {
   const bytes = await identity.compressedPublicKey();
-  return Array.from(bytes)
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
+  return Array.from(bytes).
+  map((b) => b.toString(16).padStart(2, '0')).
+  join('');
 }
