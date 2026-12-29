@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import qrcode from 'qrcode-generator';
 import { radius, type ThemeColors } from '../constants/theme';
-import { useThemedStyles } from '../hooks/useTheme';
+import { useThemedStyles } from '../hooks/useTheme';import { t } from "../lib/i18n";
 
 const QUIET_ZONE = 4;
 
@@ -15,11 +15,11 @@ const QUIET_ZONE = 4;
  */
 export function QrCode({
   value,
-  size = 240,
-}: {
-  value: string;
-  size?: number;
-}) {
+  size = 240
+
+
+
+}: {value: string;size?: number;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   const encoded = useMemo(() => {
     if (!value) return null;
@@ -66,12 +66,12 @@ export function QrCode({
   if (encoded.error) {
     return (
       <View style={styles.fallback} accessibilityRole="alert">
-        <Text style={styles.fallbackText}>
-          El contenido es demasiado largo para representarlo en un código QR.
-          Usa Copiar o Compartir.
+        <Text style={styles.fallbackText}>{t("El contenido es demasiado largo para representarlo en un código QR. Usa Copiar o Compartir.")}
+
+
         </Text>
-      </View>
-    );
+      </View>);
+
   }
 
   const totalModules = encoded.count + QUIET_ZONE * 2;
@@ -81,7 +81,7 @@ export function QrCode({
       style={styles.frame}
       accessible
       accessibilityRole="image"
-      accessibilityLabel="Código QR"
+      accessibilityLabel={t("Código QR")}
     >
       <Svg width={size} height={size} viewBox={`0 0 ${totalModules} ${totalModules}`}>
         <Rect
@@ -93,19 +93,19 @@ export function QrCode({
         />
         <Path d={encoded.path} fill="#000000" />
       </Svg>
-    </View>
-  );
+    </View>);
+
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   frame: {
     alignSelf: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: radius.md,
     padding: 8,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.border
   },
   fallback: {
     alignSelf: 'center',
@@ -113,11 +113,11 @@ const createStyles = (colors: ThemeColors) =>
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surfaceAlt
   },
   fallbackText: {
     color: colors.textMuted,
     fontSize: 13,
-    textAlign: 'center',
-  },
+    textAlign: 'center'
+  }
 });

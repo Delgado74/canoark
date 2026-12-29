@@ -6,24 +6,26 @@ import {
   Field,
   Notice,
   Paragraph,
-  SectionLabel,
-} from '../../components/ui';
+  SectionLabel } from
+'../../components/ui';
 import {
   ChoiceRow,
   SettingsGroup,
-  SettingsScreen,
-} from '../../components/SettingsScreen';
+  SettingsScreen } from
+'../../components/SettingsScreen';
 import { passphraseStrength } from '../../components/Onboarding';
 import { useWallet } from '../../hooks/useWallet';
 import { errorMessage } from '../../lib/format';
 import { MIN_PASSPHRASE_LENGTH } from '../../lib/arkade/identity';
-import { router } from 'expo-router';
+import { router } from 'expo-router';import { t } from "../../lib/i18n";
+import { usePreferences } from '../../hooks/usePreferences';
 
 export default function ChangePasswordScreen() {
+  usePreferences();
   const {
     changePassphrase,
     biometricAvailable,
-    savedPassphraseMode,
+    savedPassphraseMode
   } = useWallet();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -37,31 +39,31 @@ export default function ChangePasswordScreen() {
   const save = async () => {
     setError(null);
     if (next.length < MIN_PASSPHRASE_LENGTH) {
-      setError(
-        `La nueva contraseña debe tener al menos ${MIN_PASSPHRASE_LENGTH} caracteres.`
+      setError(t("La nueva contraseña debe tener al menos {0} caracteres.", [
+      MIN_PASSPHRASE_LENGTH])
       );
       return;
     }
     if (passphraseStrength(next) === 'weak') {
-      setError(
-        `La nueva contraseña es demasiado débil. Usa al menos ${MIN_PASSPHRASE_LENGTH} caracteres combinando mayúsculas, minúsculas, números o símbolos.`
+      setError(t("La nueva contraseña es demasiado débil. Usa al menos {0} caracteres combinando mayúsculas, minúsculas, números o símbolos.", [
+      MIN_PASSPHRASE_LENGTH])
       );
       return;
     }
     if (next !== confirmation) {
-      setError('La confirmación no coincide con la nueva contraseña.');
+      setError(t("La confirmación no coincide con la nueva contraseña."));
       return;
     }
     setBusy(true);
     try {
       const result = await changePassphrase(current, next, useBiometrics);
-      Alert.alert(
-        'Contraseña actualizada',
-        result.savedPassphraseMode === 'biometric'
-          ? 'La semilla se volvió a cifrar y el desbloqueo biométrico sigue activo.'
-          : result.savedPassphraseMode === 'device'
-            ? 'La semilla se volvió a cifrar y la nueva contraseña quedó guardada cifrada en el dispositivo.'
-            : 'La semilla se volvió a cifrar con la nueva contraseña.'
+      Alert.alert(t("Contraseña actualizada"),
+
+      result.savedPassphraseMode === 'biometric' ? t("La semilla se volvió a cifrar y el desbloqueo biométrico sigue activo.") :
+
+      result.savedPassphraseMode === 'device' ? t("La semilla se volvió a cifrar y la nueva contraseña quedó guardada cifrada en el dispositivo.") : t("La semilla se volvió a cifrar con la nueva contraseña.")
+
+
       );
       router.back();
     } catch (err) {
@@ -72,10 +74,10 @@ export default function ChangePasswordScreen() {
   };
 
   return (
-    <SettingsScreen title="Cambiar contraseña">
-      <SectionLabel>Contraseña actual</SectionLabel>
+    <SettingsScreen title={t("Cambiar contraseña")}>
+      <SectionLabel>{t("Contraseña actual")}</SectionLabel>
       <Field
-        label="Contraseña actual"
+        label={t("Contraseña actual")}
         value={current}
         onChangeText={setCurrent}
         showPasswordToggle
@@ -83,19 +85,19 @@ export default function ChangePasswordScreen() {
         autoCorrect={false}
         autoComplete="off"
       />
-      <SectionLabel>Nueva contraseña</SectionLabel>
+      <SectionLabel>{t("Nueva contraseña")}</SectionLabel>
       <Field
-        label="Nueva contraseña"
+        label={t("Nueva contraseña")}
         value={next}
         onChangeText={setNext}
         showPasswordToggle
-        hint={`Mínimo ${MIN_PASSPHRASE_LENGTH} caracteres.`}
+        hint={t("Mínimo {0} caracteres.", [MIN_PASSPHRASE_LENGTH])}
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="off"
       />
       <Field
-        label="Repite la nueva contraseña"
+        label={t("Repite la nueva contraseña")}
         value={confirmation}
         onChangeText={setConfirmation}
         showPasswordToggle
@@ -106,36 +108,36 @@ export default function ChangePasswordScreen() {
       <SettingsGroup>
         <ChoiceRow
           label={
-            biometricAvailable
-              ? 'Desbloqueo biométrico'
-              : 'Recordar contraseña en este dispositivo'
+          biometricAvailable ? t("Desbloqueo biométrico") : t("Recordar contraseña en este dispositivo")
+
+
           }
           hint={
-            useBiometrics
-              ? biometricAvailable
-                ? 'Se guardará la nueva contraseña tras la biometría.'
-                : 'Se guardará cifrada por el Keystore del dispositivo.'
-              : 'Solo contraseña (no se guarda).'
+          useBiometrics ?
+          biometricAvailable ? t("Se guardará la nueva contraseña tras la biometría.") : t("Se guardará cifrada por el Keystore del dispositivo.") : t("Solo contraseña (no se guarda).")
+
+
+
           }
           selected={useBiometrics}
-          onPress={() => setUseBiometrics(value => !value)}
+          onPress={() => setUseBiometrics((value) => !value)}
         />
       </SettingsGroup>
       {error ? <ErrorBanner message={error} /> : null}
       <Button
-        title="Guardar contraseña"
+        title={t("Guardar contraseña")}
         onPress={save}
         loading={busy}
         disabled={!current || !next || !confirmation}
       />
-      <Notice tone="warning">
-        No cambia la semilla ni la frase de recuperación. Si olvidas la nueva
-        contraseña, deberás restaurar con las 12 palabras.
+      <Notice tone="warning">{t("No cambia la semilla ni la frase de recuperación. Si olvidas la nueva contraseña, deberás restaurar con las 12 palabras.")}
+
+
       </Notice>
-      <Paragraph muted>
-        La semilla sigue cifrada en este dispositivo con SecureStore, tal como
-        se creó.
+      <Paragraph muted>{t("La semilla sigue cifrada en este dispositivo con SecureStore, tal como se creó.")}
+
+
       </Paragraph>
-    </SettingsScreen>
-  );
+    </SettingsScreen>);
+
 }

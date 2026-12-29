@@ -10,8 +10,8 @@ import {
   Text,
   TextInput,
   type TextInputProps,
-  View,
-} from 'react-native';
+  View } from
+'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { radius, spacing, type ThemeColors } from '../constants/theme';
@@ -21,21 +21,21 @@ import { Icon, type IconName } from './Icon';
 
 /* ------------------------------------------------------------------ */
 /* Layout                                                              */
-/* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------ */import { t } from "../lib/i18n";
 
 export function Screen({
   children,
   scroll = true,
   refreshing = false,
   onRefresh,
-  bottomInset = true,
-}: {
-  children: ReactNode;
-  scroll?: boolean;
-  refreshing?: boolean;
-  onRefresh?: () => void;
-  bottomInset?: boolean;
-}) {
+  bottomInset = true
+
+
+
+
+
+
+}: {children: ReactNode;scroll?: boolean;refreshing?: boolean;onRefresh?: () => void;bottomInset?: boolean;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   const content = <View style={styles.content}>{children}</View>;
 
@@ -48,90 +48,90 @@ export function Screen({
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        {scroll ? (
-          <ScrollView
-            contentContainerStyle={styles.scroll}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="interactive"
-            refreshControl={
-              onRefresh ? (
-                <RefreshControl
-                  refreshing={refreshing}
-                  onRefresh={onRefresh}
-                  tintColor={colors.primary}
-                  colors={[colors.primary]}
-                />
-              ) : undefined
-            }
-          >
+        {scroll ?
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          refreshControl={
+          onRefresh ?
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          /> :
+          undefined
+          }
+        >
             {content}
-          </ScrollView>
-        ) : (
-          content
-        )}
+          </ScrollView> :
+
+        content
+        }
       </KeyboardAvoidingView>
-    </SafeAreaView>
-  );
+    </SafeAreaView>);
+
 }
 
 export function Card({
   title,
   subtitle,
   children,
-  tone = 'surface',
-}: {
-  title?: string;
-  subtitle?: string;
-  children?: ReactNode;
-  tone?: 'surface' | 'alt';
-}) {
+  tone = 'surface'
+
+
+
+
+
+}: {title?: string;subtitle?: string;children?: ReactNode;tone?: 'surface' | 'alt';}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={[styles.card, tone === 'alt' && styles.cardAlt]}>
-      {title ? (
-        <Text style={styles.cardTitle} accessibilityRole="header">
+      {title ?
+      <Text style={styles.cardTitle} accessibilityRole="header">
           {title}
-        </Text>
-      ) : null}
+        </Text> :
+      null}
       {subtitle ? <Text style={styles.cardSubtitle}>{subtitle}</Text> : null}
       {children}
-    </View>
-  );
+    </View>);
+
 }
 
 /* ------------------------------------------------------------------ */
 /* Text                                                                */
 /* ------------------------------------------------------------------ */
 
-export function Title({ children }: { children: ReactNode }) {
+export function Title({ children }: {children: ReactNode;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Text style={styles.title} accessibilityRole="header">
       {children}
-    </Text>
-  );
+    </Text>);
+
 }
 
 export function Paragraph({
   children,
-  muted = false,
-}: {
-  children: ReactNode;
-  muted?: boolean;
-}) {
+  muted = false
+
+
+
+}: {children: ReactNode;muted?: boolean;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
-    <Text style={[styles.paragraph, muted && styles.muted]}>{children}</Text>
-  );
+    <Text style={[styles.paragraph, muted && styles.muted]}>{children}</Text>);
+
 }
 
 export function Balance({
   sats,
-  caption,
-}: {
-  sats: string;
-  caption?: string;
-}) {
+  caption
+
+
+
+}: {sats: string;caption?: string;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View>
@@ -142,45 +142,45 @@ export function Balance({
         <Text style={styles.balanceUnit}>sats</Text>
       </View>
       {caption ? <Text style={styles.muted}>{caption}</Text> : null}
-    </View>
-  );
+    </View>);
+
 }
 
 export function Badge({
   label,
-  tone = 'neutral',
-}: {
-  label: string;
-  tone?: 'neutral' | 'success' | 'danger' | 'warning' | 'primary';
-}) {
+  tone = 'neutral'
+
+
+
+}: {label: string;tone?: 'neutral' | 'success' | 'danger' | 'warning' | 'primary';}) {
   const { colors, styles } = useThemedStyles(createStyles);
   const toneColor =
-    tone === 'success'
-      ? colors.success
-      : tone === 'danger'
-        ? colors.danger
-        : tone === 'warning'
-          ? colors.warning
-          : tone === 'primary'
-            ? colors.primary
-            : colors.textMuted;
+  tone === 'success' ?
+  colors.success :
+  tone === 'danger' ?
+  colors.danger :
+  tone === 'warning' ?
+  colors.warning :
+  tone === 'primary' ?
+  colors.primary :
+  colors.textMuted;
 
   return (
     <View style={[styles.badge, { borderColor: toneColor }]}>
       <Text style={[styles.badgeText, { color: toneColor }]}>{label}</Text>
-    </View>
-  );
+    </View>);
+
 }
 
 export function Row({
   label,
   value,
-  mono = false,
-}: {
-  label: string;
-  value: string;
-  mono?: boolean;
-}) {
+  mono = false
+
+
+
+
+}: {label: string;value: string;mono?: boolean;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.row}>
@@ -188,32 +188,32 @@ export function Row({
       <Text style={[styles.rowValue, mono && styles.mono]} numberOfLines={1}>
         {value}
       </Text>
-    </View>
-  );
+    </View>);
+
 }
 
-export function SectionLabel({ children }: { children: ReactNode }) {
+export function SectionLabel({ children }: {children: ReactNode;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Text style={styles.sectionLabel} accessibilityRole="header">
       {children}
-    </Text>
-  );
+    </Text>);
+
 }
 
 export function Segmented<T extends string | number>({
   options,
   value,
-  onChange,
-}: {
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
+  onChange
+
+
+
+
+}: {options: {value: T;label: string;}[];value: T;onChange: (value: T) => void;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.segmented}>
-      {options.map(option => {
+      {options.map((option) => {
         const active = option.value === value;
         return (
           <Pressable
@@ -229,11 +229,11 @@ export function Segmented<T extends string | number>({
             >
               {option.label}
             </Text>
-          </Pressable>
-        );
+          </Pressable>);
+
       })}
-    </View>
-  );
+    </View>);
+
 }
 
 export function MenuRow({
@@ -241,14 +241,14 @@ export function MenuRow({
   label,
   value,
   expanded = false,
-  onPress,
-}: {
-  icon?: IconName;
-  label: string;
-  value?: string;
-  expanded?: boolean;
-  onPress: () => void;
-}) {
+  onPress
+
+
+
+
+
+
+}: {icon?: IconName;label: string;value?: string;expanded?: boolean;onPress: () => void;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
@@ -258,24 +258,24 @@ export function MenuRow({
       onPress={onPress}
       style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}
     >
-      {icon ? (
-        <View style={styles.menuIcon}>
+      {icon ?
+      <View style={styles.menuIcon}>
           <Icon name={icon} size={18} color={colors.textMuted} />
-        </View>
-      ) : null}
+        </View> :
+      null}
       <Text style={styles.menuLabel}>{label}</Text>
-      {value ? (
-        <Text style={styles.menuValue} numberOfLines={1}>
+      {value ?
+      <Text style={styles.menuValue} numberOfLines={1}>
           {value}
-        </Text>
-      ) : null}
+        </Text> :
+      null}
       <View
         style={[styles.menuChevron, expanded && styles.menuChevronOpen]}
       >
         <Icon name="chevron-forward" size={18} color={colors.textMuted} />
       </View>
-    </Pressable>
-  );
+    </Pressable>);
+
 }
 
 /* ------------------------------------------------------------------ */
@@ -289,11 +289,11 @@ export function Field({
   secureTextEntry,
   style,
   ...props
-}: TextInputProps & {
-  label: string;
-  hint?: string;
-  showPasswordToggle?: boolean;
-}) {
+
+
+
+
+}: TextInputProps & {label: string;hint?: string;showPasswordToggle?: boolean;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   const [hidden, setHidden] = useState(true);
   const isSecure = showPasswordToggle ? hidden : secureTextEntry;
@@ -301,62 +301,62 @@ export function Field({
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      {showPasswordToggle ? (
-        <View style={styles.inputRow}>
+      {showPasswordToggle ?
+      <View style={styles.inputRow}>
           <TextInput
-            accessibilityLabel={props.accessibilityLabel ?? label}
-            placeholderTextColor={colors.textMuted}
-            selectionColor={colors.primary}
-            secureTextEntry={isSecure}
-            style={[
-              styles.input,
-              styles.inputFlex,
-              props.multiline && styles.inputMultiline,
-              style,
-            ]}
-            {...props}
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              hidden ? 'Mostrar contraseña' : 'Ocultar contraseña'
-            }
-            onPress={() => setHidden(value => !value)}
-            hitSlop={8}
-            style={({ pressed }) => [
-              styles.eyeButton,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Icon
-              name={hidden ? 'eye-outline' : 'eye-off-outline'}
-              size={20}
-              color={colors.text}
-            />
-          </Pressable>
-        </View>
-      ) : (
-        <TextInput
           accessibilityLabel={props.accessibilityLabel ?? label}
           placeholderTextColor={colors.textMuted}
           selectionColor={colors.primary}
-          secureTextEntry={secureTextEntry}
-          style={[styles.input, props.multiline && styles.inputMultiline, style]}
+          secureTextEntry={isSecure}
+          style={[
+          styles.input,
+          styles.inputFlex,
+          props.multiline && styles.inputMultiline,
+          style]
+          }
           {...props}
         />
-      )}
+          <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+          hidden ? t("Mostrar contraseña") : t("Ocultar contraseña")
+          }
+          onPress={() => setHidden((value) => !value)}
+          hitSlop={8}
+          style={({ pressed }) => [
+          styles.eyeButton,
+          pressed && styles.pressed]
+          }
+        >
+            <Icon
+            name={hidden ? 'eye-outline' : 'eye-off-outline'}
+            size={20}
+            color={colors.text}
+          />
+          </Pressable>
+        </View> :
+
+      <TextInput
+        accessibilityLabel={props.accessibilityLabel ?? label}
+        placeholderTextColor={colors.textMuted}
+        selectionColor={colors.primary}
+        secureTextEntry={secureTextEntry}
+        style={[styles.input, props.multiline && styles.inputMultiline, style]}
+        {...props}
+      />
+      }
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}
-    </View>
-  );
+    </View>);
+
 }
 
 export function BackButton({
   onPress,
-  label = 'Volver',
-}: {
-  onPress?: () => void;
-  label?: string;
-}) {
+  label = t("Volver")
+
+
+
+}: {onPress?: () => void;label?: string;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
@@ -368,21 +368,21 @@ export function BackButton({
     >
       <Icon name="chevron-back" size={18} color={colors.primary} />
       <Text style={styles.backButtonText}>{label}</Text>
-    </Pressable>
-  );
+    </Pressable>);
+
 }
 
 export function CopyField({
   label,
   value,
   displayValue,
-  onCopied,
-}: {
-  label: string;
-  value: string;
-  displayValue?: string;
-  onCopied?: () => void;
-}) {
+  onCopied
+
+
+
+
+
+}: {label: string;value: string;displayValue?: string;onCopied?: () => void;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -413,24 +413,24 @@ export function CopyField({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
-            copied ? `${label} copiado` : `Copiar ${label}`
+          copied ? `${label} copiado` : t("Copiar {0}", [label])
           }
           onPress={copy}
           hitSlop={8}
           style={({ pressed }) => [styles.copyButton, pressed && styles.pressed]}
         >
           <View style={styles.copyButtonContent}>
-            {copied ? (
-              <Icon name="checkmark" size={14} color={colors.primary} />
-            ) : null}
+            {copied ?
+            <Icon name="checkmark" size={14} color={colors.primary} /> :
+            null}
             <Text style={styles.copyButtonText}>
-              {copied ? 'Copiado' : 'Copiar'}
+              {copied ? t("Copiado") : t("Copiar")}
             </Text>
           </View>
         </Pressable>
       </View>
-    </View>
-  );
+    </View>);
+
 }
 
 /* ------------------------------------------------------------------ */
@@ -444,14 +444,14 @@ export function Button({
   onPress,
   variant = 'primary',
   loading = false,
-  disabled = false,
-}: {
-  title: string;
-  onPress: () => void;
-  variant?: ButtonVariant;
-  loading?: boolean;
-  disabled?: boolean;
-}) {
+  disabled = false
+
+
+
+
+
+
+}: {title: string;onPress: () => void;variant?: ButtonVariant;loading?: boolean;disabled?: boolean;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   const isDisabled = disabled || loading;
   return (
@@ -462,43 +462,43 @@ export function Button({
       onPress={onPress}
       disabled={isDisabled}
       style={({ pressed }) => [
-        styles.button,
-        variant === 'primary' && styles.buttonPrimary,
-        variant === 'secondary' && styles.buttonSecondary,
-        variant === 'danger' && styles.buttonDanger,
-        variant === 'ghost' && styles.buttonGhost,
-        pressed && !isDisabled && styles.pressed,
-        isDisabled && styles.disabled,
-      ]}
+      styles.button,
+      variant === 'primary' && styles.buttonPrimary,
+      variant === 'secondary' && styles.buttonSecondary,
+      variant === 'danger' && styles.buttonDanger,
+      variant === 'ghost' && styles.buttonGhost,
+      pressed && !isDisabled && styles.pressed,
+      isDisabled && styles.disabled]
+      }
     >
-      {loading ? (
-        <ActivityIndicator
-          color={variant === 'primary' ? colors.primaryText : colors.text}
-        />
-      ) : (
-        <Text
-          style={[
-            styles.buttonText,
-            variant === 'primary' && styles.buttonTextPrimary,
-            variant === 'danger' && styles.buttonTextDanger,
-          ]}
-        >
+      {loading ?
+      <ActivityIndicator
+        color={variant === 'primary' ? colors.primaryText : colors.text}
+      /> :
+
+      <Text
+        style={[
+        styles.buttonText,
+        variant === 'primary' && styles.buttonTextPrimary,
+        variant === 'danger' && styles.buttonTextDanger]
+        }
+      >
           {title}
         </Text>
-      )}
-    </Pressable>
-  );
+      }
+    </Pressable>);
+
 }
 
 export function ErrorBanner({
   message,
   detail,
-  onDismiss,
-}: {
-  message: string;
-  detail?: string | null;
-  onDismiss?: () => void;
-}) {
+  onDismiss
+
+
+
+
+}: {message: string;detail?: string | null;onDismiss?: () => void;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -517,9 +517,9 @@ export function ErrorBanner({
   );
 
   const cleanDetail =
-    detail && detail.trim() && detail.trim() !== message.trim()
-      ? detail.trim()
-      : null;
+  detail && detail.trim() && detail.trim() !== message.trim() ?
+  detail.trim() :
+  null;
 
   const copyDetail = async () => {
     if (!cleanDetail) return;
@@ -538,91 +538,91 @@ export function ErrorBanner({
     >
       <View style={styles.errorHeader}>
         <Text style={[styles.errorText, styles.errorMessage]}>{message}</Text>
-        {onDismiss ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar aviso de error"
-            onPress={onDismiss}
-            hitSlop={10}
-            style={({ pressed }) => [
-              styles.errorDismiss,
-              pressed && styles.pressed,
-            ]}
-          >
+        {onDismiss ?
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("Cerrar aviso de error")}
+          onPress={onDismiss}
+          hitSlop={10}
+          style={({ pressed }) => [
+          styles.errorDismiss,
+          pressed && styles.pressed]
+          }
+        >
             <Icon name="close" size={18} color={colors.danger} />
-          </Pressable>
-        ) : null}
+          </Pressable> :
+        null}
       </View>
-      {cleanDetail ? (
-        <View style={styles.errorDetailWrap}>
+      {cleanDetail ?
+      <View style={styles.errorDetailWrap}>
           <View style={styles.errorDetailActions}>
             <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                expanded
-                  ? 'Ocultar detalle técnico'
-                  : 'Ver detalle técnico'
-              }
-              accessibilityState={{ expanded }}
-              onPress={() => setExpanded(prev => !prev)}
-              hitSlop={8}
-              style={({ pressed }) => [pressed && styles.pressed]}
-            >
+            accessibilityRole="button"
+            accessibilityLabel={
+            expanded ? t("Ocultar detalle técnico") : t("Ver detalle técnico")
+
+
+            }
+            accessibilityState={{ expanded }}
+            onPress={() => setExpanded((prev) => !prev)}
+            hitSlop={8}
+            style={({ pressed }) => [pressed && styles.pressed]}
+          >
               <Text style={styles.errorDetailToggle}>
-                {expanded ? 'Ocultar detalle técnico' : 'Ver detalle técnico'}
+                {expanded ? t("Ocultar detalle técnico") : t("Ver detalle técnico")}
               </Text>
             </Pressable>
-            {expanded ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  copied ? 'Detalle copiado' : 'Copiar detalle técnico'
-                }
-                onPress={() => void copyDetail()}
-                hitSlop={8}
-                style={({ pressed }) => [pressed && styles.pressed]}
-              >
+            {expanded ?
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+            copied ? t("Detalle copiado") : t("Copiar detalle técnico")
+            }
+            onPress={() => void copyDetail()}
+            hitSlop={8}
+            style={({ pressed }) => [pressed && styles.pressed]}
+          >
                 <View style={styles.copyButtonContent}>
-                  {copied ? (
-                    <Icon name="checkmark" size={13} color={colors.danger} />
-                  ) : null}
+                  {copied ?
+              <Icon name="checkmark" size={13} color={colors.danger} /> :
+              null}
                   <Text style={styles.errorDetailToggle}>
-                    {copied ? 'Copiado' : 'Copiar detalle'}
+                    {copied ? t("Copiado") : t("Copiar detalle")}
                   </Text>
                 </View>
-              </Pressable>
-            ) : null}
+              </Pressable> :
+          null}
           </View>
-          {expanded ? (
-            <Text style={styles.errorDetailText} selectable>
+          {expanded ?
+        <Text style={styles.errorDetailText} selectable>
               {cleanDetail}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
-    </View>
-  );
+            </Text> :
+        null}
+        </View> :
+      null}
+    </View>);
+
 }
 
 export function Notice({
   children,
-  tone = 'warning',
-}: {
-  children: ReactNode;
-  tone?: 'warning' | 'info' | 'danger';
-}) {
+  tone = 'warning'
+
+
+
+}: {children: ReactNode;tone?: 'warning' | 'info' | 'danger';}) {
   const { colors, styles } = useThemedStyles(createStyles);
   const accent =
-    tone === 'danger'
-      ? colors.danger
-      : tone === 'info'
-        ? colors.primary
-        : colors.warning;
+  tone === 'danger' ?
+  colors.danger :
+  tone === 'info' ?
+  colors.primary :
+  colors.warning;
   return (
     <View style={[styles.notice, { borderLeftColor: accent }]}>
       <Text style={styles.noticeText}>{children}</Text>
-    </View>
-  );
+    </View>);
+
 }
 
 export function Divider() {
@@ -631,24 +631,24 @@ export function Divider() {
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.background
   },
   flex: {
-    flex: 1,
+    flex: 1
   },
   scroll: {
     flexGrow: 1,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.xl
   },
   content: {
     width: '100%',
     maxWidth: 560,
     alignSelf: 'center',
     padding: spacing.md,
-    gap: spacing.md,
+    gap: spacing.md
   },
   card: {
     backgroundColor: colors.surface,
@@ -656,87 +656,87 @@ const createStyles = (colors: ThemeColors) =>
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     padding: spacing.md,
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   cardAlt: {
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surfaceAlt
   },
   cardTitle: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   cardSubtitle: {
     color: colors.textMuted,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 18
   },
   title: {
     color: colors.text,
     fontSize: 24,
-    fontWeight: '800',
+    fontWeight: '800'
   },
   paragraph: {
     color: colors.text,
     fontSize: 15,
-    lineHeight: 22,
+    lineHeight: 22
   },
   muted: {
     color: colors.textMuted,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 18
   },
   balanceRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   balanceValue: {
     color: colors.text,
     fontSize: 40,
     fontWeight: '800',
-    flexShrink: 1,
+    flexShrink: 1
   },
   balanceUnit: {
     color: colors.textMuted,
     fontSize: 16,
     fontWeight: '600',
-    paddingBottom: 8,
+    paddingBottom: 8
   },
   badge: {
     alignSelf: 'flex-start',
     borderWidth: 1,
     borderRadius: radius.sm,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: 2
   },
   badgeText: {
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.4,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase'
   },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 6,
-    gap: spacing.md,
+    gap: spacing.md
   },
   rowLabel: {
     color: colors.textMuted,
-    fontSize: 14,
+    fontSize: 14
   },
   rowValue: {
     color: colors.text,
     fontSize: 14,
     fontWeight: '600',
     flexShrink: 1,
-    textAlign: 'right',
+    textAlign: 'right'
   },
   mono: {
     fontFamily: 'monospace',
-    fontSize: 12,
+    fontSize: 12
   },
   sectionLabel: {
     color: colors.textMuted,
@@ -745,7 +745,7 @@ const createStyles = (colors: ThemeColors) =>
     letterSpacing: 1,
     textTransform: 'uppercase',
     paddingHorizontal: spacing.xs,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.sm
   },
   segmented: {
     flexDirection: 'row',
@@ -754,25 +754,25 @@ const createStyles = (colors: ThemeColors) =>
     borderWidth: 1,
     borderColor: colors.border,
     padding: 4,
-    gap: 4,
+    gap: 4
   },
   segment: {
     flex: 1,
     paddingVertical: 9,
     borderRadius: radius.sm,
-    alignItems: 'center',
+    alignItems: 'center'
   },
   segmentActive: {
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surfaceAlt
   },
   segmentLabel: {
     color: colors.textMuted,
     fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 0.3,
+    letterSpacing: 0.3
   },
   segmentLabelActive: {
-    color: colors.text,
+    color: colors.text
   },
   menuRow: {
     flexDirection: 'row',
@@ -783,43 +783,43 @@ const createStyles = (colors: ThemeColors) =>
     paddingHorizontal: spacing.md,
     backgroundColor: colors.surface,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.border
   },
   menuIcon: {
     width: 24,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'center'
   },
   menuLabel: {
     flex: 1,
     color: colors.text,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '600'
   },
   menuValue: {
     color: colors.textMuted,
     fontSize: 13,
     maxWidth: '45%',
-    textAlign: 'right',
+    textAlign: 'right'
   },
   menuChevron: {
     width: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 2,
+    marginLeft: 2
   },
   menuChevronOpen: {
-    transform: [{ rotate: '90deg' }],
+    transform: [{ rotate: '90deg' }]
   },
   field: {
-    gap: spacing.xs,
+    gap: spacing.xs
   },
   label: {
     color: colors.textMuted,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.5,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase'
   },
   input: {
     backgroundColor: colors.surfaceAlt,
@@ -829,16 +829,16 @@ const createStyles = (colors: ThemeColors) =>
     color: colors.text,
     fontSize: 16,
     paddingHorizontal: spacing.md,
-    paddingVertical: 12,
+    paddingVertical: 12
   },
   inputMultiline: {
     minHeight: 88,
-    textAlignVertical: 'top',
+    textAlignVertical: 'top'
   },
   hint: {
     color: colors.textMuted,
     fontSize: 12,
-    lineHeight: 16,
+    lineHeight: 16
   },
   copyRow: {
     flexDirection: 'row',
@@ -850,14 +850,14 @@ const createStyles = (colors: ThemeColors) =>
     paddingLeft: spacing.md,
     paddingRight: spacing.sm,
     paddingVertical: spacing.sm,
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   copyValue: {
     flex: 1,
     color: colors.text,
     fontFamily: 'monospace',
     fontSize: 12,
-    lineHeight: 17,
+    lineHeight: 17
   },
   copyButton: {
     backgroundColor: colors.surface,
@@ -865,57 +865,57 @@ const createStyles = (colors: ThemeColors) =>
     borderWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
+    paddingVertical: 6
   },
   copyButtonContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 4
   },
   copyButtonText: {
     color: colors.primary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   button: {
     minHeight: 50,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.md
   },
   buttonPrimary: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primary
   },
   buttonSecondary: {
     backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.border
   },
   buttonDanger: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: colors.danger,
+    borderColor: colors.danger
   },
   buttonGhost: {
-    backgroundColor: 'transparent',
+    backgroundColor: 'transparent'
   },
   buttonText: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   buttonTextPrimary: {
-    color: colors.primaryText,
+    color: colors.primaryText
   },
   buttonTextDanger: {
-    color: colors.danger,
+    color: colors.danger
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.75
   },
   disabled: {
-    opacity: 0.45,
+    opacity: 0.45
   },
   errorBanner: {
     backgroundColor: colors.dangerSoft,
@@ -923,40 +923,40 @@ const createStyles = (colors: ThemeColors) =>
     borderWidth: 1,
     borderColor: colors.danger,
     padding: spacing.md,
-    gap: spacing.xs,
+    gap: spacing.xs
   },
   errorHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   errorMessage: {
-    flex: 1,
+    flex: 1
   },
   errorDismiss: {
     paddingHorizontal: 4,
-    paddingVertical: 2,
+    paddingVertical: 2
   },
   errorText: {
     color: colors.danger,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 20
   },
   errorDetailWrap: {
     gap: spacing.xs,
-    marginTop: 2,
+    marginTop: 2
   },
   errorDetailActions: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   errorDetailToggle: {
     color: colors.danger,
     fontSize: 12,
     fontWeight: '700',
-    textDecorationLine: 'underline',
+    textDecorationLine: 'underline'
   },
   errorDetailText: {
     color: colors.textMuted,
@@ -965,35 +965,35 @@ const createStyles = (colors: ThemeColors) =>
     fontFamily: Platform.select({
       ios: 'Menlo',
       android: 'monospace',
-      default: 'monospace',
+      default: 'monospace'
     }),
     backgroundColor: colors.surfaceAlt,
     borderRadius: radius.sm,
-    padding: spacing.sm,
+    padding: spacing.sm
   },
   notice: {
     backgroundColor: colors.surfaceAlt,
     borderLeftWidth: 3,
     borderRadius: radius.sm,
-    padding: spacing.md,
+    padding: spacing.md
   },
   noticeText: {
     color: colors.text,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 19
   },
   divider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.border,
-    marginVertical: spacing.sm,
+    marginVertical: spacing.sm
   },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   inputFlex: {
-    flex: 1,
+    flex: 1
   },
   eyeButton: {
     minWidth: 44,
@@ -1003,7 +1003,7 @@ const createStyles = (colors: ThemeColors) =>
     borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surfaceAlt
   },
   backButton: {
     alignSelf: 'flex-start',
@@ -1011,12 +1011,12 @@ const createStyles = (colors: ThemeColors) =>
     alignItems: 'center',
     gap: 2,
     paddingVertical: 6,
-    paddingRight: spacing.sm,
+    paddingRight: spacing.sm
   },
   backButtonText: {
     color: colors.primary,
     fontSize: 14,
     fontWeight: '700',
-    letterSpacing: 0.2,
-  },
+    letterSpacing: 0.2
+  }
 });

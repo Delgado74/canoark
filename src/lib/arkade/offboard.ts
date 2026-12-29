@@ -2,12 +2,12 @@ import {
   ArkAddress,
   Estimator,
   type IWallet,
-  type NormalizedExtendedVirtualCoin,
-} from '@arkade-os/sdk';
+  type NormalizedExtendedVirtualCoin } from
+'@arkade-os/sdk';
 import {
   l1ScriptForAddress,
-  type OnchainNetwork,
-} from '@arkade-os/swap/protocol';
+  type OnchainNetwork } from
+'@arkade-os/swap/protocol';
 import { ACTIVE_NETWORK } from '../../constants/network';
 
 /**
@@ -30,34 +30,34 @@ import { ACTIVE_NETWORK } from '../../constants/network';
  * una salida desde mainnet a una dirección de testnet perdería los fondos.
  * El prefijo `bcrt` se decodifica como regtest porque los parámetros de
  * testnet no reconocen ese HRP.
- */
+ */import { t } from "../i18n";
 export function onchainNetworkOf(address: string): OnchainNetwork {
   const value = address.trim();
   const lower = value.toLowerCase();
   if (lower.startsWith('bcrt1')) {
     if (ACTIVE_NETWORK.isMainnet) {
-      throw new Error(
-        'La dirección onchain es de regtest y la app está conectada a Bitcoin mainnet.'
+      throw new Error(t("La dirección onchain es de regtest y la app está conectada a Bitcoin mainnet.")
+
       );
     }
     return 'regtest';
   }
 
-  const network: OnchainNetwork = ACTIVE_NETWORK.isMainnet
-    ? 'bitcoin'
-    : 'testnet';
+  const network: OnchainNetwork = ACTIVE_NETWORK.isMainnet ?
+  'bitcoin' :
+  'testnet';
   try {
     l1ScriptForAddress(value, network);
   } catch {
-    throw new Error(
-      `La dirección onchain no pertenece a ${ACTIVE_NETWORK.label}.`
+    throw new Error(t("La dirección onchain no pertenece a {0}.", [
+    ACTIVE_NETWORK.label])
     );
   }
   return network;
 }
 
 const toHex = (bytes: Uint8Array): string =>
-  Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 const OUTPUT_FEE_ROUNDS = 8;
 
@@ -67,35 +67,35 @@ const OUTPUT_FEE_ROUNDS = 8;
  * comisión una sola vez se queda corto.
  */
 function outputAfterItsFee(
-  estimator: Estimator,
-  address: string,
-  amount: number
-): number {
+estimator: Estimator,
+address: string,
+amount: number)
+: number {
   const script = toHex(ArkAddress.decode(address).pkScript);
   let out = amount;
   for (let round = 0; round < OUTPUT_FEE_ROUNDS; round += 1) {
     const next =
-      amount -
-      estimator.evalOffchainOutput({
-        amount: BigInt(Math.max(out, 0)),
-        script,
-      }).satoshis;
+    amount -
+    estimator.evalOffchainOutput({
+      amount: BigInt(Math.max(out, 0)),
+      script
+    }).satoshis;
     if (next === out) return Math.max(out, 0);
     out = next;
   }
-  throw new Error(`La comisión de salida no cuadra para ${amount} sats.`);
+  throw new Error(t("La comisión de salida no cuadra para {0} sats.", [amount]));
 }
 
 const byExpiryAsc = (
-  a: { expiresAt?: Date | null },
-  b: { expiresAt?: Date | null }
-): number =>
-  (a.expiresAt?.getTime() ?? Number.POSITIVE_INFINITY) -
-  (b.expiresAt?.getTime() ?? Number.POSITIVE_INFINITY);
+a: {expiresAt?: Date | null;},
+b: {expiresAt?: Date | null;})
+: number =>
+(a.expiresAt?.getTime() ?? Number.POSITIVE_INFINITY) - (
+b.expiresAt?.getTime() ?? Number.POSITIVE_INFINITY);
 
 export type CollaborativeExitPlan = {
   inputs: NormalizedExtendedVirtualCoin[];
-  outputs: { address: string; amount: bigint }[];
+  outputs: {address: string;amount: bigint;}[];
   /** Comisión total: intent fee de cada input, la salida onchain y el cambio. */
   feeSats: number;
   /** Cambio que vuelve como salida virtual; 0 cuando no supera el dust. */
@@ -113,10 +113,10 @@ export type SendOnchainResult = {
  * para enseñar el coste real antes de pedir al usuario que suba su máximo.
  */
 export async function quoteCollaborativeExit(
-  wallet: IWallet,
-  destination: string,
-  amountSats: number
-): Promise<CollaborativeExitPlan> {
+wallet: IWallet,
+destination: string,
+amountSats: number)
+: Promise<CollaborativeExitPlan> {
   return buildCollaborativeExit(wallet, destination, amountSats);
 }
 
@@ -125,37 +125,37 @@ export async function quoteCollaborativeExit(
  * de `settle` para validar antes de firmar.
  */
 export async function planCollaborativeExit(
-  wallet: IWallet,
-  destination: string,
-  amountSats: number,
-  maxFeeSats: number
-): Promise<CollaborativeExitPlan> {
+wallet: IWallet,
+destination: string,
+amountSats: number,
+maxFeeSats: number)
+: Promise<CollaborativeExitPlan> {
   const plan = await buildCollaborativeExit(wallet, destination, amountSats);
   if (plan.feeSats > maxFeeSats) {
-    throw new Error(
-      `La salida onchain cuesta ${plan.feeSats} sats de comisión y el máximo es ${maxFeeSats}.`
+    throw new Error(t("La salida onchain cuesta {0} sats de comisión y el máximo es {1}.", [
+    plan.feeSats, maxFeeSats])
     );
   }
   return plan;
 }
 
 async function buildCollaborativeExit(
-  wallet: IWallet,
-  destination: string,
-  amountSats: number
-): Promise<CollaborativeExitPlan> {
+wallet: IWallet,
+destination: string,
+amountSats: number)
+: Promise<CollaborativeExitPlan> {
   if (!Number.isSafeInteger(amountSats) || amountSats <= 0) {
-    throw new Error('Indica cuántos sats quieres enviar onchain.');
+    throw new Error(t("Indica cuántos sats quieres enviar onchain."));
   }
 
   const [vtxos, info, ownAddress] = await Promise.all([
-    wallet.getSpendableVtxos({
-      withRecoverable: true,
-      genericallySpendableOnly: true,
-    }),
-    wallet.getOperatorInfo(),
-    wallet.getAddress(),
-  ]);
+  wallet.getSpendableVtxos({
+    withRecoverable: true,
+    genericallySpendableOnly: true
+  }),
+  wallet.getOperatorInfo(),
+  wallet.getAddress()]
+  );
 
   const estimator = new Estimator(info.fees?.intentFee ?? {});
   const dust = Number(info.dust ?? 0);
@@ -165,16 +165,16 @@ async function buildCollaborativeExit(
   const utxoMin = Number(info.utxoMinAmount ?? 0);
   const utxoMax = Number(info.utxoMaxAmount ?? -1);
   if (utxoMax === 0) {
-    throw new Error('El operador no permite salidas onchain en esta red.');
+    throw new Error(t("El operador no permite salidas onchain en esta red."));
   }
   if (utxoMin > 0 && amountSats < utxoMin) {
-    throw new Error(
-      `La salida onchain mínima del operador es ${utxoMin} sats.`
+    throw new Error(t("La salida onchain mínima del operador es {0} sats.", [
+    utxoMin])
     );
   }
   if (utxoMax > 0 && amountSats > utxoMax) {
-    throw new Error(
-      `La salida onchain máxima del operador es ${utxoMax} sats.`
+    throw new Error(t("La salida onchain máxima del operador es {0} sats.", [
+    utxoMax])
     );
   }
 
@@ -184,32 +184,32 @@ async function buildCollaborativeExit(
   );
   const exitFee = estimator.evalOnchainOutput({
     amount: BigInt(amountSats),
-    script: outputScript,
+    script: outputScript
   }).satoshis;
 
   // Las salidas virtuales que portan activos no se gastan en una salida onchain
   // porque los outputs L1 de `wallet.settle` solo llevan BTC y perderían los activos.
-  const candidates = vtxos
-    .filter(vtxo => !vtxo.assets?.length)
-    .map(vtxo => ({
-      vtxo,
-      inputFee: estimator.evalOffchainInput({
-        amount: BigInt(vtxo.value),
-        type: vtxo.isSwept ? 'recoverable' : 'vtxo',
-        weight: 0,
-        birth: vtxo.createdAt,
-        expiry: vtxo.expiresAt,
-      }).satoshis,
-    }))
-    .filter(({ vtxo, inputFee }) => inputFee < vtxo.value)
-    .sort(
-      (a, b) =>
-        // Menor número de inputs = menor comisión. Los outputs con más valor
-        // neto van primero; el vencimiento solo desempata para no dejar
-        // expirar los que estaban a punto.
-        b.vtxo.value - b.inputFee - (a.vtxo.value - a.inputFee) ||
-        byExpiryAsc(a.vtxo, b.vtxo)
-    );
+  const candidates = vtxos.
+  filter((vtxo) => !vtxo.assets?.length).
+  map((vtxo) => ({
+    vtxo,
+    inputFee: estimator.evalOffchainInput({
+      amount: BigInt(vtxo.value),
+      type: vtxo.isSwept ? 'recoverable' : 'vtxo',
+      weight: 0,
+      birth: vtxo.createdAt,
+      expiry: vtxo.expiresAt
+    }).satoshis
+  })).
+  filter(({ vtxo, inputFee }) => inputFee < vtxo.value).
+  sort(
+    (a, b) =>
+    // Menor número de inputs = menor comisión. Los outputs con más valor
+    // neto van primero; el vencimiento solo desempata para no dejar
+    // expirar los que estaban a punto.
+    b.vtxo.value - b.inputFee - (a.vtxo.value - a.inputFee) ||
+    byExpiryAsc(a.vtxo, b.vtxo)
+  );
 
   const wanted = amountSats + exitFee;
   const inputs: NormalizedExtendedVirtualCoin[] = [];
@@ -230,11 +230,11 @@ async function buildCollaborativeExit(
         return {
           inputs,
           outputs: [
-            { address: destination, amount: BigInt(amountSats) },
-            { address: ownAddress, amount: BigInt(change) },
-          ],
+          { address: destination, amount: BigInt(amountSats) },
+          { address: ownAddress, amount: BigInt(change) }],
+
           feeSats,
-          changeSats: change,
+          changeSats: change
         };
       }
     }
@@ -244,7 +244,7 @@ async function buildCollaborativeExit(
       inputs,
       outputs: [{ address: destination, amount: BigInt(amountSats) }],
       feeSats,
-      changeSats: 0,
+      changeSats: 0
     };
   }
 
@@ -252,9 +252,9 @@ async function buildCollaborativeExit(
     return sum + vtxo.value - inputFee;
   }, 0);
   throw new Error(
-    candidates.length === 0
-      ? 'No hay salidas virtuales gastables para una salida onchain.'
-      : `Saldo insuficiente para la salida onchain: hay ${total} sats netos y hacen falta ${wanted}.`
+    candidates.length === 0 ? t("No hay salidas virtuales gastables para una salida onchain.") : t("Saldo insuficiente para la salida onchain: hay {0} sats netos y hacen falta {1}.", [
+
+    total, wanted])
   );
 }
 
@@ -263,11 +263,11 @@ async function buildCollaborativeExit(
  * dirección de destino con las salidas virtuales seleccionadas.
  */
 export async function sendCollaborativeExit(
-  wallet: IWallet,
-  destination: string,
-  amountSats: number,
-  maxFeeSats: number
-): Promise<SendOnchainResult> {
+wallet: IWallet,
+destination: string,
+amountSats: number,
+maxFeeSats: number)
+: Promise<SendOnchainResult> {
   const plan = await planCollaborativeExit(
     wallet,
     destination,
@@ -277,19 +277,19 @@ export async function sendCollaborativeExit(
 
   const txid = await wallet.settle({
     inputs: plan.inputs,
-    outputs: plan.outputs,
+    outputs: plan.outputs
   });
 
   return {
     txid,
     feeSats: plan.feeSats,
-    changeSats: plan.changeSats,
+    changeSats: plan.changeSats
   };
 }
 
 export type ConsolidationPlan = {
   inputs: NormalizedExtendedVirtualCoin[];
-  outputs: { address: string; amount: bigint }[];
+  outputs: {address: string;amount: bigint;}[];
   /** Comisión total: intent fee de cada input + fee del output consolidado. */
   feeSats: number;
   /** Sats que quedan en el único output consolidado. */
@@ -307,36 +307,36 @@ export type ConsolidationPlan = {
  * mezclarse.
  */
 export async function planVtxoConsolidation(
-  wallet: IWallet
-): Promise<ConsolidationPlan> {
+wallet: IWallet)
+: Promise<ConsolidationPlan> {
   const [vtxos, info, ownAddress] = await Promise.all([
-    wallet.getSpendableVtxos({
-      withRecoverable: false,
-      genericallySpendableOnly: true,
-    }),
-    wallet.getOperatorInfo(),
-    wallet.getAddress(),
-  ]);
+  wallet.getSpendableVtxos({
+    withRecoverable: false,
+    genericallySpendableOnly: true
+  }),
+  wallet.getOperatorInfo(),
+  wallet.getAddress()]
+  );
 
   const estimator = new Estimator(info.fees?.intentFee ?? {});
   const dust = Number(info.dust ?? 0);
-  const priced = vtxos
-    .filter(vtxo => !vtxo.assets?.length)
-    .map(vtxo => ({
-      vtxo,
-      inputFee: estimator.evalOffchainInput({
-        amount: BigInt(vtxo.value),
-        type: 'vtxo',
-        weight: 0,
-        birth: vtxo.createdAt,
-        expiry: vtxo.expiresAt,
-      }).satoshis,
-    }))
-    .filter(({ vtxo, inputFee }) => inputFee < vtxo.value);
+  const priced = vtxos.
+  filter((vtxo) => !vtxo.assets?.length).
+  map((vtxo) => ({
+    vtxo,
+    inputFee: estimator.evalOffchainInput({
+      amount: BigInt(vtxo.value),
+      type: 'vtxo',
+      weight: 0,
+      birth: vtxo.createdAt,
+      expiry: vtxo.expiresAt
+    }).satoshis
+  })).
+  filter(({ vtxo, inputFee }) => inputFee < vtxo.value);
 
   if (priced.length < 2) {
-    throw new Error(
-      'No hay al menos dos salidas virtuales sin activos que merezca la pena consolidar.'
+    throw new Error(t("No hay al menos dos salidas virtuales sin activos que merezca la pena consolidar.")
+
     );
   }
 
@@ -347,11 +347,11 @@ export async function planVtxoConsolidation(
   );
   const outputSats = outputAfterItsFee(estimator, ownAddress, net);
   if (outputSats <= 0 || outputSats < dust) {
-    throw new Error(
-      `La consolidación dejaría ${Math.max(
-        0,
-        outputSats
-      )} sats, por debajo del mínimo del operador (${dust} sats).`
+    throw new Error(t("La consolidación dejaría {0} sats, por debajo del mínimo del operador ({1} sats).", [
+    Math.max(
+      0,
+      outputSats
+    ), dust])
     );
   }
 
@@ -360,7 +360,7 @@ export async function planVtxoConsolidation(
     outputs: [{ address: ownAddress, amount: BigInt(outputSats) }],
     feeSats: inputFees + (net - outputSats),
     outputSats,
-    inputCount: priced.length,
+    inputCount: priced.length
   };
 }
 
@@ -373,12 +373,12 @@ export async function consolidateVtxos(wallet: IWallet): Promise<{
   const plan = await planVtxoConsolidation(wallet);
   const txid = await wallet.settle({
     inputs: plan.inputs,
-    outputs: plan.outputs,
+    outputs: plan.outputs
   });
   return {
     txid,
     feeSats: plan.feeSats,
     outputSats: plan.outputSats,
-    inputCount: plan.inputCount,
+    inputCount: plan.inputCount
   };
 }

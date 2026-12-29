@@ -7,8 +7,8 @@ import {
   Notice,
   Paragraph,
   Row,
-  SectionLabel,
-} from '../../components/ui';
+  SectionLabel } from
+'../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
 import { type ThemeColors } from '../../constants/theme';
 import { useThemedStyles } from '../../hooks/useTheme';
@@ -21,29 +21,29 @@ import {
   loadLightningAddress,
   openLightningAddressSession,
   registerLightningAddress,
-  type LnurlCapabilities,
-} from '../../lib/arkade/lightning';
-import { errorMessage, formatSats, satsFromInput } from '../../lib/format';
+  type LnurlCapabilities } from
+'../../lib/arkade/lightning';
+import { errorMessage, formatSats, satsFromInput } from '../../lib/format';import { t } from "../../lib/i18n";
 
 function outcomeLabel(outcome: string): string {
   switch (outcome) {
     case 'accepted':
-      return 'esperando pago';
+      return t("esperando pago");
     case 'funding':
     case 'funded':
     case 'open':
-      return 'procesando pago';
+      return t("procesando pago");
     case 'claimed':
     case 'paid':
-      return 'pago recibido';
+      return t("pago recibido");
     case 'refunded':
-      return 'reembolsado al pagador';
+      return t("reembolsado al pagador");
     case 'lapsed':
       return 'expirado';
     case 'failed':
-      return 'falló';
+      return t("falló");
     case 'needs_recovery':
-      return 'requiere recuperación manual';
+      return t("requiere recuperación manual");
     default:
       return outcome;
   }
@@ -95,8 +95,8 @@ export default function LightningAddressScreen() {
         if (!cancelled) setLnurlAddress(stored);
       } catch (err) {
         if (!cancelled) {
-          setLnurlError(
-            `No se pudo leer la dirección guardada: ${errorMessage(err)}`
+          setLnurlError(t("No se pudo leer la dirección guardada: {0}", [
+          errorMessage(err)])
           );
         }
       }
@@ -141,13 +141,13 @@ export default function LightningAddressScreen() {
   }) => {
     setLnurlError(null);
     if (!address) {
-      setLnurlError('La dirección Arkade todavía no está lista.');
+      setLnurlError(t("La dirección Arkade todavía no está lista."));
       return;
     }
     const chosenUsername = options.username?.trim() ?? '';
     const chosenClaimCode = options.claimCode?.trim() ?? '';
     if (!options.random && !chosenUsername && !chosenClaimCode) {
-      setLnurlError('Elige un nombre de usuario o pega un código de reclamo.');
+      setLnurlError(t("Elige un nombre de usuario o pega un código de reclamo."));
       return;
     }
     setRegisterBusy(true);
@@ -156,7 +156,7 @@ export default function LightningAddressScreen() {
         arkadeAddress: address,
         boardingAddress: boardingAddress ?? undefined,
         ...(chosenUsername ? { username: chosenUsername } : {}),
-        ...(chosenClaimCode ? { claimCode: chosenClaimCode } : {}),
+        ...(chosenClaimCode ? { claimCode: chosenClaimCode } : {})
       });
       setLnurlAddress(registered.lightningAddress ?? registered.sessionLnurl);
       setUsername('');
@@ -182,13 +182,13 @@ export default function LightningAddressScreen() {
 
     const feeSats = satsFromInput(maxFee);
     if (feeSats <= 0) {
-      setLnurlError('Indica una comisión máxima válida en sats.');
+      setLnurlError(t("Indica una comisión máxima válida en sats."));
       return;
     }
 
     const generation = ++sessionGenRef.current;
     const isCurrent = () =>
-      mountedRef.current && sessionGenRef.current === generation;
+    mountedRef.current && sessionGenRef.current === generation;
 
     setSessionBusy(true);
     try {
@@ -196,19 +196,19 @@ export default function LightningAddressScreen() {
         {
           onInvoice: ({ sats }) => {
             if (!isCurrent()) return;
-            setLastEvent(`Factura de ${formatSats(sats)} sats enviada.`);
+            setLastEvent(t("Factura de {0} sats enviada.", [formatSats(sats)]));
           },
           onOutcome: (_swapId, outcome) => {
             if (!isCurrent()) return;
-            setLastEvent(`Recepción: ${outcomeLabel(outcome)}`);
+            setLastEvent(t("Recepción: {0}", [outcomeLabel(outcome)]));
             if (outcome === 'claimed' || outcome === 'paid') {
               void refresh();
             }
           },
-          onError: err => {
+          onError: (err) => {
             if (!isCurrent()) return;
             setLnurlError(errorMessage(err));
-          },
+          }
         },
         { maxFeeSats: feeSats }
       );
@@ -218,7 +218,7 @@ export default function LightningAddressScreen() {
       }
       sessionRef.current = session;
       setSessionActive(true);
-      setLastEvent('Escuchando pagos…');
+      setLastEvent(t("Escuchando pagos…"));
     } catch (err) {
       if (isCurrent()) setLnurlError(errorMessage(err));
     } finally {
@@ -228,141 +228,141 @@ export default function LightningAddressScreen() {
 
   const modes = capabilities?.allocationModes ?? [];
   const selfAllowed =
-    capabilitiesLoaded && (!capabilities || modes.includes('self'));
+  capabilitiesLoaded && (!capabilities || modes.includes('self'));
   const randomAllowed = modes.includes('random');
   const claimAllowed = capabilitiesLoaded && !selfAllowed;
   const domainLabel = lnurl?.domain ?? 'dominio';
 
   return (
-    <SettingsScreen title="Dirección Lightning">
-      <SectionLabel>Servidor LNURL</SectionLabel>
-      <Row label="Servidor" value={lnurl?.baseUrl ?? 'No configurado'} mono />
-      <Row label="Dominio" value={lnurl?.domain ?? '—'} />
-      {lnurlAddress ? (
-        <>
-          <Row label="Tu dirección" value={lnurlAddress} mono />
+    <SettingsScreen title={t("Dirección Lightning")}>
+      <SectionLabel>{t("Servidor LNURL")}</SectionLabel>
+      <Row label={t("Servidor")} value={lnurl?.baseUrl ?? t("No configurado")} mono />
+      <Row label={t("Dominio")} value={lnurl?.domain ?? '—'} />
+      {lnurlAddress ?
+      <>
+          <Row label={t("Tu dirección")} value={lnurlAddress} mono />
           <Field
-            label="Comisión máxima por factura (sats)"
-            value={maxFee}
-            onChangeText={setMaxFee}
-            hint="Techo de la comisión del solver al crear cada factura."
-            keyboardType="number-pad"
-          />
+          label={t("Comisión máxima por factura (sats)")}
+          value={maxFee}
+          onChangeText={setMaxFee}
+          hint={t("Techo de la comisión del solver al crear cada factura.")}
+          keyboardType="number-pad"
+        />
           <Button
-            title={
-              sessionActive
-                ? 'Detener recepción'
-                : 'Escuchar pagos (primer plano)'
-            }
-            variant={sessionActive ? 'secondary' : 'primary'}
-            onPress={toggleSession}
-            loading={sessionBusy}
-          />
-          {lastEvent ? (
-            <Text style={styles.sessionEvent}>{lastEvent}</Text>
-          ) : null}
-        </>
-      ) : !capabilitiesLoaded ? (
-        <Paragraph muted>Cargando opciones del servidor…</Paragraph>
-      ) : capabilitiesError ? (
-        <>
+          title={
+          sessionActive ? t("Detener recepción") : t("Escuchar pagos (primer plano)")
+
+
+          }
+          variant={sessionActive ? 'secondary' : 'primary'}
+          onPress={toggleSession}
+          loading={sessionBusy}
+        />
+          {lastEvent ?
+        <Text style={styles.sessionEvent}>{lastEvent}</Text> :
+        null}
+        </> :
+      !capabilitiesLoaded ?
+      <Paragraph muted>{t("Cargando opciones del servidor…")}</Paragraph> :
+      capabilitiesError ?
+      <>
           <ErrorBanner
-            message={`No se pudieron cargar las opciones del servidor LNURL: ${capabilitiesError}`}
-          />
+          message={t("No se pudieron cargar las opciones del servidor LNURL: {0}", [capabilitiesError])}
+        />
           <Button
-            title="Reintentar"
-            variant="secondary"
-            onPress={() => void loadCapabilities()}
-          />
-        </>
-      ) : (
+          title={t("Reintentar")}
+          variant="secondary"
+          onPress={() => void loadCapabilities()}
+        />
+        </> :
+
+      <>
+          {selfAllowed ?
         <>
-          {selfAllowed ? (
-            <>
               <Field
-                label="Nombre de usuario"
-                value={username}
-                onChangeText={setUsername}
-                placeholder="tu-nombre"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
+            label={t("Nombre de usuario")}
+            value={username}
+            onChangeText={setUsername}
+            placeholder="tu-nombre"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
               <Button
-                title="Registrar dirección"
-                onPress={() => register({ username })}
-                loading={registerBusy}
-              />
+            title={t("Registrar dirección")}
+            onPress={() => register({ username })}
+            loading={registerBusy}
+          />
+            </> :
+
+        <>
+              <Notice tone="info">{t("Este servidor no permite elegir el nombre. Puedes generar una dirección automática en")}
+
+            {domainLabel}{t("o reclamar un nombre con un código del operador.")}
+
+          </Notice>
+              {randomAllowed ?
+          <Button
+            title={t("Generar dirección automática")}
+            onPress={() => register({ random: true })}
+            loading={registerBusy}
+          /> :
+          null}
             </>
-          ) : (
-            <>
-              <Notice tone="info">
-                Este servidor no permite elegir el nombre. Puedes generar una
-                dirección automática en {domainLabel} o reclamar un nombre con
-                un código del operador.
-              </Notice>
-              {randomAllowed ? (
-                <Button
-                  title="Generar dirección automática"
-                  onPress={() => register({ random: true })}
-                  loading={registerBusy}
-                />
-              ) : null}
-            </>
-          )}
-          {claimAllowed ? (
-            <>
+        }
+          {claimAllowed ?
+        <>
               <Button
-                title={
-                  claimOpen
-                    ? 'Ocultar código de reclamo'
-                    : 'Tengo un código de reclamo'
-                }
-                variant="secondary"
-                onPress={() => setClaimOpen(open => !open)}
-              />
-              {claimOpen ? (
-                <>
+            title={
+            claimOpen ? t("Ocultar código de reclamo") : t("Tengo un código de reclamo")
+
+
+            }
+            variant="secondary"
+            onPress={() => setClaimOpen((open) => !open)}
+          />
+              {claimOpen ?
+          <>
                   <Field
-                    label="Código de reclamo"
-                    value={claimCode}
-                    onChangeText={setClaimCode}
-                    placeholder="Código del operador"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                  />
+              label={t("Código de reclamo")}
+              value={claimCode}
+              onChangeText={setClaimCode}
+              placeholder={t("Código del operador")}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
                   <Field
-                    label="Nombre de usuario (si el código lo pide)"
-                    value={username}
-                    onChangeText={setUsername}
-                    placeholder="tu-nombre"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                  />
+              label={t("Nombre de usuario (si el código lo pide)")}
+              value={username}
+              onChangeText={setUsername}
+              placeholder="tu-nombre"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
                   <Button
-                    title="Reclamar dirección"
-                    onPress={() => register({ username, claimCode })}
-                    loading={registerBusy}
-                  />
-                </>
-              ) : null}
-            </>
-          ) : null}
+              title={t("Reclamar dirección")}
+              onPress={() => register({ username, claimCode })}
+              loading={registerBusy}
+            />
+                </> :
+          null}
+            </> :
+        null}
         </>
-      )}
+      }
       {lnurlError ? <ErrorBanner message={lnurlError} /> : null}
-      <Paragraph muted>
-        Con la sesión activa la app responde facturas al instante. Deténla
-        cuando no la necesites para ahorrar batería.
+      <Paragraph muted>{t("Con la sesión activa la app responde facturas al instante. Deténla cuando no la necesites para ahorrar batería.")}
+
+
       </Paragraph>
-    </SettingsScreen>
-  );
+    </SettingsScreen>);
+
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   sessionEvent: {
     color: colors.textMuted,
     fontSize: 12,
-    lineHeight: 17,
-  },
+    lineHeight: 17
+  }
 });

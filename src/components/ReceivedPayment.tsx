@@ -17,20 +17,20 @@ import { formatSats } from '../lib/format';
  *
  * Los activos no tienen dirección propia, así que un envío de activo también
  * suma unos sats de portador: cuando llegan los dos, se listan ambos.
- */
+ */import { t } from "../lib/i18n";
 export function ReceivedPayment() {
   const { colors, styles } = useThemedStyles(createStyles);
   const { receivedPayment, dismissReceivedPayment, balance, network } =
-    useWallet();
+  useWallet();
   const { formatBitcoin } = usePreferences();
-  const assetIds = receivedPayment?.assets.map(line => line.assetId) ?? [];
+  const assetIds = receivedPayment?.assets.map((line) => line.assetId) ?? [];
   const infos = useAssetInfo(assetIds);
 
   if (!receivedPayment) return null;
 
   const { sats, assets, recoverableSats } = receivedPayment;
   const hasAssets = assets.length > 0;
-  const title = hasAssets ? 'Pago con activo recibido' : 'Pago recibido';
+  const title = hasAssets ? t("Pago con activo recibido") : t("Pago recibido");
 
   return (
     <Modal
@@ -44,7 +44,7 @@ export function ReceivedPayment() {
         <Pressable
           style={StyleSheet.absoluteFill}
           accessibilityRole="button"
-          accessibilityLabel="Cerrar el aviso de pago recibido"
+          accessibilityLabel={t("Cerrar el aviso de pago recibido")}
           onPress={dismissReceivedPayment}
         />
 
@@ -57,82 +57,82 @@ export function ReceivedPayment() {
             {title}
           </Text>
 
-          {!hasAssets && sats > 0 ? (
-            <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
+          {!hasAssets && sats > 0 ?
+          <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
               {formatBitcoin(sats)}
-            </Text>
-          ) : null}
+            </Text> :
+          null}
 
-          {hasAssets ? (
-            <View style={styles.assets}>
-              {assets.map(line => {
-                const info = infos[line.assetId];
-                const ticker =
-                  info?.ticker ?? shortAssetId(line.assetId);
-                const decimals = info?.decimals ?? 0;
-                return (
-                  <View key={line.assetId} style={styles.assetRow}>
+          {hasAssets ?
+          <View style={styles.assets}>
+              {assets.map((line) => {
+              const info = infos[line.assetId];
+              const ticker =
+              info?.ticker ?? shortAssetId(line.assetId);
+              const decimals = info?.decimals ?? 0;
+              return (
+                <View key={line.assetId} style={styles.assetRow}>
                     <Text style={styles.assetTicker}>{ticker}</Text>
                     <Text style={styles.assetAmount} numberOfLines={1}>
                       {formatUnits(line.amount, decimals)} {ticker}
                     </Text>
-                  </View>
-                );
-              })}
-              {sats > 0 ? (
-                <Text style={styles.carrier}>
-                  + {formatSats(sats)} sats de portador
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
+                  </View>);
+
+            })}
+              {sats > 0 ?
+            <Text style={styles.carrier}>
+                  + {formatSats(sats)}{t("sats de portador")}
+            </Text> :
+            null}
+            </View> :
+          null}
 
           <Text style={styles.text}>
-            {hasAssets
-              ? `El activo ya está en tu dirección Arkade de ${network.label}, junto a los sats de portador.`
-              : recoverableSats > 0
-                ? `${formatSats(
-                    recoverableSats
-                  )} sats llegaron por debajo del dust del operador: figuran como recuperables y se liquidan en un intercambio por lotes desde Configuración → Avanzado → Salidas virtuales.`
-                : 'Los sats ya están en tu saldo. No hace falta hacer nada más.'}
+            {hasAssets ? t("El activo ya está en tu dirección Arkade de {0}, junto a los sats de portador.", [
+            network.label]) :
+            recoverableSats > 0 ? t("{0} sats llegaron por debajo del dust del operador: figuran como recuperables y se liquidan en un intercambio por lotes desde Configuración → Avanzado → Salidas virtuales.", [
+            formatSats(
+              recoverableSats
+            )]) : t("Los sats ya están en tu saldo. No hace falta hacer nada más.")
+            }
           </Text>
 
-          {balance ? (
-            <View style={styles.balanceRow}>
+          {balance ?
+          <View style={styles.balanceRow}>
               <Text style={styles.balanceLabel}>
-                {balance.recoverable > 0 ? 'Saldo total' : 'Saldo disponible'}
+                {balance.recoverable > 0 ? t("Saldo total") : t("Saldo disponible")}
               </Text>
               <Text style={styles.balanceValue}>
                 {formatSats(balance.available + balance.recoverable)} sats
               </Text>
-            </View>
-          ) : null}
+            </View> :
+          null}
 
           <View style={styles.actions}>
             <Button
-              title="Ver historial"
+              title={t("Ver historial")}
               variant="secondary"
               onPress={() => {
                 dismissReceivedPayment();
                 router.push('/(tabs)/history');
               }}
             />
-            <Button title="Entendido" onPress={dismissReceivedPayment} />
+            <Button title={t("Entendido")} onPress={dismissReceivedPayment} />
           </View>
         </View>
       </View>
-    </Modal>
-  );
+    </Modal>);
+
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: colors.overlay,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.lg,
+    padding: spacing.lg
   },
   card: {
     width: '100%',
@@ -143,7 +143,7 @@ const createStyles = (colors: ThemeColors) =>
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    padding: spacing.lg,
+    padding: spacing.lg
   },
   icon: {
     width: 64,
@@ -153,20 +153,20 @@ const createStyles = (colors: ThemeColors) =>
     justifyContent: 'center',
     backgroundColor: colors.successSoft,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.success,
+    borderColor: colors.success
   },
   title: {
     color: colors.text,
     fontSize: 20,
     fontWeight: '800',
-    textAlign: 'center',
+    textAlign: 'center'
   },
   amount: {
     color: colors.text,
     fontSize: 32,
     fontWeight: '800',
     letterSpacing: -0.5,
-    textAlign: 'center',
+    textAlign: 'center'
   },
   assets: {
     alignSelf: 'stretch',
@@ -175,36 +175,36 @@ const createStyles = (colors: ThemeColors) =>
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: 6,
-    marginTop: spacing.xs,
+    marginTop: spacing.xs
   },
   assetRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   assetTicker: {
     color: colors.textMuted,
     fontSize: 12,
     fontWeight: '800',
-    letterSpacing: 0.6,
+    letterSpacing: 0.6
   },
   assetAmount: {
     color: colors.text,
     fontSize: 14,
     fontWeight: '700',
-    flexShrink: 1,
+    flexShrink: 1
   },
   carrier: {
     color: colors.textMuted,
     fontSize: 11,
-    textAlign: 'right',
+    textAlign: 'right'
   },
   text: {
     color: colors.textMuted,
     fontSize: 13,
     lineHeight: 19,
-    textAlign: 'center',
+    textAlign: 'center'
   },
   balanceRow: {
     alignSelf: 'stretch',
@@ -215,21 +215,21 @@ const createStyles = (colors: ThemeColors) =>
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
     paddingTop: spacing.sm,
-    marginTop: spacing.xs,
+    marginTop: spacing.xs
   },
   balanceLabel: {
     color: colors.textMuted,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   balanceValue: {
     color: colors.text,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   actions: {
     alignSelf: 'stretch',
     gap: spacing.sm,
-    marginTop: spacing.sm,
-  },
+    marginTop: spacing.sm
+  }
 });

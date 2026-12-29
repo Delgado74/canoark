@@ -12,7 +12,7 @@ import { formatSats } from '../format';
  * Solo se usa `fetch` + JSON; no se guarda nada en disco.
  */
 
-/** Tiempo máximo por petición HTTP al servidor LNURL. */
+/** Tiempo máximo por petición HTTP al servidor LNURL. */import { t } from "../i18n";
 const LNURL_TIMEOUT_MS = 20_000;
 
 type PayRequest = {
@@ -33,12 +33,12 @@ type InvoiceResponse = {
 };
 
 const splitAddress = (
-  value: string
-): { name: string; domain: string } | null => {
-  const trimmed = value
-    .trim()
-    .replace(/^lightning:/i, '')
-    .trim();
+value: string)
+: {name: string;domain: string;} | null => {
+  const trimmed = value.
+  trim().
+  replace(/^lightning:/i, '').
+  trim();
   if (!trimmed || /\s/.test(trimmed)) return null;
   const at = trimmed.lastIndexOf('@');
   if (at <= 0 || at === trimmed.length - 1) return null;
@@ -56,13 +56,14 @@ const knownReasons: Record<string, string> = {
   'unknown ln address': 'Esa dirección Lightning no existe en ese dominio.',
   'unknown lnurl': 'Esa dirección Lightning no existe en ese dominio.',
   'this ln address is not available':
-    'Esa dirección Lightning no está disponible ahora mismo.',
+    'Esa dirección Lightning no está disponible ahora mismo.'
 };
 
 const serverError = (reason: unknown, fallback: string): Error => {
   const raw = typeof reason === 'string' ? reason.trim() : '';
   if (!raw) return new Error(fallback);
-  return new Error(knownReasons[raw.toLowerCase()] ?? raw);
+  const known = knownReasons[raw.toLowerCase()];
+  return new Error(known ? t(known) : raw);
 };
 
 async function getJson<T>(url: string): Promise<T> {
@@ -72,26 +73,26 @@ async function getJson<T>(url: string): Promise<T> {
   try {
     const response = await fetch(url, {
       signal: controller.signal,
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json' }
     });
     const text = await response.text();
     if (!response.ok) {
-      throw new Error(`El servidor LNURL respondió ${response.status}.`);
+      throw new Error(t("El servidor LNURL respondió {0}.", [response.status]));
     }
     try {
       return JSON.parse(text) as T;
     } catch {
-      throw new Error('El servidor LNURL devolvió una respuesta no válida.');
+      throw new Error(t("El servidor LNURL devolvió una respuesta no válida."));
     }
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error('La dirección Lightning tardó demasiado en responder.');
+      throw new Error(t("La dirección Lightning tardó demasiado en responder."));
     }
     if (
-      error instanceof Error &&
-      /network request failed|failed to fetch/i.test(error.message)
-    ) {
-      throw new Error('No se pudo contactar con el servidor de la dirección Lightning.');
+    error instanceof Error &&
+    /network request failed|failed to fetch/i.test(error.message))
+    {
+      throw new Error(t("No se pudo contactar con el servidor de la dirección Lightning."));
     }
     throw error;
   } finally {
@@ -104,20 +105,20 @@ async function getJson<T>(url: string): Promise<T> {
  * `payThroughSolver`.
  */
 export async function resolveLightningAddress(
-  address: string,
-  amountSats: number
-): Promise<string> {
+address: string,
+amountSats: number)
+: Promise<string> {
   const parts = splitAddress(address);
   if (!parts) {
-    throw new Error(
-      'La dirección Lightning no es válida. Debe tener el formato usuario@dominio.'
+    throw new Error(t("La dirección Lightning no es válida. Debe tener el formato usuario@dominio.")
+
     );
   }
 
   const sats = Math.floor(amountSats);
   if (!Number.isFinite(sats) || sats <= 0) {
-    throw new Error(
-      'Indica cuántos sats quieres enviar a la dirección Lightning.'
+    throw new Error(t("Indica cuántos sats quieres enviar a la dirección Lightning.")
+
     );
   }
 
@@ -128,43 +129,43 @@ export async function resolveLightningAddress(
 
   if (payRequest.status === 'ERROR') {
     throw serverError(
-      payRequest.reason,
-      'El servidor LNURL rechazó la solicitud.'
+      payRequest.reason, t("El servidor LNURL rechazó la solicitud.")
+
     );
   }
   if (payRequest.tag !== 'payRequest' || !payRequest.callback) {
-    throw new Error(
-      'Ese dominio no parece un servidor LNURL-pay válido para esa dirección.'
+    throw new Error(t("Ese dominio no parece un servidor LNURL-pay válido para esa dirección.")
+
     );
   }
 
   const msat = sats * 1000;
   const minMsat =
-    typeof payRequest.minSendable === 'number' ? payRequest.minSendable : 0;
+  typeof payRequest.minSendable === 'number' ? payRequest.minSendable : 0;
   const maxMsat =
-    typeof payRequest.maxSendable === 'number'
-      ? payRequest.maxSendable
-      : Number.MAX_SAFE_INTEGER;
+  typeof payRequest.maxSendable === 'number' ?
+  payRequest.maxSendable :
+  Number.MAX_SAFE_INTEGER;
 
   if (msat < minMsat) {
-    throw new Error(
-      `Esa dirección pide al menos ${formatSats(
-        Math.ceil(minMsat / 1000)
-      )} sats.`
+    throw new Error(t("Esa dirección pide al menos {0} sats.", [
+    formatSats(
+      Math.ceil(minMsat / 1000)
+    )])
     );
   }
   if (msat > maxMsat) {
-    throw new Error(
-      `Esa dirección acepta como máximo ${formatSats(
-        Math.floor(maxMsat / 1000)
-      )} sats.`
+    throw new Error(t("Esa dirección acepta como máximo {0} sats.", [
+    formatSats(
+      Math.floor(maxMsat / 1000)
+    )])
     );
   }
 
   // Se construye la URL a mano: el polyfill de `URL` de React Native no
   // siempre refleja `searchParams` en `toString()`. Solo aceptamos HTTPS.
   if (!/^https:\/\//i.test(payRequest.callback)) {
-    throw new Error('El servidor LNURL devolvió un callback no seguro o no válido.');
+    throw new Error(t("El servidor LNURL devolvió un callback no seguro o no válido."));
   }
   const separator = payRequest.callback.includes('?') ? '&' : '?';
   const callbackUrl = `${payRequest.callback}${separator}amount=${msat}`;
@@ -173,13 +174,13 @@ export async function resolveLightningAddress(
 
   if (invoiceResponse.status === 'ERROR') {
     throw serverError(
-      invoiceResponse.reason,
-      'El servidor LNURL no pudo emitir la factura.'
+      invoiceResponse.reason, t("El servidor LNURL no pudo emitir la factura.")
+
     );
   }
   const pr = typeof invoiceResponse.pr === 'string' ? invoiceResponse.pr.trim() : '';
   if (!pr) {
-    throw new Error('El servidor LNURL no devolvió una factura BOLT11.');
+    throw new Error(t("El servidor LNURL no devolvió una factura BOLT11."));
   }
 
   // LUD-06: verificar que la factura devuelta cobra exactamente los milisats pedidos.
@@ -187,17 +188,17 @@ export async function resolveLightningAddress(
   try {
     const decoded = decodeBolt11(pr.replace(/^lightning:/i, ''));
     const amountSection = decoded.sections.find(
-      section => section.name === 'amount'
+      (section) => section.name === 'amount'
     );
     if (typeof amountSection?.value === 'string') {
       invoiceMsat = amountSection.value;
     }
   } catch {
-    throw new Error('El servidor LNURL devolvió una factura BOLT11 no válida.');
+    throw new Error(t("El servidor LNURL devolvió una factura BOLT11 no válida."));
   }
   if (!invoiceMsat || !/^\d+$/.test(invoiceMsat) || BigInt(invoiceMsat) !== BigInt(msat)) {
-    throw new Error(
-      'El servidor LNURL devolvió una factura por un importe distinto al solicitado.'
+    throw new Error(t("El servidor LNURL devolvió una factura por un importe distinto al solicitado.")
+
     );
   }
 

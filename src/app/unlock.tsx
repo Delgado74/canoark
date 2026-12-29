@@ -10,14 +10,14 @@ import {
   Notice,
   Paragraph,
   Screen,
-  Title,
-} from '../components/ui';
+  Title } from
+'../components/ui';
 import { Icon } from '../components/Icon';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { useWallet } from '../hooks/useWallet';
 import { errorMessage } from '../lib/format';
-import { readSavedPassphraseForUnlock } from '../lib/arkade/identity';
+import { readSavedPassphraseForUnlock } from '../lib/arkade/identity';import { t } from "../lib/i18n";
 
 export default function UnlockScreen() {
   const { colors, styles } = useThemedStyles(createStyles);
@@ -29,7 +29,7 @@ export default function UnlockScreen() {
     error,
     biometricAvailable,
     savedPassphraseMode,
-    forgetSavedPassphrase,
+    forgetSavedPassphrase
   } = useWallet();
   const [localError, setLocalError] = useState<string | null>(null);
   const [passphrase, setPassphrase] = useState('');
@@ -44,7 +44,7 @@ export default function UnlockScreen() {
   useEffect(() => {
     if (status !== 'locked' || savedPassphraseMode !== 'device') return;
     let cancelled = false;
-    void readSavedPassphraseForUnlock().then(saved => {
+    void readSavedPassphraseForUnlock().then((saved) => {
       if (!cancelled && saved) setPassphrase(saved);
     });
     return () => {
@@ -69,12 +69,12 @@ export default function UnlockScreen() {
           router.replace('/(tabs)');
           return;
         }
-        setLocalError('Escribe tu contraseña para desbloquear.');
+        setLocalError(t("Escribe tu contraseña para desbloquear."));
         return;
       }
       await unlock({
         passphrase,
-        savePassphrase: remember && savedPassphraseMode === 'none',
+        savePassphrase: remember && savedPassphraseMode === 'none'
       });
       router.replace('/(tabs)');
     } catch (err) {
@@ -91,35 +91,35 @@ export default function UnlockScreen() {
       setRemember(false);
       return;
     }
-    Alert.alert(
-      'Dejar de recordar la contraseña',
-      'Si desmarcas esta opción, la contraseña ya no se guardará en este dispositivo. La próxima vez que se bloquee la billetera tendrás que escribirla.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Dejar de recordar',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              try {
-                await forgetSavedPassphrase();
-                setRemember(false);
-              } catch (err) {
-                Alert.alert('Error', errorMessage(err));
-              }
-            })();
-          },
-        },
-      ]
+    Alert.alert(t("Dejar de recordar la contraseña"), t("Si desmarcas esta opción, la contraseña ya no se guardará en este dispositivo. La próxima vez que se bloquee la billetera tendrás que escribirla."),
+
+
+    [
+    { text: t("Cancelar"), style: 'cancel' },
+    {
+      text: t("Dejar de recordar"),
+      style: 'destructive',
+      onPress: () => {
+        void (async () => {
+          try {
+            await forgetSavedPassphrase();
+            setRemember(false);
+          } catch (err) {
+            Alert.alert(t("Error"), errorMessage(err));
+          }
+        })();
+      }
+    }]
+
     );
   };
 
   const unlockDescription =
-    savedPassphraseMode === 'biometric'
-      ? 'Pulsa Desbloquear para confirmar con huella o rostro, o escribe tu contraseña.'
-      : savedPassphraseMode === 'device'
-        ? 'Tu contraseña está recordada en este dispositivo. Pulsa Desbloquear para entrar.'
-        : 'Escribe tu contraseña para descifrar la billetera en este dispositivo.';
+  savedPassphraseMode === 'biometric' ? t("Pulsa Desbloquear para confirmar con huella o rostro, o escribe tu contraseña.") :
+
+  savedPassphraseMode === 'device' ? t("Tu contraseña está recordada en este dispositivo. Pulsa Desbloquear para entrar.") : t("Escribe tu contraseña para descifrar la billetera en este dispositivo.");
+
+
 
   return (
     <Screen>
@@ -132,32 +132,32 @@ export default function UnlockScreen() {
       </View>
 
       <Card
-        title="Billetera bloqueada"
-        subtitle="Desbloquea para abrir la sesión con el operador de Arkade."
+        title={t("Billetera bloqueada")}
+        subtitle={t("Desbloquea para abrir la sesión con el operador de Arkade.")}
       >
         <View style={styles.lockIconWrap}>
           <Icon name="lock-closed-outline" size={32} color={colors.textMuted} />
         </View>
         <Paragraph muted>{unlockDescription}</Paragraph>
-        {localError ? (
-          <ErrorBanner
-            message={localError}
-            onDismiss={() => setLocalError(null)}
-          />
-        ) : null}
+        {localError ?
+        <ErrorBanner
+          message={localError}
+          onDismiss={() => setLocalError(null)}
+        /> :
+        null}
         {!localError && error ? <ErrorBanner message={error} /> : null}
 
         <Field
-          label="Contraseña"
+          label={t("Contraseña")}
           value={passphrase}
-          onChangeText={value => {
+          onChangeText={(value) => {
             setPassphrase(value);
             if (localError) setLocalError(null);
           }}
           placeholder={
-            savedPassphraseMode === 'biometric'
-              ? 'Huella, rostro o tu contraseña'
-              : 'Tu contraseña de desbloqueo'
+          savedPassphraseMode === 'biometric' ? t("Huella, rostro o tu contraseña") : t("Tu contraseña de desbloqueo")
+
+
           }
           secureTextEntry
           showPasswordToggle
@@ -172,63 +172,63 @@ export default function UnlockScreen() {
           style={styles.checkRow}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: remember }}
-          accessibilityLabel="Recordar contraseña"
+          accessibilityLabel={t("Recordar contraseña")}
         >
           <View style={[styles.checkbox, remember && styles.checkboxChecked]}>
-            {remember ? (
-              <Icon name="checkmark" size={16} color={colors.primaryText} />
-            ) : null}
+            {remember ?
+            <Icon name="checkmark" size={16} color={colors.primaryText} /> :
+            null}
           </View>
           <View style={styles.checkText}>
-            <Text style={styles.checkLabel}>Recordar contraseña</Text>
+            <Text style={styles.checkLabel}>{t("Recordar contraseña")}</Text>
             <Text style={styles.checkHint}>
-              {remember
-                ? biometricAvailable
-                  ? 'Se guardará para desbloquear con huella o rostro.'
-                  : 'Se guardará cifrada en este dispositivo.'
-                : 'Tendrás que escribirla cada vez que se bloquee.'}
+              {remember ?
+              biometricAvailable ? t("Se guardará para desbloquear con huella o rostro.") : t("Se guardará cifrada en este dispositivo.") : t("Tendrás que escribirla cada vez que se bloquee.")
+
+
+              }
             </Text>
           </View>
         </Pressable>
-        <Button title="Desbloquear" onPress={onUnlock} loading={busy} />
+        <Button title={t("Desbloquear")} onPress={onUnlock} loading={busy} />
       </Card>
 
-      {!biometricAvailable ? (
-        <Notice tone="info">
-          {remember
-            ? 'Este dispositivo no ofrece biometría compatible. La contraseña quedará guardada cifrada por el Keystore del dispositivo.'
-            : 'Este dispositivo no ofrece biometría compatible. Puedes marcar «Recordar contraseña» para guardarla cifrada en el dispositivo.'}
-        </Notice>
-      ) : null}
-    </Screen>
-  );
+      {!biometricAvailable ?
+      <Notice tone="info">
+          {remember ? t("Este dispositivo no ofrece biometría compatible. La contraseña quedará guardada cifrada por el Keystore del dispositivo.") : t("Este dispositivo no ofrece biometría compatible. Puedes marcar «Recordar contraseña» para guardarla cifrada en el dispositivo.")
+
+        }
+        </Notice> :
+      null}
+    </Screen>);
+
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: spacing.md
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   lockIconWrap: {
     alignItems: 'center',
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.sm
   },
   checkRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   checkText: {
     flex: 1,
-    gap: 2,
+    gap: 2
   },
   checkbox: {
     width: 22,
@@ -238,20 +238,20 @@ const createStyles = (colors: ThemeColors) =>
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surfaceAlt
   },
   checkboxChecked: {
     backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    borderColor: colors.primary
   },
   checkLabel: {
     color: colors.text,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '600'
   },
   checkHint: {
     color: colors.textMuted,
     fontSize: 12,
-    lineHeight: 16,
-  },
+    lineHeight: 16
+  }
 });

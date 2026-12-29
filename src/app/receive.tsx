@@ -5,13 +5,13 @@ import {
   StyleSheet,
   Text,
   useWindowDimensions,
-  View,
-} from 'react-native';
+  View } from
+'react-native';
 import {
   Redirect,
   router,
-  useLocalSearchParams,
-} from 'expo-router';
+  useLocalSearchParams } from
+'expo-router';
 import {
   BackButton,
   Badge,
@@ -25,8 +25,8 @@ import {
   Row,
   Screen,
   Segmented,
-  Title,
-} from '../components/ui';
+  Title } from
+'../components/ui';
 import { QrCode } from '../components/QrCode';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
@@ -39,8 +39,8 @@ import {
   esploraAddressUrl,
   inspectOnchainAddress,
   onchainExplorerAddressUrl,
-  type OnchainAddressStatus,
-} from '../lib/arkade/onchain';
+  type OnchainAddressStatus } from
+'../lib/arkade/onchain';
 import { buildOnchainUri } from '../lib/bip21';
 import { copyToClipboard, openExternalUrl } from '../lib/device';
 import {
@@ -49,9 +49,9 @@ import {
   parseSatsInput,
   rawErrorMessage,
   satsFromInput,
-  shorten,
-} from '../lib/format';
-import { saveTransactionNote } from '../lib/storage/appData';
+  shorten } from
+'../lib/format';
+import { saveTransactionNote } from '../lib/storage/appData';import { t } from "../lib/i18n";
 
 type ReceiveTab = 'arkade' | 'lightning' | 'onchain';
 
@@ -64,29 +64,29 @@ type InvoiceState = {
 };
 
 const isTerminal = (outcome: string) =>
-  ['claimed', 'paid', 'refunded', 'lapsed', 'failed', 'needs_recovery'].includes(
-    outcome
-  );
+['claimed', 'paid', 'refunded', 'lapsed', 'failed', 'needs_recovery'].includes(
+  outcome
+);
 
 function outcomeLabel(outcome: string): string {
   switch (outcome) {
     case 'accepted':
-      return 'Esperando el pago…';
+      return t("Esperando el pago…");
     case 'funding':
     case 'funded':
     case 'open':
-      return 'Procesando el pago…';
+      return t("Procesando el pago…");
     case 'claimed':
     case 'paid':
-      return 'Pago recibido';
+      return t("Pago recibido");
     case 'refunded':
-      return 'Reembolsado al pagador';
+      return t("Reembolsado al pagador");
     case 'lapsed':
-      return 'Factura expirada';
+      return t("Factura expirada");
     case 'failed':
-      return 'La recepción falló';
+      return t("La recepción falló");
     case 'needs_recovery':
-      return 'Requiere recuperación manual';
+      return t("Requiere recuperación manual");
     default:
       return outcome;
   }
@@ -103,19 +103,19 @@ export default function ReceiveScreen() {
     createInvoice,
     watchOutcome,
     refresh,
-    network,
+    network
   } = useWallet();
   const { width } = useWindowDimensions();
   const lnurlConfig = getLnurlConfig();
-  const params = useLocalSearchParams<{ tab?: string; assetId?: string }>();
+  const params = useLocalSearchParams<{tab?: string;assetId?: string;}>();
   const initialTab: ReceiveTab =
-    params.tab === 'lightning' || params.tab === 'onchain'
-      ? params.tab
-      : 'arkade';
+  params.tab === 'lightning' || params.tab === 'onchain' ?
+  params.tab :
+  'arkade';
   const assetId =
-    typeof params.assetId === 'string' && params.assetId
-      ? bareAssetId(params.assetId)
-      : '';
+  typeof params.assetId === 'string' && params.assetId ?
+  bareAssetId(params.assetId) :
+  '';
   const assetInfos = useAssetInfo(assetId ? [assetId] : []);
   const assetTicker = assetInfos[assetId]?.ticker ?? shortAssetId(assetId);
 
@@ -130,8 +130,8 @@ export default function ReceiveScreen() {
   const [lnurlAddress, setLnurlAddress] = useState<string | null>(null);
   const [onchainAmount, setOnchainAmount] = useState('');
   const [depositStatuses, setDepositStatuses] = useState<
-    Record<string, OnchainAddressStatus>
-  >({});
+    Record<string, OnchainAddressStatus>>(
+    {});
   const [depositChecking, setDepositChecking] = useState(false);
   const [depositError, setDepositError] = useState<string | null>(null);
 
@@ -145,10 +145,10 @@ export default function ReceiveScreen() {
         if (!cancelled) setLnurlAddress(stored);
       } catch (error) {
         if (!cancelled) {
-          setLocalError(
-            `No se pudo leer tu dirección Lightning guardada: ${errorMessage(
-              error
-            )}`
+          setLocalError(t("No se pudo leer tu dirección Lightning guardada: {0}", [
+          errorMessage(
+            error
+          )])
           );
         }
       }
@@ -187,20 +187,20 @@ export default function ReceiveScreen() {
             note: savedNote,
             direction: 'received',
             amount: sats,
-            createdAt: Date.now(),
-          }).catch(error => {
-            setNoteWarning(
-              `La factura se creó, pero no se pudo guardar la nota: ${errorMessage(
-                error
-              )}`
+            createdAt: Date.now()
+          }).catch((error) => {
+            setNoteWarning(t("La factura se creó, pero no se pudo guardar la nota: {0}", [
+            errorMessage(
+              error
+            )])
             );
           });
         }
-        invoiceUnsubscribeRef.current = watchOutcome(request.id, outcome => {
-          setInvoice(previous =>
-            previous && previous.id === request.id
-              ? { ...previous, outcome }
-              : previous
+        invoiceUnsubscribeRef.current = watchOutcome(request.id, (outcome) => {
+          setInvoice((previous) =>
+          previous && previous.id === request.id ?
+          { ...previous, outcome } :
+          previous
           );
           if (outcome === 'claimed' || outcome === 'paid') {
             void refresh();
@@ -222,8 +222,8 @@ export default function ReceiveScreen() {
 
   const requestInvoice = useCallback(() => {
     const parsedAmount = parseSatsInput(
-      amount,
-      'Indica cuántos sats quieres recibir.'
+      amount, t("Indica cuántos sats quieres recibir.")
+
     );
     setLocalError(null);
     setLocalErrorDetail(null);
@@ -234,20 +234,20 @@ export default function ReceiveScreen() {
     }
 
     if (
-      invoice &&
-      !isTerminal(invoice.outcome) &&
-      (invoice.outcome === 'funded' || invoice.outcome === 'funding')
-    ) {
-      Alert.alert(
-        'Factura en curso',
-        'La factura actual ya tiene un pago en progreso. Si generas otra, esta pantalla dejará de mostrar su estado. ¿Quieres continuar?',
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          {
-            text: 'Generar nueva',
-            onPress: () => void executeRequestInvoice(parsedAmount.sats),
-          },
-        ]
+    invoice &&
+    !isTerminal(invoice.outcome) && (
+    invoice.outcome === 'funded' || invoice.outcome === 'funding'))
+    {
+      Alert.alert(t("Factura en curso"), t("La factura actual ya tiene un pago en progreso. Si generas otra, esta pantalla dejará de mostrar su estado. ¿Quieres continuar?"),
+
+
+      [
+      { text: t("Cancelar"), style: 'cancel' },
+      {
+        text: t("Generar nueva"),
+        onPress: () => void executeRequestInvoice(parsedAmount.sats)
+      }]
+
       );
       return;
     }
@@ -260,7 +260,7 @@ export default function ReceiveScreen() {
   // La app usa una única dirección de boarding; no se consultan ni muestran
   // direcciones históricas.
   const watchedOnchainAddresses = useMemo(
-    () => (boardingAddress ? [boardingAddress] : []),
+    () => boardingAddress ? [boardingAddress] : [],
     [boardingAddress]
   );
 
@@ -270,7 +270,7 @@ export default function ReceiveScreen() {
     setDepositError(null);
     try {
       const results = await Promise.all(
-        watchedOnchainAddresses.map(async target => {
+        watchedOnchainAddresses.map(async (target) => {
           try {
             return await inspectOnchainAddress(target, network);
           } catch (error) {
@@ -289,8 +289,8 @@ export default function ReceiveScreen() {
       }
       setDepositStatuses(next);
       if (failures.length > 0) {
-        setDepositError(
-          `No se pudo comprobar el depósito en la cadena para ${failures.join(' · ')}`
+        setDepositError(t("No se pudo comprobar el depósito en la cadena para {0}", [
+        failures.join(' · ')])
         );
       }
     } finally {
@@ -300,37 +300,37 @@ export default function ReceiveScreen() {
 
   useEffect(() => {
     if (
-      status !== 'unlocked' ||
-      tab !== 'onchain' ||
-      watchedOnchainAddresses.length === 0
-    ) {
+    status !== 'unlocked' ||
+    tab !== 'onchain' ||
+    watchedOnchainAddresses.length === 0)
+    {
       return;
     }
     void checkDeposits();
   }, [status, tab, watchedOnchainAddresses.length, checkDeposits]);
 
   const activeValue =
-    tab === 'arkade'
-      ? address ?? ''
-      : tab === 'onchain'
-        ? boardingAddress
-          ? buildOnchainUri(
-              boardingAddress,
-              satsFromInput(onchainAmount)
-            )
-          : ''
-        : lightningValue;
+  tab === 'arkade' ?
+  address ?? '' :
+  tab === 'onchain' ?
+  boardingAddress ?
+  buildOnchainUri(
+    boardingAddress,
+    satsFromInput(onchainAmount)
+  ) :
+  '' :
+  lightningValue;
 
   const qrSize = Math.min(280, Math.max(200, width - 96));
 
   const copy = async () => {
     if (!activeValue) return;
     await copyToClipboard(activeValue, {
-      alertTitle: 'Copiado',
+      alertTitle: t("Copiado"),
       alertMessage:
-        tab === 'lightning' && invoice
-          ? 'La factura se copió al portapapeles.'
-          : 'La dirección se copió al portapapeles.',
+      tab === 'lightning' && invoice ? t("La factura se copió al portapapeles.") : t("La dirección se copió al portapapeles.")
+
+
     });
   };
 
@@ -339,21 +339,21 @@ export default function ReceiveScreen() {
     try {
       await Share.share({ message: activeValue });
     } catch (error) {
-      Alert.alert('No se pudo compartir', errorMessage(error));
+      Alert.alert(t("No se pudo compartir"), errorMessage(error));
     }
   };
 
   const syncFailure = walletError ?? syncError;
   const emptyLabel =
-    tab === 'arkade'
-      ? syncFailure
-        ? `No se pudo obtener la dirección Arkade: ${syncFailure}`
-        : 'Generando dirección Arkade…'
-      : tab === 'onchain'
-        ? syncFailure
-          ? `No se pudo obtener la dirección onchain: ${syncFailure}`
-          : 'Generando dirección onchain…'
-        : 'Genera una factura para recibir por Lightning.';
+  tab === 'arkade' ?
+  syncFailure ? t("No se pudo obtener la dirección Arkade: {0}", [
+  syncFailure]) : t("Generando dirección Arkade…") :
+
+  tab === 'onchain' ?
+  syncFailure ? t("No se pudo obtener la dirección onchain: {0}", [
+  syncFailure]) : t("Generando dirección onchain…") : t("Genera una factura para recibir por Lightning.");
+
+
 
   if (status === 'empty') return <Redirect href="/welcome" />;
 
@@ -361,7 +361,7 @@ export default function ReceiveScreen() {
     <Screen>
       <BackButton />
       <View style={styles.header}>
-        <Title>Recibir</Title>
+        <Title>{t("Recibir")}</Title>
         <Badge label={network.label} tone="primary" />
       </View>
 
@@ -369,189 +369,189 @@ export default function ReceiveScreen() {
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'arkade', label: 'Arkade' },
-          { value: 'lightning', label: 'Lightning' },
-          { value: 'onchain', label: 'Onchain' },
-        ]}
+        { value: 'arkade', label: t("Arkade") },
+        { value: 'lightning', label: t("Lightning") },
+        { value: 'onchain', label: t("Onchain") }]
+        }
       />
 
       <Card
-        title="Recibir un vale"
-        subtitle="Si te enviaron un vale al portador, pégalo y reclámalo en tu saldo Arkade."
+        title={t("Recibir un vale")}
+        subtitle={t("Si te enviaron un vale al portador, pégalo y reclámalo en tu saldo Arkade.")}
       >
         <Button
-          title="Reclamar vale"
+          title={t("Reclamar vale")}
           variant="secondary"
           onPress={() =>
-            router.push({
-              pathname: '/settings/cash',
-              params: { mode: 'claim' },
-            })
+          router.push({
+            pathname: '/settings/cash',
+            params: { mode: 'claim' }
+          })
           }
         />
       </Card>
 
-      {localError ? (
-        <ErrorBanner
-          message={localError}
-          detail={localErrorDetail}
-          onDismiss={() => {
-            setLocalError(null);
-            setLocalErrorDetail(null);
-          }}
-        />
-      ) : null}
+      {localError ?
+      <ErrorBanner
+        message={localError}
+        detail={localErrorDetail}
+        onDismiss={() => {
+          setLocalError(null);
+          setLocalErrorDetail(null);
+        }}
+      /> :
+      null}
 
-      {tab === 'arkade' && !assetId ? (
-        <Notice tone="info">
-          Comparte esta dirección con otra billetera Arkade de la misma red.
-          El pago llega dentro de Arkade, sin esperar una confirmación de
-          Bitcoin.
-        </Notice>
-      ) : null}
+      {tab === 'arkade' && !assetId ?
+      <Notice tone="info">{t("Comparte esta dirección con otra billetera Arkade de la misma red. El pago llega dentro de Arkade, sin esperar una confirmación de Bitcoin.")}
 
-      {tab === 'lightning' ? (
-        <Card>
-          <Paragraph muted>
-            Las facturas Lightning se liquidan con un Arkade Intent (developer
-            preview): el solver paga la factura y tú recibes saldo dentro de
-            Arkade.
-          </Paragraph>
-          {lnurlAddress ? (
-            <View style={styles.labelRow}>
-              <Text style={styles.label}>Lightning Address</Text>
+
+
+      </Notice> :
+      null}
+
+      {tab === 'lightning' ?
+      <Card>
+          <Paragraph muted>{t("Las facturas Lightning se liquidan con un Arkade Intent (developer preview): el solver paga la factura y tú recibes saldo dentro de Arkade.")}
+
+
+
+        </Paragraph>
+          {lnurlAddress ?
+        <View style={styles.labelRow}>
+              <Text style={styles.label}>{t("Lightning Address")}</Text>
               <Text style={styles.value} numberOfLines={1}>
                 {lnurlAddress}
               </Text>
-            </View>
-          ) : null}
+            </View> :
+        null}
           <Field
-            label="Importe (sats)"
-            value={amount}
-            onChangeText={value => {
-              setAmount(value);
-              if (localError) setLocalError(null);
-              if (localErrorDetail) setLocalErrorDetail(null);
-              if (invoice) {
-                invoiceUnsubscribeRef.current?.();
-                invoiceUnsubscribeRef.current = null;
-                setInvoice(null);
-              }
-            }}
-            placeholder="0"
-            keyboardType="number-pad"
-          />
+          label={t("Importe (sats)")}
+          value={amount}
+          onChangeText={(value) => {
+            setAmount(value);
+            if (localError) setLocalError(null);
+            if (localErrorDetail) setLocalErrorDetail(null);
+            if (invoice) {
+              invoiceUnsubscribeRef.current?.();
+              invoiceUnsubscribeRef.current = null;
+              setInvoice(null);
+            }
+          }}
+          placeholder="0"
+          keyboardType="number-pad"
+        />
           <Field
-            label="Nota (opcional)"
-            value={note}
-            onChangeText={setNote}
-            placeholder="Ej.: factura de julio, regalo…"
-            multiline
-            numberOfLines={2}
-            hint="Se guarda en este dispositivo y aparece en el detalle del cobro."
-          />
+          label={t("Nota (opcional)")}
+          value={note}
+          onChangeText={setNote}
+          placeholder={t("Ej.: factura de julio, regalo…")}
+          multiline
+          numberOfLines={2}
+          hint={t("Se guarda en este dispositivo y aparece en el detalle del cobro.")}
+        />
           <Button
-            title={invoice ? 'Generar otra factura' : 'Generar factura'}
-            variant={invoice ? 'secondary' : 'primary'}
-            onPress={requestInvoice}
-            loading={invoiceBusy}
-          />
-          {invoice && !isTerminal(invoice.outcome) ? (
-            <Paragraph muted>
-              Generar otra factura reemplaza la actual y deja de escuchar su
-              pago en esta pantalla.
-            </Paragraph>
-          ) : null}
-          {!invoice ? (
-            <Notice tone="info">
-              {lnurlAddress
-                ? 'Puedes generar una factura para un importe concreto o compartir tu Lightning Address. Las facturas requieren que CanoArk permanezca abierta; con tu dirección, los pagos pueden llegar a tu saldo Arkade incluso si la app está cerrada.'
-                : lnurlConfig
-                  ? 'Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Mantén CanoArk abierta para completar la recepción. También puedes configurar una Lightning Address en Configuración.'
-                  : 'Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Mantén CanoArk abierta para completar la recepción; en esta compilación no hay Lightning Address configurada.'}
-            </Notice>
-          ) : null}
-          {invoice ? (
-            <Text style={styles.status}>
-              {outcomeLabel(invoice.outcome)} · {formatSats(invoice.sats)} sats
-            </Text>
-          ) : null}
-          {invoice?.note ? (
-            <Row label="Nota" value={invoice.note} />
-          ) : null}
-          {noteWarning ? <Notice tone="warning">{noteWarning}</Notice> : null}
-          {invoice &&
-          (invoice.outcome === 'claimed' || invoice.outcome === 'paid') ? (
-            <Card title="Pago recibido" tone="alt">
-              <Paragraph>
-                El swap se completó y los sats ya forman parte de tu saldo
-                Arkade. Puedes cerrar esta pantalla.
-              </Paragraph>
-            </Card>
-          ) : null}
-        </Card>
-      ) : null}
+          title={invoice ? t("Generar otra factura") : t("Generar factura")}
+          variant={invoice ? 'secondary' : 'primary'}
+          onPress={requestInvoice}
+          loading={invoiceBusy}
+        />
+          {invoice && !isTerminal(invoice.outcome) ?
+        <Paragraph muted>{t("Generar otra factura reemplaza la actual y deja de escuchar su pago en esta pantalla.")}
 
-      {tab === 'arkade' && assetId ? (
-        <Card
-          title={`Recibir ${assetTicker}`}
-          subtitle="El activo llega a tu dirección Arkade."
-        >
-          <Paragraph>
-            Comparte tu dirección Arkade y el ID del activo. La dirección
-            recibe dentro de Arkade; el ID le indica al remitente exactamente
-            cuál activo enviarte.
+
+        </Paragraph> :
+        null}
+          {!invoice ?
+        <Notice tone="info">
+              {lnurlAddress ? t("Puedes generar una factura para un importe concreto o compartir tu Lightning Address. Las facturas requieren que CanoArk permanezca abierta; con tu dirección, los pagos pueden llegar a tu saldo Arkade incluso si la app está cerrada.") :
+
+          lnurlConfig ? t("Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Mantén CanoArk abierta para completar la recepción. También puedes configurar una Lightning Address en Configuración.") : t("Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Mantén CanoArk abierta para completar la recepción; en esta compilación no hay Lightning Address configurada.")
+
+          }
+            </Notice> :
+        null}
+          {invoice ?
+        <Text style={styles.status}>
+              {outcomeLabel(invoice.outcome)} · {formatSats(invoice.sats)} sats
+            </Text> :
+        null}
+          {invoice?.note ?
+        <Row label={t("Nota")} value={invoice.note} /> :
+        null}
+          {noteWarning ? <Notice tone="warning">{noteWarning}</Notice> : null}
+          {invoice && (
+        invoice.outcome === 'claimed' || invoice.outcome === 'paid') ?
+        <Card title={t("Pago recibido")} tone="alt">
+              <Paragraph>{t("El swap se completó y los sats ya forman parte de tu saldo Arkade. Puedes cerrar esta pantalla.")}
+
+
           </Paragraph>
-          <CopyField label="ID del activo" value={assetId} />
-        </Card>
-      ) : null}
+            </Card> :
+        null}
+        </Card> :
+      null}
+
+      {tab === 'arkade' && assetId ?
+      <Card
+        title={t("Recibir {0}", [assetTicker])}
+        subtitle={t("El activo llega a tu dirección Arkade.")}
+      >
+          <Paragraph>{t("Comparte tu dirección Arkade y el ID del activo. La dirección recibe dentro de Arkade; el ID le indica al remitente exactamente cuál activo enviarte.")}
+
+
+
+        </Paragraph>
+          <CopyField label={t("ID del activo")} value={assetId} />
+        </Card> :
+      null}
 
       <Card>
-        {tab === 'onchain' ? (
-          <Field
-            label="Importe opcional (sats)"
-            value={onchainAmount}
-            onChangeText={setOnchainAmount}
-            placeholder="0"
-            keyboardType="number-pad"
-            hint="Si indicas un importe, el QR será un BIP21 con amount=. Puedes dejarlo vacío."
-          />
-        ) : null}
-        {activeValue ? (
-          <>
+        {tab === 'onchain' ?
+        <Field
+          label={t("Importe opcional (sats)")}
+          value={onchainAmount}
+          onChangeText={setOnchainAmount}
+          placeholder="0"
+          keyboardType="number-pad"
+          hint={t("Si indicas un importe, el QR será un BIP21 con amount=. Puedes dejarlo vacío.")}
+        /> :
+        null}
+        {activeValue ?
+        <>
             <QrCode value={activeValue} size={qrSize} />
             <Text style={styles.address} selectable numberOfLines={3}>
               {activeValue}
             </Text>
-            {tab === 'onchain' ? (
-              <>
-                <Notice tone="warning">
-                  Esta es una dirección para depositar bitcoin onchain en tu
-                  billetera. Usa solo {network.label}; después de las
-                  confirmaciones y la liquidación, el importe aparecerá en tu
-                  saldo Arkade. No necesitas un solver.
-                </Notice>
-                {addressNetworkWarning(boardingAddress ?? '', network) ? (
-                  <Notice tone="danger">
+            {tab === 'onchain' ?
+          <>
+                <Notice tone="warning">{t("Esta es una dirección para depositar bitcoin onchain en tu billetera. Usa solo")}
+
+              {network.label}{t("; después de las confirmaciones y la liquidación, el importe aparecerá en tu saldo Arkade. No necesitas un solver.")}
+
+
+            </Notice>
+                {addressNetworkWarning(boardingAddress ?? '', network) ?
+            <Notice tone="danger">
                     {addressNetworkWarning(boardingAddress ?? '', network)}
-                  </Notice>
-                ) : null}
-              </>
-            ) : null}
-            {tab === 'lightning' && invoice && !isTerminal(invoice.outcome) ? (
-              <Notice tone="warning">
-                Mantén la app abierta hasta que el pago se complete.
-              </Notice>
-            ) : null}
-          </>
-        ) : (
-          <Text style={styles.empty}>{emptyLabel}</Text>
-        )}
+                  </Notice> :
+            null}
+              </> :
+          null}
+            {tab === 'lightning' && invoice && !isTerminal(invoice.outcome) ?
+          <Notice tone="warning">{t("Mantén la app abierta hasta que el pago se complete.")}
+
+          </Notice> :
+          null}
+          </> :
+
+        <Text style={styles.empty}>{emptyLabel}</Text>
+        }
 
         <View style={styles.buttons}>
           <View style={styles.button}>
             <Button
-              title="Copiar"
+              title={t("Copiar")}
               variant="secondary"
               onPress={copy}
               disabled={!activeValue}
@@ -559,7 +559,7 @@ export default function ReceiveScreen() {
           </View>
           <View style={styles.button}>
             <Button
-              title="Compartir"
+              title={t("Compartir")}
               variant="secondary"
               onPress={share}
               disabled={!activeValue}
@@ -568,159 +568,159 @@ export default function ReceiveScreen() {
         </View>
       </Card>
 
-      {tab === 'onchain' && boardingAddress ? (
-        <Card
-          title="Comprobar depósito"
-          subtitle="Consulta la cadena directamente. Ver una transacción aquí no significa que ya esté disponible en tu saldo Arkade."
-        >
-          <Row label="Red activa" value={network.label} />
-          <Row label="Esplora" value={network.esploraUrl} mono />
+      {tab === 'onchain' && boardingAddress ?
+      <Card
+        title={t("Comprobar depósito")}
+        subtitle={t("Consulta la cadena directamente. Ver una transacción aquí no significa que ya esté disponible en tu saldo Arkade.")}
+      >
+          <Row label={t("Red activa")} value={network.label} />
+          <Row label={t("Esplora")} value={network.esploraUrl} mono />
 
           {depositError ? <ErrorBanner message={depositError} /> : null}
 
-          {watchedOnchainAddresses.map(target => {
-            const status = depositStatuses[target];
-            return (
-              <View key={target} style={styles.depositRow}>
+          {watchedOnchainAddresses.map((target) => {
+          const status = depositStatuses[target];
+          return (
+            <View key={target} style={styles.depositRow}>
                 <View style={styles.depositHeader}>
-                  <Text style={styles.depositLabel} numberOfLines={1}>
-                    Dirección actual
-                  </Text>
-                  {status ? (
-                    <Badge
-                      label={
-                        status.balance > 0
-                          ? `${formatSats(status.balance)} sats`
-                          : 'sin fondos'
-                      }
-                      tone={status.balance > 0 ? 'success' : 'neutral'}
-                    />
-                  ) : (
-                    <Badge label="sin comprobar" tone="neutral" />
-                  )}
+                  <Text style={styles.depositLabel} numberOfLines={1}>{t("Dirección actual")}
+
+                </Text>
+                  {status ?
+                <Badge
+                  label={
+                  status.balance > 0 ?
+                  `${formatSats(status.balance)} sats` : t("sin fondos")
+
+                  }
+                  tone={status.balance > 0 ? 'success' : 'neutral'}
+                /> :
+
+                <Badge label={t("sin comprobar")} tone="neutral" />
+                }
                 </View>
                 <Text style={styles.depositAddress} selectable>
                   {target}
                 </Text>
-                {status ? (
-                  <>
+                {status ?
+              <>
                     <Row
-                      label="Recibido"
-                      value={`${formatSats(status.received)} sats`}
-                    />
+                  label={t("Recibido")}
+                  value={`${formatSats(status.received)} sats`}
+                />
                     <Row
-                      label="Transacciones"
-                      value={`${status.txCount} (${status.mempoolTxCount} en mempool)`}
-                    />
-                    {status.utxos.length > 0 ? (
-                      status.utxos.map(utxo => (
-                        <Row
-                          key={`${utxo.txid}:${utxo.vout}`}
-                          label={
-                            utxo.confirmed
-                              ? `Output onchain confirmado #${utxo.vout}`
-                              : `Output onchain pendiente #${utxo.vout}`
-                          }
-                          value={`${formatSats(
-                            utxo.value
-                          )} sats · ${shorten(utxo.txid, 8, 6)}`}
-                          mono
-                        />
-                      ))
-                    ) : (
-                      <Text style={styles.depositEmpty}>
-                        No hay outputs onchain en esta dirección. Si acabas de
-                        enviar, puede tardar unos segundos en aparecer en el
-                        mempool.
-                      </Text>
-                    )}
-                  </>
-                ) : null}
-              </View>
-            );
-          })}
+                  label={t("Transacciones")}
+                  value={t("{0} ({1} en mempool)", [status.txCount, status.mempoolTxCount])}
+                />
+                    {status.utxos.length > 0 ?
+                status.utxos.map((utxo) =>
+                <Row
+                  key={`${utxo.txid}:${utxo.vout}`}
+                  label={
+                  utxo.confirmed ? t("Output onchain confirmado #{0}", [
+                  utxo.vout]) : t("Output onchain pendiente #{0}", [
+                  utxo.vout])
+                  }
+                  value={`${formatSats(
+                    utxo.value
+                  )} sats · ${shorten(utxo.txid, 8, 6)}`}
+                  mono
+                />
+                ) :
+
+                <Text style={styles.depositEmpty}>{t("No hay outputs onchain en esta dirección. Si acabas de enviar, puede tardar unos segundos en aparecer en el mempool.")}
+
+
+
+                </Text>
+                }
+                  </> :
+              null}
+              </View>);
+
+        })}
 
           <Row
-            label="Altura de la cadena"
-            value={
-              Object.values(depositStatuses)[0]?.tipHeight
-                ? String(Object.values(depositStatuses)[0].tipHeight)
-                : '—'
-            }
-          />
+          label={t("Altura de la cadena")}
+          value={
+          Object.values(depositStatuses)[0]?.tipHeight ?
+          String(Object.values(depositStatuses)[0].tipHeight) :
+          '—'
+          }
+        />
 
           <Button
-            title="Comprobar de nuevo"
-            variant="secondary"
-            onPress={() => void checkDeposits()}
-            loading={depositChecking}
-          />
+          title={t("Comprobar de nuevo")}
+          variant="secondary"
+          onPress={() => void checkDeposits()}
+          loading={depositChecking}
+        />
           <Button
-            title="Ver dirección en el explorador"
-            variant="secondary"
-            onPress={() => {
-              void openExternalUrl(
-                onchainExplorerAddressUrl(boardingAddress, network)
-              );
-            }}
-          />
+          title={t("Ver dirección en el explorador")}
+          variant="secondary"
+          onPress={() => {
+            void openExternalUrl(
+              onchainExplorerAddressUrl(boardingAddress, network)
+            );
+          }}
+        />
           <Button
-            title="Ver respuesta de Esplora"
-            variant="ghost"
-            onPress={() => {
-              void openExternalUrl(esploraAddressUrl(boardingAddress, network));
-            }}
-          />
+          title={t("Ver respuesta de Esplora")}
+          variant="ghost"
+          onPress={() => {
+            void openExternalUrl(esploraAddressUrl(boardingAddress, network));
+          }}
+        />
 
-          <Notice tone="info">
-            Esta dirección usa Taproot (
-            {network.isMainnet ? 'bc1p' : 'tb1p'}…). Algunos monederos o
-            exchanges no permiten enviar a direcciones Taproot de redes de
-            prueba. Si el depósito ya aparece en el explorador pero no aquí,
-            pulsa «Comprobar de nuevo».
-          </Notice>
-        </Card>
-      ) : null}
+          <Notice tone="info">{t("Esta dirección usa Taproot (")}
 
-      {tab === 'arkade' && address ? (
-        <Text style={styles.hint}>
-          Tu dirección Arkade: {shorten(address, 14, 10)}
-        </Text>
-      ) : null}
-    </Screen>
-  );
+          {network.isMainnet ? 'bc1p' : 'tb1p'}{t("…). Algunos monederos o exchanges no permiten enviar a direcciones Taproot de redes de prueba. Si el depósito ya aparece en el explorador pero no aquí, pulsa «Comprobar de nuevo».")}
+
+
+
+        </Notice>
+        </Card> :
+      null}
+
+      {tab === 'arkade' && address ?
+      <Text style={styles.hint}>{t("Tu dirección Arkade:")}
+        {shorten(address, 14, 10)}
+        </Text> :
+      null}
+    </Screen>);
+
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: spacing.md
   },
   labelRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   label: {
     color: colors.textMuted,
     fontSize: 12,
     fontWeight: '700',
-    textTransform: 'uppercase',
+    textTransform: 'uppercase'
   },
   value: {
     color: colors.text,
     fontSize: 13,
     fontWeight: '600',
-    flexShrink: 1,
+    flexShrink: 1
   },
   status: {
     color: colors.textMuted,
     fontSize: 13,
-    textAlign: 'center',
+    textAlign: 'center'
   },
   address: {
     color: colors.text,
@@ -728,55 +728,55 @@ const createStyles = (colors: ThemeColors) =>
     fontSize: 11,
     lineHeight: 16,
     textAlign: 'center',
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.sm
   },
   empty: {
     color: colors.textMuted,
     fontSize: 14,
     textAlign: 'center',
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.lg
   },
   buttons: {
     flexDirection: 'row',
     gap: spacing.sm,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.sm
   },
   button: {
-    flex: 1,
+    flex: 1
   },
   hint: {
     color: colors.textMuted,
     fontSize: 12,
-    textAlign: 'center',
+    textAlign: 'center'
   },
   depositRow: {
     gap: 4,
     paddingVertical: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    borderTopColor: colors.border
   },
   depositHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   depositLabel: {
     color: colors.text,
     fontSize: 13,
     fontWeight: '700',
-    flexShrink: 1,
+    flexShrink: 1
   },
   depositAddress: {
     color: colors.textMuted,
     fontFamily: 'monospace',
     fontSize: 11,
-    lineHeight: 16,
+    lineHeight: 16
   },
   depositEmpty: {
     color: colors.textMuted,
     fontSize: 12,
     lineHeight: 17,
-    paddingVertical: spacing.xs,
-  },
+    paddingVertical: spacing.xs
+  }
 });

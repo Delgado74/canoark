@@ -5,8 +5,8 @@ import {
   ArkadeCash,
   ArkadeCashCreateError,
   ArkadeCashOperatorMismatchError,
-  type ArkadeCashClaimResult,
-} from '@arkade-os/sdk';
+  type ArkadeCashClaimResult } from
+'@arkade-os/sdk';
 import {
   Badge,
   Button,
@@ -18,8 +18,8 @@ import {
   Paragraph,
   Row,
   SectionLabel,
-  Segmented,
-} from '../../components/ui';
+  Segmented } from
+'../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
 import { CashClaimResultCard } from '../../components/CashClaimResult';
 import { QrScannerModal } from '../../components/QrScannerModal';
@@ -32,15 +32,15 @@ import {
   CASH_ACTION_LABEL,
   CASH_STATUS_LABEL,
   cashStatusTone,
-  formatCashDate,
-} from '../../lib/arkade/cash';
+  formatCashDate } from
+'../../lib/arkade/cash';
 import { errorMessage, formatSats, satsFromInput, shorten } from '../../lib/format';
 import {
   saveCashToken,
   updateCashTokenStatus,
   type CashTokenAction,
-  type SavedCashToken,
-} from '../../lib/storage/appData';
+  type SavedCashToken } from
+'../../lib/storage/appData';import { t } from "../../lib/i18n";
 
 type Mode = 'vouchers' | 'create' | 'claim';
 type VoucherFilter = CashTokenAction;
@@ -50,14 +50,14 @@ function ModeButton({
   label,
   hint,
   active,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  hint: string;
-  active: boolean;
-  onPress: () => void;
-}) {
+  onPress
+
+
+
+
+
+
+}: {icon: IconName;label: string;hint: string;active: boolean;onPress: () => void;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
@@ -66,10 +66,10 @@ function ModeButton({
       accessibilityState={{ selected: active }}
       onPress={onPress}
       style={({ pressed }) => [
-        styles.modeButton,
-        active && styles.modeButtonActive,
-        pressed && styles.pressed,
-      ]}
+      styles.modeButton,
+      active && styles.modeButtonActive,
+      pressed && styles.pressed]
+      }
     >
       <Icon
         name={icon}
@@ -80,25 +80,25 @@ function ModeButton({
         {label}
       </Text>
       <Text style={styles.modeHint}>{hint}</Text>
-    </Pressable>
-  );
+    </Pressable>);
+
 }
 
 function VoucherRow({
   entry,
-  onPress,
-}: {
-  entry: SavedCashToken;
-  onPress: () => void;
-}) {
+  onPress
+
+
+
+}: {entry: SavedCashToken;onPress: () => void;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   const txid = entry.claimTxid ?? entry.fundingTxid;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Vale de ${formatSats(entry.amount)} sats, ${
-        CASH_STATUS_LABEL[entry.status]
-      }`}
+      accessibilityLabel={t("Vale de {0} sats, {1}", [formatSats(entry.amount),
+      t(CASH_STATUS_LABEL[entry.status])])
+      }
       onPress={onPress}
       style={({ pressed }) => [styles.voucherRow, pressed && styles.pressed]}
     >
@@ -107,38 +107,38 @@ function VoucherRow({
           {formatSats(entry.amount)} sats
         </Text>
         <Badge
-          label={CASH_STATUS_LABEL[entry.status]}
+          label={t(CASH_STATUS_LABEL[entry.status])}
           tone={cashStatusTone(entry.status)}
         />
       </View>
       <Text style={styles.voucherMeta} numberOfLines={1}>
-        {CASH_ACTION_LABEL[entry.action]} · {formatCashDate(entry.createdAt)}
+        {t(CASH_ACTION_LABEL[entry.action])} · {formatCashDate(entry.createdAt)}
       </Text>
-      {entry.note ? (
-        <Text style={styles.voucherNote} numberOfLines={2}>
+      {entry.note ?
+      <Text style={styles.voucherNote} numberOfLines={2}>
           {entry.note}
-        </Text>
-      ) : null}
+        </Text> :
+      null}
       <View style={styles.voucherBottom}>
         <Text style={styles.voucherTx} numberOfLines={1}>
-          {txid ? shorten(txid, 10, 8) : 'Sin TXID todavía'}
-          {entry.token ? ' · token guardado' : ' · secreto eliminado'}
+          {txid ? shorten(txid, 10, 8) : t("Sin TXID todavía")}
+          {entry.token ? t(' · token guardado') : t(' · secreto eliminado')}
         </Text>
         <View style={styles.voucherAction}>
-          <Text style={styles.voucherChevron}>Ver</Text>
+          <Text style={styles.voucherChevron}>{t("Ver")}</Text>
           <Icon name="chevron-forward" size={14} color={colors.primary} />
         </View>
       </View>
-    </Pressable>
-  );
+    </Pressable>);
+
 }
 
 export default function CashSettingsScreen() {
   const { colors, styles } = useThemedStyles(createStyles);
-  const params = useLocalSearchParams<{ mode?: string | string[] }>();
-  const requestedMode = Array.isArray(params.mode)
-    ? params.mode[0]
-    : params.mode;
+  const params = useLocalSearchParams<{mode?: string | string[];}>();
+  const requestedMode = Array.isArray(params.mode) ?
+  params.mode[0] :
+  params.mode;
   const {
     createCash,
     readCashStatus,
@@ -147,7 +147,7 @@ export default function CashSettingsScreen() {
     balance,
     network,
     refresh,
-    refreshing,
+    refreshing
   } = useWallet();
   const {
     tokens,
@@ -155,34 +155,34 @@ export default function CashSettingsScreen() {
     busy: cashBusy,
     error: cashError,
     reload,
-    refreshStatuses,
+    refreshStatuses
   } = useCashTokens();
 
   const [mode, setMode] = useState<Mode>(() =>
-    requestedMode === 'create'
-      ? 'create'
-      : requestedMode === 'claim'
-        ? 'claim'
-        : 'vouchers'
+  requestedMode === 'create' ?
+  'create' :
+  requestedMode === 'claim' ?
+  'claim' :
+  'vouchers'
   );
 
   useEffect(() => {
-    if (requestedMode === 'create') setMode('create');
-    else if (requestedMode === 'claim') setMode('claim');
+    if (requestedMode === 'create') setMode('create');else
+    if (requestedMode === 'claim') setMode('claim');
   }, [requestedMode]);
 
   const [filter, setFilter] = useState<VoucherFilter>('issued');
 
   const counts = useMemo(
     () => ({
-      issued: tokens.filter(entry => entry.action === 'issued').length,
-      claimed: tokens.filter(entry => entry.action === 'claimed').length,
+      issued: tokens.filter((entry) => entry.action === 'issued').length,
+      claimed: tokens.filter((entry) => entry.action === 'claimed').length
     }),
     [tokens]
   );
 
   const filtered = useMemo(
-    () => tokens.filter(entry => entry.action === filter),
+    () => tokens.filter((entry) => entry.action === filter),
     [tokens, filter]
   );
 
@@ -211,11 +211,11 @@ export default function CashSettingsScreen() {
 
   const amountProblem = useMemo(() => {
     if (!amount.trim()) return null;
-    if (amountSats <= 0) return 'Indica un importe en sats.';
+    if (amountSats <= 0) return t("Indica un importe en sats.");
     if (balance && amountSats > balance.available) {
-      return `Saldo insuficiente: tienes ${formatSats(
+      return t("Saldo insuficiente: tienes {0} sats disponibles.", [formatSats(
         balance.available
-      )} sats disponibles.`;
+      )]);
     }
     return null;
   }, [amount, amountSats, balance]);
@@ -224,18 +224,18 @@ export default function CashSettingsScreen() {
 
   const saveAndSyncCreated = useCallback(
     async (
-      token: string,
-      valueSats: number,
-      note: string
-    ): Promise<string | null> => {
+    token: string,
+    valueSats: number,
+    note: string)
+    : Promise<string | null> => {
       await saveCashToken({
         token,
         amount: valueSats,
         note,
-        action: 'issued',
+        action: 'issued'
       });
       const before = await reload();
-      const id = before.find(entry => entry.token === token)?.id ?? null;
+      const id = before.find((entry) => entry.token === token)?.id ?? null;
       try {
         const report = await readCashStatus(token);
         await updateCashTokenStatus(
@@ -243,14 +243,14 @@ export default function CashSettingsScreen() {
           {
             status: report.status,
             issues: report.issues,
-            claims: report.claims,
+            claims: report.claims
           }
         );
       } catch {
+
+
         // El vale queda guardado aunque no se pueda consultar su estado aún.
-      }
-      await reload();
-      return id;
+      }await reload();return id;
     },
     [readCashStatus, reload]
   );
@@ -267,7 +267,7 @@ export default function CashSettingsScreen() {
       return;
     }
     if (amountSats <= 0) {
-      setCreateError('Indica un importe en sats.');
+      setCreateError(t("Indica un importe en sats."));
       return;
     }
 
@@ -279,8 +279,8 @@ export default function CashSettingsScreen() {
         const id = await saveAndSyncCreated(cash, amountSats, createNote);
         setCreatedId(id);
       } catch {
-        setCreateWarning(
-          'El vale se creó, pero no se pudo guardar en tus vales. Cópialo o compártelo antes de salir para no perder los sats.'
+        setCreateWarning(t("El vale se creó, pero no se pudo guardar en tus vales. Cópialo o compártelo antes de salir para no perder los sats.")
+
         );
       }
     } catch (error) {
@@ -299,9 +299,9 @@ export default function CashSettingsScreen() {
           savedLocally = false;
         }
         setCreateWarning(
-          savedLocally
-            ? 'El envío pudo completarse pero falló la confirmación. Conserva este vale: puedes reclamarlo tú mismo o entregarlo. Ya está guardado en tus vales.'
-            : 'El envío pudo completarse pero falló la confirmación y tampoco se pudo guardar en tus vales. Copia o comparte este token antes de salir para no perder los sats.'
+          savedLocally ? t("El envío pudo completarse pero falló la confirmación. Conserva este vale: puedes reclamarlo tú mismo o entregarlo. Ya está guardado en tus vales.") : t("El envío pudo completarse pero falló la confirmación y tampoco se pudo guardar en tus vales. Copia o comparte este token antes de salir para no perder los sats.")
+
+
         );
       } else {
         setCreateError(errorMessage(error));
@@ -315,7 +315,7 @@ export default function CashSettingsScreen() {
     try {
       await Share.share({ message: cash });
     } catch (error) {
-      Alert.alert('No se pudo compartir', errorMessage(error));
+      Alert.alert(t("No se pudo compartir"), errorMessage(error));
     }
   };
 
@@ -357,7 +357,7 @@ export default function CashSettingsScreen() {
   const hrpWarning = useMemo(() => {
     if (!parsedCash?.hrp) return null;
     if (parsedCash.hrp !== expectedHrp) {
-      return `Este vale es «${parsedCash.hrp}», pero la app está en ${network.label} («${expectedHrp}»). El operador activo no podrá reclamarlo.`;
+      return t("Este vale es «{0}», pero la app está en {1} («{2}»). El operador activo no podrá reclamarlo.", [parsedCash.hrp, network.label, expectedHrp]);
     }
     return null;
   }, [parsedCash, expectedHrp, network.label]);
@@ -368,7 +368,7 @@ export default function CashSettingsScreen() {
       try {
         ArkadeCash.fromString(raw);
       } catch {
-        return 'Ese QR no contiene un vale válido. Prueba con el QR de un vale.';
+        return t("Ese QR no contiene un vale válido. Prueba con el QR de un vale.");
       }
       setCashInput(raw);
       setClaimError(null);
@@ -386,7 +386,7 @@ export default function CashSettingsScreen() {
     setClaimResult(null);
     setClaimedId(null);
     if (!cashInput.trim()) {
-      setClaimError('Pega un vale (arkadecash1… / tarkadecash1…).');
+      setClaimError(t("Pega un vale (arkadecash1… / tarkadecash1…)."));
       return;
     }
     if (parsedCash?.error) {
@@ -402,36 +402,36 @@ export default function CashSettingsScreen() {
       setCashInput('');
 
       const total =
-        result.swept + result.recovering.amount + result.unclaimed.amount;
+      result.swept + result.recovering.amount + result.unclaimed.amount;
       try {
         await saveCashToken({
           token,
           amount: total,
-          action: 'claimed',
+          action: 'claimed'
         });
       } catch (err) {
-        setClaimWarning(
-          `El vale se reclamó, pero no se pudo guardar en tus vales: ${errorMessage(
-            err
-          )}`
+        setClaimWarning(t("El vale se reclamó, pero no se pudo guardar en tus vales: {0}", [
+        errorMessage(
+          err
+        )])
         );
       }
 
       const before = await reload();
-      const id = before.find(entry => entry.token === token)?.id ?? null;
+      const id = before.find((entry) => entry.token === token)?.id ?? null;
       const fallbackStatus =
-        result.recovering.amount > 0
-          ? ('recovering' as const)
-          : result.unclaimed.vtxos.length > 0 &&
-              result.unclaimed.vtxos.every(entry => entry.reason === 'exited')
-            ? ('exited' as const)
-            : result.swept > 0 ||
-                (result.claims?.length ?? 0) > 0 ||
-                result.unclaimed.vtxos.some(
-                  entry => entry.reason === 'already-spent'
-                )
-              ? ('claimed' as const)
-              : ('available' as const);
+      result.recovering.amount > 0 ?
+      'recovering' as const :
+      result.unclaimed.vtxos.length > 0 &&
+      result.unclaimed.vtxos.every((entry) => entry.reason === 'exited') ?
+      'exited' as const :
+      result.swept > 0 ||
+      (result.claims?.length ?? 0) > 0 ||
+      result.unclaimed.vtxos.some(
+        (entry) => entry.reason === 'already-spent'
+      ) ?
+      'claimed' as const :
+      'available' as const;
 
       try {
         const report = await readCashStatus(token);
@@ -441,9 +441,9 @@ export default function CashSettingsScreen() {
             status: report.status,
             issues: report.issues,
             claims:
-              report.claims.length > 0
-                ? report.claims
-                : (result.claims ?? []),
+            report.claims.length > 0 ?
+            report.claims :
+            result.claims ?? []
           }
         );
       } catch {
@@ -454,20 +454,20 @@ export default function CashSettingsScreen() {
       }
 
       const after = await reload();
-      const claimedEntry = after.find(entry => entry.id === id);
+      const claimedEntry = after.find((entry) => entry.id === id);
       if (id) setClaimedId(id);
       if (claimedEntry) setFilter(claimedEntry.action);
     } catch (error) {
       if (error instanceof ArkadeCashOperatorMismatchError) {
-        setClaimError(
-          'Este vale no pertenece al operador al que está conectada la billetera. CanoArk usa el operador de la red activa; vuelve a intentarlo con el vale emitido por ese mismo operador.'
+        setClaimError(t("Este vale no pertenece al operador al que está conectada la billetera. CanoArk usa el operador de la red activa; vuelve a intentarlo con el vale emitido por ese mismo operador.")
+
         );
       } else if (
-        error instanceof Error &&
-        error.message.includes('No VTXOs found')
-      ) {
-        setClaimError(
-          'No hay saldo pendiente en este vale. Puede que ya se haya reclamado o que la salida haya vencido y lo haya barrido el operador.'
+      error instanceof Error &&
+      error.message.includes(t("No VTXOs found")))
+      {
+        setClaimError(t("No hay saldo pendiente en este vale. Puede que ya se haya reclamado o que la salida haya vencido y lo haya barrido el operador.")
+
         );
       } else {
         setClaimError(errorMessage(error));
@@ -479,364 +479,364 @@ export default function CashSettingsScreen() {
 
   return (
     <SettingsScreen
-      title="Vales"
-      badge="Vales al portador"
+      title={t("Vales")}
+      badge={t("Vales al portador")}
       onRefresh={handleRefresh}
       refreshing={refreshing || cashBusy}
     >
-      <Paragraph muted>
-        Un vale lleva una llave privada y lo puede reclamar quien
-        lo posea. Aquí ves los vales que emites y los que reclamas, con su
-        estado real en el operador, sus TXID y su código QR para entregarlos.
+      <Paragraph muted>{t("Un vale lleva una llave privada y lo puede reclamar quien lo posea. Aquí ves los vales que emites y los que reclamas, con su estado real en el operador, sus TXID y su código QR para entregarlos.")}
+
+
+
       </Paragraph>
 
-      <Notice tone="warning">
-        Los vales guardados viven solo en este dispositivo. La frase de
-        recuperación restaura tu saldo Arkade, pero no estos tokens: si
-        restauras la billetera en otro móvil o borras la app, desaparecen de la
-        lista. Comparte o copia los que quieras conservar.
+      <Notice tone="warning">{t("Los vales guardados viven solo en este dispositivo. La frase de recuperación restaura tu saldo Arkade, pero no estos tokens: si restauras la billetera en otro móvil o borras la app, desaparecen de la lista. Comparte o copia los que quieras conservar.")}
+
+
+
+
       </Notice>
 
       <View style={styles.modeRow}>
         <ModeButton
           icon="list-outline"
-          label="Vales"
-          hint="Emitidos y reclamados"
+          label={t("Vales")}
+          hint={t("Emitidos y reclamados")}
           active={mode === 'vouchers'}
           onPress={() => setMode('vouchers')}
         />
         <ModeButton
           icon="ticket-outline"
-          label="Emitir"
-          hint="Genera un vale con saldo"
+          label={t("Emitir")}
+          hint={t("Genera un vale con saldo")}
           active={mode === 'create'}
           onPress={() => setMode('create')}
         />
         <ModeButton
           icon="download-outline"
-          label="Reclamar"
-          hint="Cobra un vale recibido"
+          label={t("Reclamar")}
+          hint={t("Cobra un vale recibido")}
           active={mode === 'claim'}
           onPress={() => setMode('claim')}
         />
       </View>
 
-      {mode === 'vouchers' ? (
-        <>
-          <SectionLabel>TUS VALES</SectionLabel>
+      {mode === 'vouchers' ?
+      <>
+          <SectionLabel>{t("TUS VALES")}</SectionLabel>
           <Card tone="alt">
             <Row
-              label="Emitidos por ti"
-              value={`${counts.issued} ${counts.issued === 1 ? 'vale' : 'vales'}`}
-            />
+            label={t("Emitidos por ti")}
+            value={`${counts.issued} ${counts.issued === 1 ? 'vale' : 'vales'}`}
+          />
             <Row
-              label="Reclamados por ti"
-              value={`${counts.claimed} ${counts.claimed === 1 ? 'vale' : 'vales'}`}
-            />
-            <Paragraph muted>
-              El estado se consulta al abrir esta pantalla, al volver del
-              segundo plano y al deslizar hacia abajo. Los vales reclamados o
-              con salida unilateral conservan su historial sin guardar el
-              secreto.
-            </Paragraph>
+            label={t("Reclamados por ti")}
+            value={`${counts.claimed} ${counts.claimed === 1 ? 'vale' : 'vales'}`}
+          />
+            <Paragraph muted>{t("El estado se consulta al abrir esta pantalla, al volver del segundo plano y al deslizar hacia abajo. Los vales reclamados o con salida unilateral conservan su historial sin guardar el secreto.")}
+
+
+
+
+          </Paragraph>
           </Card>
 
           <Segmented
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { value: 'issued', label: `Emitidos (${counts.issued})` },
-              { value: 'claimed', label: `Reclamados (${counts.claimed})` },
-            ]}
-          />
+          value={filter}
+          onChange={setFilter}
+          options={[
+          { value: 'issued', label: t("Emitidos ({0})", [counts.issued]) },
+          { value: 'claimed', label: t("Reclamados ({0})", [counts.claimed]) }]
+          }
+        />
 
           {cashError ? <ErrorBanner message={cashError} /> : null}
 
-          {loading ? (
-            <Card>
-              <Text style={styles.mutedText}>Cargando vales…</Text>
-            </Card>
-          ) : filtered.length === 0 ? (
-            <Card>
+          {loading ?
+        <Card>
+              <Text style={styles.mutedText}>{t("Cargando vales…")}</Text>
+            </Card> :
+        filtered.length === 0 ?
+        <Card>
               <Text style={styles.mutedText}>
-                {filter === 'issued'
-                  ? 'Todavía no has emitido ningún vale.'
-                  : 'Todavía no has reclamado ningún vale emitido por otra persona.'}
+                {filter === 'issued' ? t("Todavía no has emitido ningún vale.") : t("Todavía no has reclamado ningún vale emitido por otra persona.")
+
+            }
               </Text>
               <Button
-                title={
-                  filter === 'issued'
-                    ? 'Emitir un vale'
-                    : 'Reclamar un vale'
-                }
-                variant="secondary"
-                onPress={() =>
-                  setMode(filter === 'issued' ? 'create' : 'claim')
-                }
-              />
-            </Card>
-          ) : (
-            <View style={styles.voucherList}>
-              {filtered.map(entry => (
-                <VoucherRow
-                  key={entry.id}
-                  entry={entry}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/cash/[id]',
-                      params: { id: entry.id },
-                    })
-                  }
-                />
-              ))}
-            </View>
+            title={
+            filter === 'issued' ? t("Emitir un vale") : t("Reclamar un vale")
+
+
+            }
+            variant="secondary"
+            onPress={() =>
+            setMode(filter === 'issued' ? 'create' : 'claim')
+            }
+          />
+            </Card> :
+
+        <View style={styles.voucherList}>
+              {filtered.map((entry) =>
+          <VoucherRow
+            key={entry.id}
+            entry={entry}
+            onPress={() =>
+            router.push({
+              pathname: '/cash/[id]',
+              params: { id: entry.id }
+            })
+            }
+          />
           )}
+            </View>
+        }
 
           <Button
-            title="Actualizar estados"
-            variant="secondary"
-            onPress={() => void refreshStatuses()}
-            loading={cashBusy}
-          />
+          title={t("Actualizar estados")}
+          variant="secondary"
+          onPress={() => void refreshStatuses()}
+          loading={cashBusy}
+        />
 
-          <Card title="Cómo funciona" tone="alt">
-            <Row label="Formato" value={`${expectedHrp}1…`} mono />
-            <Row label="Red" value={network.label} />
-            <Row label="Firma" value="Llave única del vale" />
+          <Card title={t("Cómo funciona")} tone="alt">
+            <Row label={t("Formato")} value={`${expectedHrp}1…`} mono />
+            <Row label={t("Red")} value={network.label} />
+            <Row label={t("Firma")} value={t("Llave única del vale")} />
             <Badge
-              label={network.isMainnet ? 'Dinero real' : 'Bitcoin de prueba'}
-              tone={network.isMainnet ? 'warning' : 'neutral'}
-            />
+            label={network.isMainnet ? t("Dinero real") : t("Bitcoin de prueba")}
+            tone={network.isMainnet ? 'warning' : 'neutral'}
+          />
           </Card>
-        </>
-      ) : mode === 'create' ? (
-        <>
-          <SectionLabel>EMITIR UN VALE</SectionLabel>
+        </> :
+      mode === 'create' ?
+      <>
+          <SectionLabel>{t("EMITIR UN VALE")}</SectionLabel>
           <Card>
             <Row
-              label="Saldo disponible"
-              value={balance ? `${formatSats(balance.available)} sats` : '—'}
-            />
+            label={t("Saldo disponible")}
+            value={balance ? `${formatSats(balance.available)} sats` : '—'}
+          />
             <Row
-              label="Dust del operador"
-              value={`${formatSats(cashDustSats)} sats`}
-            />
+            label={t("Dust del operador")}
+            value={`${formatSats(cashDustSats)} sats`}
+          />
             <Field
-              label="Importe (sats)"
-              value={amount}
-              onChangeText={value => {
-                setAmount(value);
-                setCreateError(null);
-                setCreated(null);
-                setCreatedId(null);
-              }}
-              placeholder="1000"
-              keyboardType="number-pad"
-              hint={`Cualquier entero positivo. Prefijo del vale: ${expectedHrp}1…`}
-            />
+            label={t("Importe (sats)")}
+            value={amount}
+            onChangeText={(value) => {
+              setAmount(value);
+              setCreateError(null);
+              setCreated(null);
+              setCreatedId(null);
+            }}
+            placeholder="1000"
+            keyboardType="number-pad"
+            hint={t("Cualquier entero positivo. Prefijo del vale: {0}1…", [expectedHrp])}
+          />
             <Field
-              label="Nota (opcional)"
-              value={createNote}
-              onChangeText={setCreateNote}
-              placeholder="Ej.: pago a Pedro, feria…"
-              multiline
-              numberOfLines={2}
-              hint="Te ayuda a distinguir varios vales guardados."
-            />
-            {amountProblem ? (
-              <Text style={styles.warnText}>{amountProblem}</Text>
-            ) : null}
-            {isSubdust ? (
-              <Notice tone="warning">
-                {formatSats(amountSats)} sats está por debajo del dust del
-                operador ({formatSats(cashDustSats)} sats). El vale se puede
-                emitir, pero la salida será subdust: quien lo reclame solo
-                podrá recuperarla junto a monedas propias suficientes para
-                superar el dust.
-              </Notice>
-            ) : null}
+            label={t("Nota (opcional)")}
+            value={createNote}
+            onChangeText={setCreateNote}
+            placeholder={t("Ej.: pago a Pedro, feria…")}
+            multiline
+            numberOfLines={2}
+            hint={t("Te ayuda a distinguir varios vales guardados.")}
+          />
+            {amountProblem ?
+          <Text style={styles.warnText}>{amountProblem}</Text> :
+          null}
+            {isSubdust ?
+          <Notice tone="warning">
+                {formatSats(amountSats)}{t("sats está por debajo del dust del operador (")}
+            {formatSats(cashDustSats)}{t("sats). El vale se puede emitir, pero la salida será subdust: quien lo reclame solo podrá recuperarla junto a monedas propias suficientes para superar el dust.")}
+
+
+
+          </Notice> :
+          null}
             <Button
-              title="EMITIR VALE"
-              onPress={submitCreate}
-              loading={createBusy}
-              disabled={createBusy || !amount.trim() || Boolean(amountProblem)}
-            />
+            title={t("EMITIR VALE")}
+            onPress={submitCreate}
+            loading={createBusy}
+            disabled={createBusy || !amount.trim() || Boolean(amountProblem)}
+          />
           </Card>
 
           {createError ? <ErrorBanner message={createError} /> : null}
           {createWarning ? <Notice tone="warning">{createWarning}</Notice> : null}
 
-          {created || pendingCash ? (
-            <Card
-              title={created ? 'Vale emitido' : 'Vale pendiente de confirmación'}
-              subtitle="Entrega este token a quien deba cobrarlo."
-            >
+          {created || pendingCash ?
+        <Card
+          title={created ? t("Vale emitido") : t("Vale pendiente de confirmación")}
+          subtitle={t("Entrega este token a quien deba cobrarlo.")}
+        >
               <CopyField
-                label="Token del vale"
-                value={created ?? pendingCash ?? ''}
-                displayValue={shorten(created ?? pendingCash ?? '', 24, 18)}
-              />
-              {created ? (
-                <Row label="Importe" value={`${formatSats(amountSats)} sats`} />
-              ) : null}
-              {createNote.trim() ? (
-                <Row label="Nota" value={createNote.trim()} />
-              ) : null}
+            label={t("Token del vale")}
+            value={created ?? pendingCash ?? ''}
+            displayValue={shorten(created ?? pendingCash ?? '', 24, 18)}
+          />
+              {created ?
+          <Row label={t("Importe")} value={`${formatSats(amountSats)} sats`} /> :
+          null}
+              {createNote.trim() ?
+          <Row label={t("Nota")} value={createNote.trim()} /> :
+          null}
               <View style={styles.inlineButtons}>
                 <Button
-                  title="Compartir"
-                  variant="secondary"
-                  onPress={() => void shareCash(created ?? pendingCash ?? '')}
-                />
-                {createdId ? (
-                  <Button
-                    title="Ver vale"
-                    variant="secondary"
-                    onPress={() =>
-                      router.push({
-                        pathname: '/cash/[id]',
-                        params: { id: createdId },
-                      })
-                    }
-                  />
-                ) : null}
-              </View>
-              <View style={styles.inlineButtons}>
-                {created ? (
-                  <Button
-                    title="Reclamar en esta billetera"
-                    variant="secondary"
-                    onPress={() => {
-                      setCashInput(created);
-                      setCreated(null);
-                      setAmount('');
-                      setMode('claim');
-                    }}
-                  />
-                ) : null}
-                <Button
-                  title="Crear otro"
-                  variant="ghost"
-                  onPress={resetCreate}
-                />
-              </View>
-              <Notice tone="danger">
-                Quien tenga este token puede gastarlo. No lo publiques. Reclámalo
-                pronto: si la salida vence, el operador la barre y solo se puede
-                recuperar con el mismo token.
-              </Notice>
-            </Card>
-          ) : null}
-
-          <Notice tone="info">
-            Al emitir, el importe sale de tu saldo Arkade y queda en una salida
-            controlada por una llave nueva. No consume la dirección de
-            recepción.
-          </Notice>
-        </>
-      ) : (
-        <>
-          <SectionLabel>RECLAMAR UN VALE</SectionLabel>
-          <Card>
+              title={t("Compartir")}
+              variant="secondary"
+              onPress={() => void shareCash(created ?? pendingCash ?? '')}
+            />
+                {createdId ?
             <Button
-              title="Escanear QR del vale"
+              title={t("Ver vale")}
+              variant="secondary"
+              onPress={() =>
+              router.push({
+                pathname: '/cash/[id]',
+                params: { id: createdId }
+              })
+              }
+            /> :
+            null}
+              </View>
+              <View style={styles.inlineButtons}>
+                {created ?
+            <Button
+              title={t("Reclamar en esta billetera")}
               variant="secondary"
               onPress={() => {
-                setScannerOpen(true);
+                setCashInput(created);
+                setCreated(null);
+                setAmount('');
+                setMode('claim');
               }}
+            /> :
+            null}
+                <Button
+              title={t("Crear otro")}
+              variant="ghost"
+              onPress={resetCreate}
             />
+              </View>
+              <Notice tone="danger">{t("Quien tenga este token puede gastarlo. No lo publiques. Reclámalo pronto: si la salida vence, el operador la barre y solo se puede recuperar con el mismo token.")}
+
+
+
+          </Notice>
+            </Card> :
+        null}
+
+          <Notice tone="info">{t("Al emitir, el importe sale de tu saldo Arkade y queda en una salida controlada por una llave nueva. No consume la dirección de recepción.")}
+
+
+
+        </Notice>
+        </> :
+
+      <>
+          <SectionLabel>{t("RECLAMAR UN VALE")}</SectionLabel>
+          <Card>
+            <Button
+            title={t("Escanear QR del vale")}
+            variant="secondary"
+            onPress={() => {
+              setScannerOpen(true);
+            }}
+          />
             <Field
-              label="Token del vale"
-              value={cashInput}
-              onChangeText={value => {
-                setCashInput(value);
-                setClaimError(null);
-                setClaimResult(null);
-                setClaimedId(null);
-              }}
-              placeholder={`${expectedHrp}1…`}
-              multiline
-              autoCapitalize="none"
-              autoCorrect={false}
-              hint="Pega el token completo, uno por vez."
-            />
-            {parsedCash && !parsedCash.error ? (
-              <>
-                <Row label="Prefijo" value={parsedCash.hrp ?? '—'} mono />
+            label={t("Token del vale")}
+            value={cashInput}
+            onChangeText={(value) => {
+              setCashInput(value);
+              setClaimError(null);
+              setClaimResult(null);
+              setClaimedId(null);
+            }}
+            placeholder={`${expectedHrp}1…`}
+            multiline
+            autoCapitalize="none"
+            autoCorrect={false}
+            hint={t("Pega el token completo, uno por vez.")}
+          />
+            {parsedCash && !parsedCash.error ?
+          <>
+                <Row label={t("Prefijo")} value={parsedCash.hrp ?? '—'} mono />
                 <Row
-                  label="Dirección del vale"
-                  value={shorten(
-                    parsedCash.cash?.address(addressHrp).encode() ?? '',
-                    14,
-                    10
-                  )}
-                  mono
-                />
-              </>
-            ) : null}
-            {parsedCash?.error && cashInput.trim() ? (
-              <ErrorBanner message={parsedCash.error} />
-            ) : null}
+              label={t("Dirección del vale")}
+              value={shorten(
+                parsedCash.cash?.address(addressHrp).encode() ?? '',
+                14,
+                10
+              )}
+              mono
+            />
+              </> :
+          null}
+            {parsedCash?.error && cashInput.trim() ?
+          <ErrorBanner message={parsedCash.error} /> :
+          null}
             {hrpWarning ? <Notice tone="danger">{hrpWarning}</Notice> : null}
             <Button
-              title="RECLAMAR VALE"
-              onPress={submitClaim}
-              loading={claimBusy}
-              disabled={
-                claimBusy || !cashInput.trim() || Boolean(parsedCash?.error)
-              }
-            />
+            title={t("RECLAMAR VALE")}
+            onPress={submitClaim}
+            loading={claimBusy}
+            disabled={
+            claimBusy || !cashInput.trim() || Boolean(parsedCash?.error)
+            }
+          />
           </Card>
 
           {claimError ? <ErrorBanner message={claimError} /> : null}
-          {claimWarning ? (
-            <Notice tone="warning">{claimWarning}</Notice>
-          ) : null}
+          {claimWarning ?
+        <Notice tone="warning">{claimWarning}</Notice> :
+        null}
 
-          {claimResult ? (
-            <CashClaimResultCard
-              result={claimResult}
-              onViewVoucher={
-                claimedId
-                  ? () =>
-                      router.push({
-                        pathname: '/cash/[id]',
-                        params: { id: claimedId },
-                      })
-                  : undefined
-              }
-              onClaimAnother={() => {
-                setClaimResult(null);
-                setClaimedId(null);
-                setCashInput('');
-              }}
-            />
-          ) : null}
+          {claimResult ?
+        <CashClaimResultCard
+          result={claimResult}
+          onViewVoucher={
+          claimedId ?
+          () =>
+          router.push({
+            pathname: '/cash/[id]',
+            params: { id: claimedId }
+          }) :
+          undefined
+          }
+          onClaimAnother={() => {
+            setClaimResult(null);
+            setClaimedId(null);
+            setCashInput('');
+          }}
+        /> :
+        null}
 
-          <Notice tone="warning">
-            Reclama el vale antes de que venza la salida. Pasado ese punto el
-            operador puede barrerlo y el barrido directo ya no es posible: el
-            SDK intenta recuperarlo, pero no está garantizado.
-          </Notice>
+          <Notice tone="warning">{t("Reclama el vale antes de que venza la salida. Pasado ese punto el operador puede barrerlo y el barrido directo ya no es posible: el SDK intenta recuperarlo, pero no está garantizado.")}
+
+
+
+        </Notice>
 
           <QrScannerModal
-            visible={scannerOpen}
-            title="Escanear QR del vale"
-            hint="Apunta la cámara al QR que te compartieron. Al detectarlo se rellena el token para que lo reclames."
-            onClose={() => setScannerOpen(false)}
-            onScanned={handleScan}
-          />
+          visible={scannerOpen}
+          title={t("Escanear QR del vale")}
+          hint={t("Apunta la cámara al QR que te compartieron. Al detectarlo se rellena el token para que lo reclames.")}
+          onClose={() => setScannerOpen(false)}
+          onScanned={handleScan}
+        />
         </>
-      )}
-    </SettingsScreen>
-  );
+      }
+    </SettingsScreen>);
+
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+StyleSheet.create({
   modeRow: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   modeButton: {
     flex: 1,
@@ -847,41 +847,41 @@ const createStyles = (colors: ThemeColors) =>
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surface
   },
   modeButtonActive: {
     borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.primarySoft
   },
   modeLabel: {
     color: colors.text,
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '800'
   },
   modeLabelActive: {
-    color: colors.primary,
+    color: colors.primary
   },
   modeHint: {
     color: colors.textMuted,
     fontSize: 11,
-    textAlign: 'center',
+    textAlign: 'center'
   },
   inlineButtons: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   warnText: {
     color: colors.warning,
     fontSize: 12,
-    lineHeight: 17,
+    lineHeight: 17
   },
   mutedText: {
     color: colors.textMuted,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 19
   },
   voucherList: {
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   voucherRow: {
     backgroundColor: colors.surface,
@@ -889,51 +889,51 @@ const createStyles = (colors: ThemeColors) =>
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     padding: spacing.md,
-    gap: spacing.xs,
+    gap: spacing.xs
   },
   voucherTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   voucherAmount: {
     color: colors.text,
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '800'
   },
   voucherMeta: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: 12
   },
   voucherNote: {
     color: colors.text,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 18
   },
   voucherBottom: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.sm
   },
   voucherTx: {
     flex: 1,
     color: colors.textMuted,
     fontSize: 11,
-    fontFamily: 'monospace',
+    fontFamily: 'monospace'
   },
   voucherAction: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    gap: 2
   },
   voucherChevron: {
     color: colors.primary,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700'
   },
   pressed: {
-    opacity: 0.75,
-  },
+    opacity: 0.75
+  }
 });

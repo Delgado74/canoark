@@ -4,8 +4,8 @@ import {
   type Market,
   type MarketLeg,
   type Quote,
-  type Swap,
-} from '@arkade-os/swap';
+  type Swap } from
+'@arkade-os/swap';
 import { discoverMarkets } from '@arkade-os/swap/protocol';
 import { ACTIVE_NETWORK } from '../../constants/network';
 import { bareAssetId, cacheAssetInfo } from './assetInfo';
@@ -19,22 +19,22 @@ import { solverDiscoveryOptions } from './solverDiscovery';
  * Sólo Mutinynet publica hoy un mercado para esto. La cotización vinculante
  * viene siempre del solver (`SwapClient.quote`); cualquier tasa externa que se
  * muestre en pantalla es una referencia, nunca el precio de ejecución.
- */
+ */import { t } from "../i18n";
 
 export type SwapDirection = 'btc-to-usd' | 'usd-to-btc';
 
 /** Tickers que tratamos como un dólar dentro de un mercado de activos. */
 const USD_TICKERS = new Set([
-  'USD',
-  'USDT',
-  'USDC',
-  'USDP',
-  'DAI',
-  'TUSD',
-  'BUSD',
-  'FDUSD',
-  'USDE',
-]);
+'USD',
+'USDT',
+'USDC',
+'USDP',
+'DAI',
+'TUSD',
+'BUSD',
+'FDUSD',
+'USDE']
+);
 
 export type BtcUsdMarket = {
   market: Market;
@@ -63,7 +63,7 @@ export type BtcUsdQuoteInfo = {
 };
 
 export const swapsAvailable = (): boolean =>
-  ACTIVE_NETWORK.name === 'mutinynet';
+ACTIVE_NETWORK.name === 'mutinynet';
 
 /** ¿El ticker de un activo representa un dólar? (USDT, USDC, USDX…) */
 export function isUsdAssetTicker(ticker: string): boolean {
@@ -82,18 +82,18 @@ export function primeAssetMetadata(): Promise<void> {
   if (!swapsAvailable()) return Promise.resolve();
   if (primePromise) return primePromise;
 
-  primePromise = findBtcUsdMarkets()
-    .then(() => undefined)
-    .catch(() => {
-      primePromise = null;
-    });
+  primePromise = findBtcUsdMarkets().
+  then(() => undefined).
+  catch(() => {
+    primePromise = null;
+  });
   return primePromise;
 }
 
 const tickerOf = (label: string): string =>
-  label
-    .replace(/[^a-zA-Z]/g, '')
-    .toUpperCase();
+label.
+replace(/[^a-zA-Z]/g, '').
+toUpperCase();
 
 const usdTickerFromPair = (market: Market, index: 0 | 1): string | null => {
   const side = market.pair.split('/')[index] ?? '';
@@ -107,10 +107,10 @@ const usdTickerFromPair = (market: Market, index: 0 | 1): string | null => {
 };
 
 async function usdTickerOf(
-  market: Market,
-  index: 0 | 1,
-  discoveredTicker?: string
-): Promise<string | null> {
+market: Market,
+index: 0 | 1,
+discoveredTicker?: string)
+: Promise<string | null> {
   const ticker = discoveredTicker?.trim().toUpperCase();
   if (ticker && isUsdAssetTicker(ticker)) return ticker;
 
@@ -126,9 +126,9 @@ async function usdTickerOf(
       bareAssetId(asset)
     );
     const ticker =
-      typeof details.metadata?.ticker === 'string'
-        ? details.metadata.ticker.trim().toUpperCase()
-        : '';
+    typeof details.metadata?.ticker === 'string' ?
+    details.metadata.ticker.trim().toUpperCase() :
+    '';
     return isUsdAssetTicker(ticker) ? ticker : null;
   } catch {
     // The pair label remains the fallback when the indexer has no asset metadata.
@@ -146,14 +146,14 @@ export async function findBtcUsdMarkets(): Promise<BtcUsdMarket[]> {
   const discovered = await discoverMarkets({
     ...solverDiscoveryOptions(ACTIVE_NETWORK),
     repository: storage.swapRepository,
-    useCache: false,
+    useCache: false
   });
   const markets = await swaps.markets();
 
   const found: BtcUsdMarket[] = [];
   for (const market of markets) {
     const btcIndex = market.legs.findIndex(
-      leg => leg.asset !== undefined && isBtcAsset(leg.asset)
+      (leg) => leg.asset !== undefined && isBtcAsset(leg.asset)
     );
     if (btcIndex !== 0 && btcIndex !== 1) continue;
 
@@ -163,14 +163,14 @@ export async function findBtcUsdMarkets(): Promise<BtcUsdMarket[]> {
     if (!usdLeg.asset || isBtcAsset(usdLeg.asset)) continue;
 
     const solverCard = discovered.find(
-      card =>
-        card.pair === market.pair &&
-        card.solver === market.solver
+      (card) =>
+      card.pair === market.pair &&
+      card.solver === market.solver
     );
     const discoveredTicker =
-      usdIndex === 0
-        ? solverCard?.base_asset.ticker
-        : solverCard?.quote_asset.ticker;
+    usdIndex === 0 ?
+    solverCard?.base_asset.ticker :
+    solverCard?.quote_asset.ticker;
     const usdTicker = await usdTickerOf(market, usdIndex, discoveredTicker);
     if (!usdTicker) continue;
 
@@ -179,7 +179,7 @@ export async function findBtcUsdMarkets(): Promise<BtcUsdMarket[]> {
     cacheAssetInfo({
       assetId: usdLeg.asset,
       ticker: usdTicker,
-      decimals: usdLeg.decimals,
+      decimals: usdLeg.decimals
     });
 
     found.push({
@@ -188,7 +188,7 @@ export async function findBtcUsdMarkets(): Promise<BtcUsdMarket[]> {
       usdIndex,
       usdTicker,
       btcDecimals: btcLeg.decimals,
-      usdDecimals: usdLeg.decimals,
+      usdDecimals: usdLeg.decimals
     });
   }
 
@@ -202,45 +202,45 @@ export async function findBtcUsdMarkets(): Promise<BtcUsdMarket[]> {
   const byPair = new Map<string, BtcUsdMarket>();
   for (const entry of found) {
     const pairKey = `${entry.market.legs[entry.btcIndex].asset ?? 'btc'}|${
-      entry.market.legs[entry.usdIndex].asset ?? entry.usdTicker
-    }`;
+    entry.market.legs[entry.usdIndex].asset ?? entry.usdTicker}`;
+
     const current = byPair.get(pairKey);
     const currentFeed = current?.market.backend === 'feed';
     const entryFeed = entry.market.backend === 'feed';
-    if (!current || (entryFeed && !currentFeed)) byPair.set(pairKey, entry);
+    if (!current || entryFeed && !currentFeed) byPair.set(pairKey, entry);
   }
 
   // Los mercados de precio (sin rendezvous RFQ) cotizan sin abrir un canal con
   // el solver; se prefieren sobre los RFQ para un swap puntual.
   return [...byPair.values()].sort((a, b) => {
     const feed =
-      Number(a.market.backend === 'feed') -
-      Number(b.market.backend === 'feed');
+    Number(a.market.backend === 'feed') -
+    Number(b.market.backend === 'feed');
     if (feed !== 0) return -feed;
     return a.market.pair.localeCompare(b.market.pair);
   });
 }
 
 export function legsFor(
-  market: BtcUsdMarket,
-  direction: SwapDirection
-): BtcUsdLegs {
+market: BtcUsdMarket,
+direction: SwapDirection)
+: BtcUsdLegs {
   const btc = market.market.legs[market.btcIndex];
   const usd = market.market.legs[market.usdIndex];
 
-  return direction === 'btc-to-usd'
-    ? {
-        give: btc,
-        take: usd,
-        giveTicker: 'BTC',
-        takeTicker: market.usdTicker,
-      }
-    : {
-        give: usd,
-        take: btc,
-        giveTicker: market.usdTicker,
-        takeTicker: 'BTC',
-      };
+  return direction === 'btc-to-usd' ?
+  {
+    give: btc,
+    take: usd,
+    giveTicker: 'BTC',
+    takeTicker: market.usdTicker
+  } :
+  {
+    give: usd,
+    take: btc,
+    giveTicker: market.usdTicker,
+    takeTicker: 'BTC'
+  };
 }
 
 /**
@@ -266,10 +266,10 @@ export function parseUnits(text: string, decimals: number): bigint | null {
 
 /** Formatea unidades atómicas con coma para los miles y punto decimal, sin ceros sobrantes. */
 export function formatUnits(
-  amount: bigint,
-  decimals: number,
-  maxFractionDigits = decimals
-): string {
+amount: bigint,
+decimals: number,
+maxFractionDigits = decimals)
+: string {
   const negative = amount < 0n;
   const absolute = negative ? -amount : amount;
   const scale = 10n ** BigInt(decimals);
@@ -279,12 +279,12 @@ export function formatUnits(
   if (fractionDigits < decimals) fraction = fraction.slice(0, fractionDigits);
   fraction = fraction.replace(/0+$/, '');
 
-  const grouped = whole
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const grouped = whole.
+  toString().
+  replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return `${negative ? '-' : ''}${grouped}${
-    fraction ? `.${fraction}` : ''
-  }`;
+  fraction ? `.${fraction}` : ''}`;
+
 }
 
 /** Número decimal de una cantidad atómica, sólo para calcular tasas. */
@@ -296,10 +296,10 @@ export function unitsOf(amount: bigint, decimals: number): number {
 export function unitsToInput(amount: bigint, decimals: number): string {
   const scale = 10n ** BigInt(decimals);
   const whole = amount / scale;
-  const fraction = (amount % scale)
-    .toString()
-    .padStart(decimals, '0')
-    .replace(/0+$/, '');
+  const fraction = (amount % scale).
+  toString().
+  padStart(decimals, '0').
+  replace(/0+$/, '');
   return `${whole}${fraction ? `.${fraction}` : ''}`;
 }
 
@@ -308,38 +308,38 @@ export function unitsToInput(amount: bigint, decimals: number): string {
  * pata que se entrega y se fija con `amountOn: 'give'`, igual que Arkade Wallet.
  */
 export async function quoteBtcUsd(
-  market: BtcUsdMarket,
-  direction: SwapDirection,
-  amount: bigint
-): Promise<Quote> {
+market: BtcUsdMarket,
+direction: SwapDirection,
+amount: bigint)
+: Promise<Quote> {
   const { swaps } = getArkadeSession();
   const { give, take, giveTicker } = legsFor(market, direction);
 
   if (!give.asset || !take.asset) {
-    throw new Error(
-      'El mercado no publica los identificadores de sus dos activos.'
+    throw new Error(t("El mercado no publica los identificadores de sus dos activos.")
+
     );
   }
   if (amount <= 0n) {
-    throw new Error('Indica un importe mayor que cero.');
+    throw new Error(t("Indica un importe mayor que cero."));
   }
 
   if (give.limits) {
     if (amount < give.limits.min) {
-      throw new Error(
-        `El mínimo del mercado es ${formatUnits(
-          give.limits.min,
-          give.decimals
-        )} ${giveTicker} por operación.`
+      throw new Error(t("El mínimo del mercado es {0} {1} por operación.", [
+      formatUnits(
+        give.limits.min,
+        give.decimals
+      ), giveTicker])
       );
     }
     // -1 significa «sin límite» en los parámetros del operador.
     if (give.limits.max >= 0n && amount > give.limits.max) {
-      throw new Error(
-        `El máximo del mercado es ${formatUnits(
-          give.limits.max,
-          give.decimals
-        )} ${giveTicker} por operación.`
+      throw new Error(t("El máximo del mercado es {0} {1} por operación.", [
+      formatUnits(
+        give.limits.max,
+        give.decimals
+      ), giveTicker])
       );
     }
   }
@@ -353,7 +353,7 @@ export async function quoteBtcUsd(
     give: give.asset,
     take: take.asset,
     amount,
-    amountOn: 'give',
+    amountOn: 'give'
   });
 }
 
@@ -364,10 +364,10 @@ export async function acceptBtcUsd(quote: Quote): Promise<Swap> {
 }
 
 export function quoteInfo(
-  quote: Quote,
-  market: BtcUsdMarket,
-  direction: SwapDirection
-): BtcUsdQuoteInfo {
+quote: Quote,
+market: BtcUsdMarket,
+direction: SwapDirection)
+: BtcUsdQuoteInfo {
   const { give, take, giveTicker, takeTicker } = legsFor(market, direction);
   const giveUnits = unitsOf(quote.give.amount, give.decimals);
   const takeUnits = unitsOf(quote.take.amount, take.decimals);
@@ -382,15 +382,15 @@ export function quoteInfo(
       feeOnGive ? give.decimals : take.decimals
     ),
     feeDecimals: feeOnGive ? give.decimals : take.decimals,
-    feeTicker: feeOnGive ? giveTicker : takeTicker,
+    feeTicker: feeOnGive ? giveTicker : takeTicker
   };
 }
 
 /** Precio implícito de 1 BTC en la stablecoin, sea cual sea la dirección. */
 export function btcPriceInUsd(
-  info: BtcUsdQuoteInfo,
-  direction: SwapDirection
-): number {
+info: BtcUsdQuoteInfo,
+direction: SwapDirection)
+: number {
   if (direction === 'btc-to-usd') return info.rate;
   return info.rate > 0 ? 1 / info.rate : 0;
 }
@@ -402,15 +402,15 @@ export function btcPriceInUsd(
  */
 export function isTerminalSwapOutcome(outcome: string): boolean {
   return [
-    'filled',
-    'claimed',
-    'paid',
-    'refunded',
-    'cancelled',
-    'lapsed',
-    'failed',
-    'needs_recovery',
-  ].includes(outcome);
+  'filled',
+  'claimed',
+  'paid',
+  'refunded',
+  'cancelled',
+  'lapsed',
+  'failed',
+  'needs_recovery'].
+  includes(outcome);
 }
 
 export function isSuccessfulSwapOutcome(outcome: string): boolean {

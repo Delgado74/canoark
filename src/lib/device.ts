@@ -5,11 +5,11 @@ import { errorMessage } from './errors';
 /**
  * Copia texto al portapapeles capturando errores nativos.
  * Si se indica `alertTitle`, muestra confirmación cuando tiene éxito.
- */
+ */import { t } from "./i18n";
 export async function copyToClipboard(
-  value: string,
-  options?: { alertTitle?: string; alertMessage?: string }
-): Promise<boolean> {
+value: string,
+options?: {alertTitle?: string;alertMessage?: string;})
+: Promise<boolean> {
   try {
     await Clipboard.setStringAsync(value);
     if (options?.alertTitle) {
@@ -17,7 +17,7 @@ export async function copyToClipboard(
     }
     return true;
   } catch (err) {
-    Alert.alert('No se pudo copiar', errorMessage(err));
+    Alert.alert(t("No se pudo copiar"), errorMessage(err));
     return false;
   }
 }
@@ -30,7 +30,7 @@ export async function openExternalUrl(url: string): Promise<boolean> {
     await Linking.openURL(url);
     return true;
   } catch (err) {
-    Alert.alert('No se pudo abrir el enlace', errorMessage(err));
+    Alert.alert(t("No se pudo abrir el enlace"), errorMessage(err));
     return false;
   }
 }
