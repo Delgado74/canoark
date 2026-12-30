@@ -1,12 +1,30 @@
-import { Stack } from 'expo-router';
+import { useEffect } from 'react';
+import { router, Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { WalletProvider } from '../hooks/useWallet';
+import { useWallet, WalletProvider } from '../hooks/useWallet';
 import { PreferencesProvider } from '../hooks/usePreferences';
 import { ThemeProvider, useTheme } from '../hooks/useTheme';
 import { ReceivedPayment } from '../components/ReceivedPayment';
 
+const UNLOCK_EXEMPT_SEGMENTS = new Set([
+  'unlock',
+  'welcome',
+  'create',
+  'restore',
+  'index',
+]);
+
 function RootNavigator() {
   const { colors, isDark } = useTheme();
+  const { status } = useWallet();
+  const segments = useSegments();
+
+  useEffect(() => {
+    if (status !== 'locked') return;
+    const first = segments[0];
+    if (!first || UNLOCK_EXEMPT_SEGMENTS.has(first)) return;
+    router.replace('/unlock');
+  }, [status, segments]);
 
   return (
     <>

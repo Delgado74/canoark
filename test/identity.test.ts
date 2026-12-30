@@ -2,8 +2,10 @@ import * as SecureStore from 'expo-secure-store';
 import { MnemonicIdentity } from '@arkade-os/sdk';
 import {
   changeWalletPassphrase,
+  clearSessionLease,
   compressedPublicKeyHex,
   createWalletSecrets,
+  deleteWalletSecrets,
   disableSavedPassphrase,
   generateWalletMnemonic,
   getSavedPassphraseMode,
@@ -13,8 +15,10 @@ import {
   loadWalletMnemonicWithPassphrase,
   loadWalletMnemonicWithSavedPassphrase,
   readSavedPassphraseForUnlock,
+  resumeSessionLease,
   normalizeMnemonic,
   savePassphraseForUnlock,
+  saveSessionLease,
   validatePassphrase,
 } from '../src/lib/arkade/identity';
 import { __resetSecureStore } from './mocks/expoSecureStore';
@@ -222,6 +226,36 @@ describe('identidad Arkade', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  it('conserva la sesión cifrada dentro de la ventana de bloqueo (24 h) y la invalida al vencer o bloquear', async () => {
+    const start = 1_700_000_000_000;
+    const oneDayMs = 24 * 60 * 60 * 1000;
+
+    await saveSessionLease(MNEMONIC, oneDayMs, start);
+
+    // Nunca guarda la frase en claro en SecureStore.
+    const raw = await SecureStore.getItemAsync('canoark.sessionLease.v1');
+    expect(raw).not.toBeNull();
+    expect(raw).not.toContain('abandon');
+
+    // Reanuda dentro de la ventana de 24 h (p. ej. tras 23 h en segundo plano).
+    expect(await resumeSessionLease(start + oneDayMs - 60_000)).toBe(MNEMONIC);
+
+    // Caduca al pasar las 24 h y limpia la clave.
+    expect(await resumeSessionLease(start + oneDayMs + 1)).toBeNull();
+    expect(
+      await SecureStore.getItemAsync('canoark.sessionLease.v1')
+    ).toBeNull();
+
+    // Un bloqueo manual o borrado de secretos impide reanudar aunque no haya vencido.
+    await saveSessionLease(MNEMONIC, oneDayMs, start);
+    await clearSessionLease();
+    expect(await resumeSessionLease(start + 1_000)).toBeNull();
+
+    await saveSessionLease(MNEMONIC, oneDayMs, start);
+    await deleteWalletSecrets();
+    expect(await resumeSessionLease(start + 1_000)).toBeNull();
   });
 
 });

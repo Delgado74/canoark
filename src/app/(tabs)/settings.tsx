@@ -21,7 +21,9 @@ import { useWallet } from '../../hooks/useWallet';
 import { usePreferences } from '../../hooks/usePreferences';
 import { walletModeLabel } from '../../lib/arkade/walletMode';
 import { openExternalUrl } from '../../lib/device';
+import { formatSats } from '../../lib/format';
 import { languageLabel, t } from '../../lib/i18n';
+import { autoLockLabel } from '../../lib/preferences';
 
 
 function SettingsItem({
@@ -166,6 +168,7 @@ export default function SettingsScreen() {
           icon="extension-puzzle-outline"
           label={t("Avanzado")}
           value={t("Mint, monedas, solvers, LNURL")}
+          last
           onPress={() => router.push('/advanced')}
         />
       </View>
@@ -182,10 +185,10 @@ export default function SettingsScreen() {
         <MenuRow
           icon="lock-closed-outline"
           label={t("Bloqueo")}
-          value={
+          value={`${
             savedPassphraseMode === 'biometric' ? t("Biometría") :
             savedPassphraseMode === 'device' ? t("Contraseña guardada") : t("Contraseña")
-          }
+          } · ${autoLockLabel(preferences.autoLockMinutes)}`}
           onPress={() => router.push('/settings/lock')}
         />
 
@@ -200,6 +203,7 @@ export default function SettingsScreen() {
           icon="trash-outline"
           label={t("Reset")}
           value={t("Borrar billetera")}
+          last
           onPress={() => router.push('/settings/reset')}
         />
       </View>
@@ -209,7 +213,7 @@ export default function SettingsScreen() {
         <Row label={t("Boarding")} value={boardingAddress ?? '—'} mono />
         <Row
           label={t("Boarding pendiente")}
-          value={balance ? `${balance.boarding} sats` : '—'}
+          value={balance ? `${formatSats(balance.boarding)} sats` : '—'}
         />
       </Card>
 

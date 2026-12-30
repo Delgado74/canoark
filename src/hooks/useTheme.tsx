@@ -62,8 +62,8 @@ export function useTheme(): ThemeContextValue {
 export function useThemedStyles<T>(
   factory: (colors: ThemeColors) => T
 ): { colors: ThemeColors; styles: T } {
-  // Suscribe también a preferencias para que un cambio de idioma re-renderice.
-  usePreferences();
+  // `useTheme` incluye `language`, así un cambio de idioma re-renderiza sin
+  // depender del refresco periódico de precios fiat en `usePreferences`.
   const { colors } = useTheme();
   const styles = useMemo(() => factory(colors), [factory, colors]);
   return { colors, styles };

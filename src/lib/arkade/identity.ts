@@ -31,6 +31,12 @@ const BIOMETRIC_FLAG_KEY = 'canoark.biometricEnabled.v1';
 const DEVICE_PASSPHRASE_KEY = 'canoark.passphraseDevice.v1';
 const DEVICE_PASSPHRASE_FLAG_KEY = 'canoark.passphraseSaved.v1';
 const MARKER_KEY = 'canoark.hasWallet.v1';
+/**
+ * Sesión temporal cifrada para respetar el tiempo de bloqueo en segundo plano
+ * incluso cuando Android mata el proceso de la app por ahorro de memoria.
+ * Se borra al bloquear manualmente, al vencer `expiresAt` o al borrar la wallet.
+ */
+const SESSION_LEASE_KEY = 'canoark.sessionLease.v1';
 
 /** Claves del esquema anterior, solo para migrar y borrar. */
 const LEGACY_MNEMONIC_KEY = 'canoark.mnemonic.v1';
@@ -540,6 +546,99 @@ savePassphrase: boolean)
   return modeResult(mode);
 }
 
+interface SessionLeaseBlob {
+  v: 1;
+  expiresAt: number;
+  key: string;
+  nonce: string;
+  ciphertext: string;
+}
+
+export async function saveSessionLease(
+  mnemonic: string,
+  durationMs: number,
+  now: number = Date.now()
+): Promise<void> {
+  if (!Number.isFinite(durationMs) || durationMs <= 0) {
+    await clearSessionLease();
+    return;
+  }
+  const normalized = normalizeMnemonic(mnemonic);
+  if (!isValidMnemonic(normalized)) return;
+
+  const key = Crypto.getRandomBytes(KEY_BYTES);
+  const nonce = Crypto.getRandomBytes(NONCE_BYTES);
+  const ciphertext = xchacha20poly1305(key, nonce).encrypt(
+    utf8ToBytes(normalized)
+  );
+  const blob: SessionLeaseBlob = {
+    v: 1,
+    expiresAt: now + durationMs,
+    key: bytesToHex(key),
+    nonce: bytesToHex(nonce),
+    ciphertext: bytesToHex(ciphertext),
+  };
+  try {
+    await SecureStore.setItemAsync(
+      SESSION_LEASE_KEY,
+      JSON.stringify(blob),
+      secureOptions
+    );
+  } catch {
+    // Si SecureStore falla, no rompemos la sesión activa; simplemente pedirá desbloqueo al reabrir.
+  }
+}
+
+export async function clearSessionLease(): Promise<void> {
+  await SecureStore.deleteItemAsync(SESSION_LEASE_KEY).catch(() => undefined);
+}
+
+export async function resumeSessionLease(
+  now: number = Date.now()
+): Promise<string | null> {
+  let raw: string | null = null;
+  try {
+    raw = await SecureStore.getItemAsync(SESSION_LEASE_KEY, secureOptions);
+  } catch {
+    return null;
+  }
+  if (!raw) return null;
+
+  try {
+    const parsed = JSON.parse(raw) as Partial<SessionLeaseBlob>;
+    if (
+      parsed.v !== 1 ||
+      typeof parsed.expiresAt !== 'number' ||
+      !Number.isFinite(parsed.expiresAt) ||
+      typeof parsed.key !== 'string' ||
+      typeof parsed.nonce !== 'string' ||
+      typeof parsed.ciphertext !== 'string'
+    ) {
+      await clearSessionLease();
+      return null;
+    }
+
+    if (now > parsed.expiresAt) {
+      await clearSessionLease();
+      return null;
+    }
+
+    const plain = xchacha20poly1305(
+      hexToBytes(parsed.key),
+      hexToBytes(parsed.nonce)
+    ).decrypt(hexToBytes(parsed.ciphertext));
+    const phrase = decodePhrase(plain);
+    if (!isValidMnemonic(phrase)) {
+      await clearSessionLease();
+      return null;
+    }
+    return phrase;
+  } catch {
+    await clearSessionLease();
+    return null;
+  }
+}
+
 export async function deleteWalletSecrets(): Promise<void> {
   await Promise.all(
     [
@@ -549,6 +648,7 @@ export async function deleteWalletSecrets(): Promise<void> {
     DEVICE_PASSPHRASE_KEY,
     DEVICE_PASSPHRASE_FLAG_KEY,
     MARKER_KEY,
+    SESSION_LEASE_KEY,
     LEGACY_MNEMONIC_KEY,
     LEGACY_AUTH_KEY].
     map((key) => SecureStore.deleteItemAsync(key).catch(() => undefined))

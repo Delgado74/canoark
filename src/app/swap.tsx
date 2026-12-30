@@ -1261,10 +1261,10 @@ export default function SwapScreen() {
 
                   {shownError ? <ErrorBanner message={shownError} /> : null}
                   {lacksAssetChangeCarrier ?
-            <Notice tone="warning">{t("Un cambio parcial de")}
-              {market.usdTicker}{t("necesita una salida virtual de BTC adicional para llevar el cambio del token. Deja al menos")}
+            <Notice tone="warning">{t("Un cambio parcial de")}{' '}
+              {market.usdTicker}{' '}{t("necesita una salida virtual de BTC adicional para llevar el cambio del token. Deja al menos")}{' '}
 
-              {formatSats(cashDustSats * 2)}{t("sats libres o entrega el saldo completo de")}
+              {formatSats(cashDustSats * 2)}{' '}{t("sats libres o entrega el saldo completo de")}{' '}
               {market.usdTicker}.
                     </Notice> :
             null}

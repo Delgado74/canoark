@@ -81,7 +81,7 @@ export function ReceivedPayment() {
             })}
               {sats > 0 ?
             <Text style={styles.carrier}>
-                  + {formatSats(sats)}{t("sats de portador")}
+                  + {formatSats(sats)}{' '}{t("sats de portador")}
             </Text> :
             null}
             </View> :

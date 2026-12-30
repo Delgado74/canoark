@@ -164,12 +164,14 @@ export async function savePreferences(preferences: Preferences): Promise<void> {
 
   try {
     const database = await getDb();
-    for (const [key, value] of entries) {
-      await database.runAsync(
-        'INSERT INTO preferences (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
-        [key, value]
-      );
-    }
+    await database.withTransactionAsync(async () => {
+      for (const [key, value] of entries) {
+        await database.runAsync(
+          'INSERT INTO preferences (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+          [key, value]
+        );
+      }
+    });
   } catch {
 
     // Las preferencias son cosméticas: no deben romper la app.
