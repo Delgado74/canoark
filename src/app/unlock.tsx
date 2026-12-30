@@ -35,9 +35,16 @@ export default function UnlockScreen() {
   const [localError, setLocalError] = useState<string | null>(null);
   const [passphrase, setPassphrase] = useState('');
   const [remember, setRemember] = useState(savedPassphraseMode !== 'none');
+  const [editingPassphrase, setEditingPassphrase] = useState(false);
 
   useEffect(() => {
     setRemember(savedPassphraseMode !== 'none');
+    if (savedPassphraseMode !== 'device') {
+      setEditingPassphrase(false);
+    }
+    if (savedPassphraseMode === 'none') {
+      setPassphrase('');
+    }
   }, [savedPassphraseMode]);
 
   // Si la contraseña está recordada en el Keystore, se autorrellena al abrir.
@@ -155,26 +162,47 @@ export default function UnlockScreen() {
         null}
         {!localError && error ? <ErrorBanner message={error} /> : null}
 
-        <Field
-          label={t("Contraseña")}
-          value={passphrase}
-          onChangeText={(value) => {
-            setPassphrase(value);
-            if (localError) setLocalError(null);
-          }}
-          placeholder={
-          savedPassphraseMode === 'biometric' ? t("Huella, rostro o tu contraseña") : t("Tu contraseña de desbloqueo")
-
-
-          }
-          secureTextEntry
-          showPasswordToggle
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="off"
-          returnKeyType="done"
-          onSubmitEditing={() => void onUnlock()}
-        />
+        {savedPassphraseMode === 'device' && !editingPassphrase ? (
+          <View style={styles.savedBox}>
+            <View style={styles.savedBoxRow}>
+              <Icon name="key-outline" size={18} color={colors.primary} />
+              <Text style={styles.savedBoxText}>
+                {t("Contraseña guardada en este dispositivo")}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setPassphrase('');
+                setEditingPassphrase(true);
+              }}
+              hitSlop={8}
+            >
+              <Text style={styles.savedBoxLink}>{t("Escribir otra contraseña")}</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Field
+            label={t("Contraseña")}
+            value={passphrase}
+            onChangeText={(value) => {
+              setPassphrase(value);
+              if (localError) setLocalError(null);
+            }}
+            placeholder={
+              savedPassphraseMode === 'biometric'
+                ? t("Huella, rostro o tu contraseña")
+                : t("Tu contraseña de desbloqueo")
+            }
+            secureTextEntry
+            showPasswordToggle
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="off"
+            returnKeyType="done"
+            onSubmitEditing={() => void onUnlock()}
+          />
+        )}
         <Pressable
           onPress={onToggleRemember}
           style={styles.checkRow}
@@ -260,4 +288,28 @@ StyleSheet.create({
     fontSize: 14,
     fontWeight: '600'
   },
+  savedBox: {
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+    gap: spacing.xs
+  },
+  savedBoxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm
+  },
+  savedBoxText: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '600'
+  },
+  savedBoxLink: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: '700'
+  }
 });

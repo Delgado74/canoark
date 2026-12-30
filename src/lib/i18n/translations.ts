@@ -1172,7 +1172,12 @@ export const translations: {
   "Notificaciones push": "Push notifications",
   "Las notificaciones push todavía no están disponibles. Cuando lleguen, avisarán de pagos recibidos y de otros eventos de la billetera aunque la app esté cerrada.": "Push notifications are not available yet. When they arrive, they will notify you about received payments and other wallet events even when the app is closed.",
   "Las recepciones Lightning requieren la app abierta hasta completar el swap. Puedes generar una factura para un importe concreto o compartir tu Lightning Address. Las facturas requieren que CanoArk permanezca abierta; con tu dirección, los pagos pueden llegar a tu saldo Arkade incluso si la app está cerrada.": "Lightning receipts require the app to stay open until the swap completes. You can generate an invoice for a specific amount or share your Lightning Address. Invoices require CanoArk to stay open; with your address, payments can reach your Arkade balance even if the app is closed.",
-  "La billetera se bloquea sola tras {0} en segundo plano y cierra la sesión con el operador. Al volver, desbloquea con {1}": "The wallet locks itself after {0} in the background and closes the session with the operator. When you return, unlock with {1}"
+  "La billetera se bloquea sola tras {0} en segundo plano y cierra la sesión con el operador. Al volver, desbloquea con {1}": "The wallet locks itself after {0} in the background and closes the session with the operator. When you return, unlock with {1}",
+  "movimiento": "transaction",
+  "movimientos": "transactions",
+  "{0} copiado": "{0} copied",
+  "Contraseña guardada en este dispositivo": "Password saved on this device",
+  "Escribir otra contraseña": "Enter another password"
 },
   pt: {
   ", incluidos {0} sats de polvo": ", incluindo {0} sats de poeira",
@@ -2340,6 +2345,11 @@ export const translations: {
   "Notificaciones push": "Notificações push",
   "Las notificaciones push todavía no están disponibles. Cuando lleguen, avisarán de pagos recibidos y de otros eventos de la billetera aunque la app esté cerrada.": "As notificações push ainda não estão disponíveis. Quando chegarem, avisarão sobre pagamentos recebidos e outros eventos da carteira mesmo com o app fechado.",
   "Las recepciones Lightning requieren la app abierta hasta completar el swap. Puedes generar una factura para un importe concreto o compartir tu Lightning Address. Las facturas requieren que CanoArk permanezca abierta; con tu dirección, los pagos pueden llegar a tu saldo Arkade incluso si la app está cerrada.": "As recepções Lightning exigem o app aberto até concluir o swap. Você pode gerar uma fatura para um valor específico ou compartilhar seu Lightning Address. As faturas exigem que o CanoArk permaneça aberto; com seu endereço, os pagamentos podem chegar ao seu saldo Arkade mesmo com o app fechado.",
-  "La billetera se bloquea sola tras {0} en segundo plano y cierra la sesión con el operador. Al volver, desbloquea con {1}": "A carteira se bloqueia sozinha após {0} em segundo plano e encerra a sessão com o operador. Ao voltar, desbloqueie com {1}"
+  "La billetera se bloquea sola tras {0} en segundo plano y cierra la sesión con el operador. Al volver, desbloquea con {1}": "A carteira se bloqueia sozinha após {0} em segundo plano e encerra a sessão com o operador. Ao voltar, desbloqueie com {1}",
+  "movimiento": "movimentação",
+  "movimientos": "movimentações",
+  "{0} copiado": "{0} copiado",
+  "Contraseña guardada en este dispositivo": "Senha salva neste dispositivo",
+  "Escribir otra contraseña": "Digitar outra senha"
 },
 };

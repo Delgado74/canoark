@@ -179,6 +179,9 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 ## Formato de números
 - Coma para los miles y punto para los decimales: `1,000`, `10,000`, `2.50 USD`, `45.25 CUP`. Aplica a `formatSats`, `formatBtc`, `formatUnits`, `formatFiat` y a los ejemplos de la UI; `satsFromInput` y `parseUnits` aceptan coma de miles (`1,000.50`) y punto decimal, y rechazan comas mal agrupadas.
 
+## Internacionalización (i18n)
+- Todo texto visible que se introduzca en una nueva función, pantalla, diálogo, error o etiqueta de accesibilidad **debe** envolverse con `t(...)` (`src/lib/i18n.ts`) usando español como clave de origen, y añadir sus traducciones correspondientes para `en` y `pt` en `src/lib/i18n/translations.ts` en el mismo cambio. No dejar textos visibles hardcodeados ni claves `t(...)` sin entrada en `en` y `pt`.
+
 ## Notas y explorador
 - `send` y la factura Lightning aceptan una nota opcional; se guarda en `canoark-app.db` con `saveTransactionNote({key,note,direction,amount,createdAt})`.
 - Al enviar, la clave es el TXID (Arkade/onchain) o `swap:<id>`; en facturas `invoice:<id>`. `findTransactionNote()` busca por TXID y, si no, por sentido+importe+fecha de la nota (`invoice:`/`swap:`).

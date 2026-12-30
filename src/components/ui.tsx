@@ -257,6 +257,7 @@ export function MenuRow({
   value,
   help,
   expanded = false,
+  last = false,
   onPress
 
 
@@ -264,7 +265,7 @@ export function MenuRow({
 
 
 
-}: {icon?: IconName;label: string;value?: string;help?: string;expanded?: boolean;onPress: () => void;}) {
+}: {icon?: IconName;label: string;value?: string;help?: string;expanded?: boolean;last?: boolean;onPress: () => void;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
@@ -272,7 +273,11 @@ export function MenuRow({
       accessibilityLabel={value ? `${label}, ${value}` : label}
       accessibilityState={expanded !== undefined ? { expanded } : undefined}
       onPress={onPress}
-      style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.menuRow,
+        last && styles.menuRowLast,
+        pressed && styles.pressed
+      ]}
     >
       {icon ?
       <View style={styles.menuIcon}>
@@ -432,7 +437,7 @@ export function CopyField({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
-          copied ? `${label} copiado` : t("Copiar {0}", [label])
+          copied ? t("{0} copiado", [label]) : t("Copiar {0}", [label])
           }
           onPress={copy}
           hitSlop={8}
@@ -826,6 +831,9 @@ StyleSheet.create({
     backgroundColor: colors.surface,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border
+  },
+  menuRowLast: {
+    borderBottomWidth: 0
   },
   menuIcon: {
     width: 24,

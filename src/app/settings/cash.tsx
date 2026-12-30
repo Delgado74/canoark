@@ -641,8 +641,8 @@ export default function CashSettingsScreen() {
           null}
             {isSubdust ?
           <Notice tone="warning">
-                {formatSats(amountSats)}{t("sats está por debajo del dust del operador (")}
-            {formatSats(cashDustSats)}{t("sats). El vale se puede emitir, pero la salida será subdust: quien lo reclame solo podrá recuperarla junto a monedas propias suficientes para superar el dust.")}
+                {formatSats(amountSats)}{' '}{t("sats está por debajo del dust del operador (")}
+            {formatSats(cashDustSats)}{' '}{t("sats). El vale se puede emitir, pero la salida será subdust: quien lo reclame solo podrá recuperarla junto a monedas propias suficientes para superar el dust.")}
 
 
 

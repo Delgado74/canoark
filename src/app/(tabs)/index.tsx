@@ -131,6 +131,7 @@ export default function WalletScreen() {
               </Text> :
           null}
 
+            {balance.preconfirmed > 0 || balance.recoverable > 0 || balance.boarding > 0 ?
             <View style={styles.breakdown}>
               {hasRecoverable ?
             <View style={styles.breakdownItem}>
@@ -168,11 +169,12 @@ export default function WalletScreen() {
                   </Text>
                 </View> :
             null}
-            </View>
+            </View> :
+            null}
 
             {balance.boarding > 0 ?
           <View style={styles.boarding}>
-                <Text style={styles.boardingTitle}>{t("Boarding pendiente:")}
+                <Text style={styles.boardingTitle}>{t("Boarding pendiente:")}{' '}
               {bitcoinParts(balance.boarding).value}{' '}
                   {bitcoinParts(balance.boarding).unit}
                 </Text>
@@ -191,7 +193,7 @@ export default function WalletScreen() {
             accessibilityRole="button"
           >
                 <Text style={styles.recoverableText}>
-                  {formatSats(balance.recoverable)}{t("sats están en salidas virtuales por debajo del dust del operador o ya barridas. Toca para abrir Salidas virtuales →")}
+                  {formatSats(balance.recoverable)}{' '}{t("sats están en salidas virtuales por debajo del dust del operador o ya barridas. Toca para abrir Salidas virtuales →")}
 
 
             </Text>
@@ -391,12 +393,12 @@ StyleSheet.create({
     paddingVertical: spacing.md
   },
   actionIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surfaceAlt
+    backgroundColor: colors.primarySoft
   },
   actionLabel: {
     color: colors.text,

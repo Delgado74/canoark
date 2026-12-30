@@ -29,6 +29,11 @@ describe('i18n — español, inglés y portugués', () => {
     expect(t('Configuración')).toBe('Settings');
     expect(t('Ayuda')).toBe('Help');
     expect(t('Mostrar ayuda')).toBe('Show help');
+    expect(t('Contraseña guardada en este dispositivo')).toBe(
+      'Password saved on this device'
+    );
+    expect(t('Escribir otra contraseña')).toBe('Enter another password');
+    expect(t('{0} copiado', ['TXID'])).toBe('TXID copied');
     expect(t('Vale de {0} sats, {1}', [1000, t('Emitido')])).toBe(
       'Voucher for 1000 sats, Issued'
     );
@@ -41,6 +46,10 @@ describe('i18n — español, inglés y portugués', () => {
     expect(getLanguage()).toBe('pt');
     expect(t('Billetera')).toBe('Carteira');
     expect(t('Configuración')).toBe('Configurações');
+    expect(t('Contraseña guardada en este dispositivo')).toBe(
+      'Senha salva neste dispositivo'
+    );
+    expect(t('Escribir otra contraseña')).toBe('Digitar outra senha');
   });
 
   test('conserva el texto fuente si falta una traducción', () => {

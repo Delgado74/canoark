@@ -1,19 +1,21 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   Button,
   Field,
-  Paragraph,
-  Segmented
+  Paragraph
 } from '../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
+import { radius, spacing, type ThemeColors } from '../../constants/theme';
 import { usePreferences } from '../../hooks/usePreferences';
+import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
 import { AUTO_LOCK_OPTIONS, autoLockLabel } from '../../lib/preferences';
 import { errorMessage } from '../../lib/format';
 import { t } from '../../lib/i18n';
 
 export default function LockSettingsScreen() {
+  const { styles } = useThemedStyles(createStyles);
   const {
     lock,
     biometricAvailable,
@@ -94,11 +96,33 @@ export default function LockSettingsScreen() {
     <SettingsScreen title={t("Bloqueo")}>
       <Paragraph muted>{lockHelp}</Paragraph>
 
-      <Segmented
-        value={preferences.autoLockMinutes}
-        onChange={setAutoLockMinutes}
-        options={AUTO_LOCK_OPTIONS}
-      />
+      <View style={styles.optionGrid} accessibilityRole="radiogroup">
+        {AUTO_LOCK_OPTIONS.map((option) => {
+          const active = option.value === preferences.autoLockMinutes;
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: active }}
+              onPress={() => setAutoLockMinutes(option.value)}
+              style={({ pressed }) => [
+                styles.optionChip,
+                active && styles.optionChipActive,
+                pressed && styles.pressed
+              ]}
+            >
+              <Text
+                style={[
+                  styles.optionLabel,
+                  active && styles.optionLabelActive
+                ]}
+              >
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
       {savedPassphraseMode === 'none' ? (
         <>
           <Field
@@ -138,3 +162,39 @@ export default function LockSettingsScreen() {
     </SettingsScreen>
   );
 }
+
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    optionGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm
+    },
+    optionChip: {
+      minWidth: 72,
+      minHeight: 40,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center'
+    },
+    optionChipActive: {
+      backgroundColor: colors.primarySoft,
+      borderColor: colors.primary
+    },
+    optionLabel: {
+      color: colors.textMuted,
+      fontSize: 13,
+      fontWeight: '700'
+    },
+    optionLabelActive: {
+      color: colors.primary
+    },
+    pressed: {
+      opacity: 0.75
+    }
+  });

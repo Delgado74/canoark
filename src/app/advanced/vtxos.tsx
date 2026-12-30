@@ -323,8 +323,8 @@ export default function VtxosScreen() {
         </Notice> :
       null}
       {recovery && recovery.recoverable > 0n ?
-      <Notice tone="info">{t("El batch devolvería")}
-        {formatSats(Number(recovery.recoverable))}{t("sats netos de")}
+      <Notice tone="info">{t("El batch devolvería")}{' '}
+        {formatSats(Number(recovery.recoverable))}{' '}{t("sats netos de")}{' '}
         {recovery.vtxoCount} salida
           {recovery.vtxoCount === 1 ? '' : 's'} virtual
           {recovery.vtxoCount === 1 ? '' : 'es'}.

@@ -28,6 +28,7 @@ export default function DisplaySettingsScreen() {
         <MenuRow
           label={t("Tema")}
           value={preferences.theme === 'dark' ? t("Oscuro") : t("Claro")}
+          last
           onPress={() => router.push('/settings/theme')}
         />
       </SettingsGroup>

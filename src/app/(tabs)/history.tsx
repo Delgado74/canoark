@@ -255,7 +255,7 @@ export default function HistoryScreen() {
         </View>);
 
     },
-    []
+    [styles]
   );
 
   const renderSectionHeader = useCallback(
@@ -264,7 +264,7 @@ export default function HistoryScreen() {
         <SectionLabel>{section.title}</SectionLabel>
       </View>,
 
-    []
+    [styles]
   );
 
   const header =
@@ -272,7 +272,7 @@ export default function HistoryScreen() {
       <View style={styles.topRow}>
         <Title>{t("Historial")}</Title>
         <Text style={styles.count}>
-          {entries.length} {entries.length === 1 ? 'movimiento' : 'movimientos'}
+          {entries.length} {entries.length === 1 ? t("movimiento") : t("movimientos")}
         </Text>
       </View>
 
@@ -316,6 +316,7 @@ export default function HistoryScreen() {
         keyExtractor={keyExtractor}
         renderItem={renderItem}
         renderSectionHeader={renderSectionHeader}
+        extraData={styles}
         ListHeaderComponent={header}
         ListEmptyComponent={
         <Card>

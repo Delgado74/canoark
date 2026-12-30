@@ -38,6 +38,7 @@ import {
 import {
   canUseBiometrics,
   changeWalletPassphrase,
+  clearSessionLease,
   createWalletSecrets,
   deleteWalletSecrets,
   disableSavedPassphrase,
@@ -48,7 +49,9 @@ import {
   loadWalletMnemonicWithPassphrase,
   loadWalletMnemonicWithSavedPassphrase,
   normalizeMnemonic,
+  resumeSessionLease,
   savePassphraseForUnlock,
+  saveSessionLease,
   type ChangePassphraseResult,
   type CreateWalletResult,
   type SavedPassphraseMode } from
@@ -516,8 +519,10 @@ b: ReceivedAssetLine[])
 }
 
 export function WalletProvider({ children }: {children: ReactNode;}) {
-  const { preferences } = usePreferences();
+  const { preferences, loaded: preferencesLoaded } = usePreferences();
   const relockAfterMs = preferences.autoLockMinutes * 60 * 1000;
+  const relockAfterMsRef = useRef(relockAfterMs);
+  relockAfterMsRef.current = relockAfterMs;
   const [status, setStatus] = useState<WalletStatus>('loading');
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -542,6 +547,7 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
   useState<ReceivedPayment | null>(null);
 
   const mnemonicRef = useRef<string | null>(null);
+  const needsResumeConnectRef = useRef(false);
   const walletModeRef = useRef<WalletMode>('static');
   const statusRef = useRef<WalletStatus>('loading');
   const backgroundAtRef = useRef<number | null>(null);
@@ -585,8 +591,22 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
         if (cancelled) return;
         walletModeRef.current = mode;
         setWalletModeState(mode);
-        setStatus(exists ? 'locked' : 'empty');
         setSavedPassphraseMode(savedMode);
+        if (!exists) {
+          await clearSessionLease();
+          setStatus('empty');
+          return;
+        }
+        const resumed = await resumeSessionLease();
+        if (cancelled) return;
+        if (resumed) {
+          mnemonicRef.current = resumed;
+          needsResumeConnectRef.current = true;
+          statusRef.current = 'unlocked';
+          setStatus('unlocked');
+          return;
+        }
+        setStatus('locked');
       } catch (err) {
         if (cancelled) return;
         // Ante un fallo del Keystore, nunca degradar a `empty` para evitar
@@ -892,6 +912,7 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
         });
         setSavedPassphraseMode(result.savedPassphraseMode);
         mnemonicRef.current = phrase;
+        void saveSessionLease(phrase, relockAfterMsRef.current);
         setStatus('unlocked');
         statusRef.current = 'unlocked';
 
@@ -934,6 +955,7 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
         await loadWalletMnemonicWithSavedPassphrase() :
         await loadWalletMnemonicWithPassphrase(passphrase ?? '');
         mnemonicRef.current = mnemonic;
+        void saveSessionLease(mnemonic, relockAfterMsRef.current);
         setStatus('unlocked');
         statusRef.current = 'unlocked';
 
@@ -987,6 +1009,7 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
   const lock = useCallback(async () => {
     connectSeqRef.current += 1;
     mnemonicRef.current = null;
+    needsResumeConnectRef.current = false;
     statusRef.current = 'locked';
     sessionPromiseRef.current = null;
     stopIncomingWatcher();
@@ -994,6 +1017,7 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
       clearTimeout(syncTimerRef.current);
       syncTimerRef.current = null;
     }
+    await clearSessionLease();
     await closeArkadeSession();
     closeAppDatabase();
     resetState();
@@ -1452,6 +1476,24 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
 
   /** Red de seguridad: el SSE puede caerse al cambiar de red o de pantalla. */
   useEffect(() => {
+    if (status !== 'unlocked' || !needsResumeConnectRef.current) return;
+    needsResumeConnectRef.current = false;
+    void connect().catch((err) => {
+      if (statusRef.current === 'unlocked') {
+        setError(errorMessage(err));
+      }
+    });
+  }, [status, connect]);
+
+  /** Mantiene el lease de sesión alineado con el plazo configurado. */
+  useEffect(() => {
+    if (!preferencesLoaded || status !== 'unlocked' || !mnemonicRef.current) {
+      return;
+    }
+    void saveSessionLease(mnemonicRef.current, relockAfterMs);
+  }, [preferencesLoaded, status, relockAfterMs]);
+
+  useEffect(() => {
     if (status !== 'unlocked' || !sessionReady) return;
     const timer = setInterval(() => {
       if (appStateRef.current === 'active') void syncBalance();
@@ -1467,6 +1509,9 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
         if (nextState === 'background' || nextState === 'inactive') {
           if (backgroundAtRef.current === null) {
             backgroundAtRef.current = Date.now();
+          }
+          if (statusRef.current === 'unlocked' && mnemonicRef.current) {
+            void saveSessionLease(mnemonicRef.current, relockAfterMs);
           }
           return;
         }
@@ -1484,6 +1529,9 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
               // necesita reclamar su HTLC y una recepción Lightning su lockup:
               // mientras quede algún swap pendiente no se bloquea la wallet.
               if (await hasPendingSwaps()) {
+                if (mnemonicRef.current) {
+                  void saveSessionLease(mnemonicRef.current, relockAfterMs);
+                }
                 if (appStateRef.current === 'active') void syncBalance();
                 return;
               }
@@ -1491,7 +1539,12 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
             })();
             return;
           }
-          if (statusRef.current === 'unlocked') void syncBalance();
+          if (statusRef.current === 'unlocked') {
+            if (mnemonicRef.current) {
+              void saveSessionLease(mnemonicRef.current, relockAfterMs);
+            }
+            void syncBalance();
+          }
         }
       }
     );
