@@ -19,6 +19,7 @@ import {
 import { radius, spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { QrScannerModal } from '../components/QrScannerModal';
+import { HelpTip } from '../components/HelpTip';
 import { Icon } from '../components/Icon';
 import { useAssetInfo } from '../hooks/useAssetInfo';
 import { useWallet } from '../hooks/useWallet';
@@ -597,7 +598,15 @@ export default function SendScreen() {
 
         <Card
           title={assetMode ? t("Enviar {0}", [assetTicker]) : destinationKindLabel(kind)}
-          subtitle={t("Comprueba destino, importe, red y comisión antes de confirmar.")}
+          help={`${t("Comprueba destino, importe, red y comisión antes de confirmar.")} ${
+            assetMode
+              ? t("Este activo solo se envía a una dirección Arkade. El destinatario necesita la misma red y recibirá también los sats de BTC que acompañan al activo.")
+              : kind === 'lightning'
+                ? t("El solver paga la factura y el swap mueve tus fondos dentro de Arkade. Revisa el importe y el límite de comisión antes de confirmar. Es un Arkade Intent (developer preview).")
+                : kind === 'arkade'
+                  ? t("Este envío va a otra billetera Arkade de la misma red. Se registra dentro de Arkade y no necesita esperar una confirmación de Bitcoin.")
+                  : ''
+          }`}
         >
           <Row label={t("Destino")} value={shorten(parsed.raw || destination, 14, 10)} mono />
           <Row
@@ -657,31 +666,11 @@ export default function SendScreen() {
           {note.trim() ? <Row label={t("Nota")} value={note.trim()} /> : null}
         </Card>
 
-        {assetMode ?
-        <Notice tone="info">{t("Este activo solo se envía a una dirección Arkade. El destinatario necesita la misma red y recibirá también los sats de BTC que acompañan al activo.")}
-
-
-
-        </Notice> :
-        null}
-        {kind === 'lightning' ?
-        <Notice tone="info">{t("El solver paga la factura y el swap mueve tus fondos dentro de Arkade. Revisa el importe y el límite de comisión antes de confirmar. Es un Arkade Intent (developer preview).")}
-
-
-
-        </Notice> :
-        null}
         {kind === 'onchain' ?
         <Notice tone="warning">{t("Para esta salida, el operador coordina la liquidación y la transacción de Bitcoin paga la dirección que pegaste. No interviene un solver. Puede tardar más que un envío dentro de Arkade porque requiere liquidación y confirmación en Bitcoin. Mantén CanoArk abierta hasta que la liquidación termine.")}
 
 
 
-
-
-        </Notice> :
-        null}
-        {kind === 'arkade' ?
-        <Notice tone="info">{t("Este envío va a otra billetera Arkade de la misma red. Se registra dentro de Arkade y no necesita esperar una confirmación de Bitcoin.")}
 
 
         </Notice> :
@@ -738,16 +727,14 @@ export default function SendScreen() {
       /> :
       null}
 
-      {assetMode ?
-      <Notice tone="info">{t("Envía")}
-        {assetTicker}{t("a otra billetera Arkade. El destinatario recibirá el activo en su dirección; los sats de portador los pone tu saldo.")}
-
-      </Notice> :
-      null}
-
-      <Card>
+      <Card
+        help={assetMode
+          ? `${t("Envía")} ${assetTicker}${t("a otra billetera Arkade. El destinatario recibirá el activo en su dirección; los sats de portador los pone tu saldo.")}`
+          : undefined}
+      >
         <Field
           label={t("Destino")}
+          hint={`${t("Pega un destino para que CanoArk adapte los campos. Direcciones Arkade:")} ${network.addressPrefix}${t("… · Bitcoin onchain:")} ${network.isMainnet ? 'bc1…' : 'tb1…'}${t("· Lightning: lnbc… o usuario@dominio.")}`}
           value={destination}
           onChangeText={fillFromParsed}
           placeholder={
@@ -869,7 +856,7 @@ export default function SendScreen() {
         {kind === 'onchain' && onchainQuote ?
         <Card
           title={t("Salida onchain")}
-          subtitle={t("Estimación del operador para este importe")}
+          help={t("Estimación del operador para este importe")}
         >
             <Row
             label={t("Salidas virtuales usadas")}
@@ -900,12 +887,9 @@ export default function SendScreen() {
           </Card> :
         null}
 
-        {kind === 'onchain' ?
-        <Notice tone="info">{t("Este envío usa el operador. Si quieres usar el solver, hazlo desde Swap → BTC → onchain.")}
-
-
-        </Notice> :
-        null}
+        {kind === 'onchain' ? (
+          <HelpTip text={t("Este envío usa el operador. Si quieres usar el solver, hazlo desde Swap → BTC → onchain.")} />
+        ) : null}
 
         <Field
           label={t("Nota (opcional)")}
@@ -928,7 +912,7 @@ export default function SendScreen() {
       {!assetMode && !destination.trim() ?
       <Card
         title={t("¿Pago al portador?")}
-        subtitle={t("Si no tienes una dirección de destino, puedes emitir un vale y entregarlo a quien deba cobrarlo.")}
+        help={t("Si no tienes una dirección de destino, puedes emitir un vale y entregarlo a quien deba cobrarlo.")}
       >
           <Button
           title={t("Emitir un vale")}
@@ -943,12 +927,6 @@ export default function SendScreen() {
         </Card> :
       null}
 
-      <Paragraph muted>{t("Pega un destino para que CanoArk adapte los campos. Direcciones Arkade:")}
-        {' '}
-        {network.addressPrefix}{t("… · Bitcoin onchain:")}{' '}
-        {network.isMainnet ? 'bc1…' : 'tb1…'}{t("· Lightning: lnbc… o usuario@dominio.")}
-
-      </Paragraph>
       <Notice tone="warning">{t("Antes de confirmar, compara el destino y la red con los datos que te dio el destinatario. Una dirección de otra red puede no aceptar el pago.")}
 
 

@@ -15,6 +15,7 @@ import {
   SectionLabel } from
 '../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
+import { HelpTip } from '../../components/HelpTip';
 import { spacing, type ThemeColors } from '../../constants/theme';
 import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
@@ -273,17 +274,12 @@ export default function ExitScreen() {
         formatSats(walletInfo.balanceSats)]) : t("Cargando…")
 
         }
-        subtitle={t("Las transacciones del unroll necesitan BTC onchain para pagar comisiones.")}
+        help={`${t("Las transacciones del unroll necesitan BTC onchain para pagar comisiones.")} ${t("Es una P2TR derivada de tu semilla, distinta de la dirección de boarding y de la dirección Arkade. Envía aquí BTC si quieres que la salida pueda ejecutarse sin depender de nadie más.")}`}
       >
         <CopyField
           label={t("Dirección para comisiones")}
           value={walletInfo?.address ?? '—'}
         />
-        <Paragraph muted>{t("Es una P2TR derivada de tu semilla, distinta de la dirección de boarding y de la dirección Arkade. Envía aquí BTC si quieres que la salida pueda ejecutarse sin depender de nadie más.")}
-
-
-
-        </Paragraph>
       </Card>
 
       <SectionLabel>{t("Destino del rescate")}</SectionLabel>
@@ -352,11 +348,7 @@ export default function ExitScreen() {
         disabled={preparing || quoting || Boolean(executingId)}
       />
 
-      <Notice tone="info">{t("El plan se firma ahora pero no se difunde hasta que pulses Ejecutar. No gasta BTC al prepararlo. Queda obsoleto si mueves o renuevas las salidas virtuales incluidas.")}
-
-
-
-      </Notice>
+      <HelpTip text={t("El plan se firma ahora pero no se difunde hasta que pulses Ejecutar. No gasta BTC al prepararlo. Queda obsoleto si mueves o renuevas las salidas virtuales incluidas.")} />
 
       <SectionLabel>{t("Planes guardados")}</SectionLabel>
       {packages.length === 0 ?
@@ -416,7 +408,10 @@ export default function ExitScreen() {
       }
 
       {executingId || log.length > 0 ?
-      <Card title={t("Progreso de la salida")}>
+      <Card
+        title={t("Progreso de la salida")}
+        help={executingId ? t("Detener no revierte lo ya difundido. Puedes reanudar más tarde: el ejecutor comprueba el estado de la cadena antes de repetir un paso.") : undefined}
+      >
           {log.length === 0 ?
         <Paragraph muted>{t("Esperando el primer paso…")}</Paragraph> :
 
@@ -433,11 +428,6 @@ export default function ExitScreen() {
             variant="danger"
             onPress={() => abortRef.current?.abort()}
           />
-              <Paragraph muted>{t("Detener no revierte lo ya difundido. Puedes reanudar más tarde: el ejecutor comprueba el estado de la cadena antes de repetir un paso.")}
-
-
-
-          </Paragraph>
             </> :
 
         <Button

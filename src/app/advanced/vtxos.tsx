@@ -228,12 +228,8 @@ export default function VtxosScreen() {
       title={t("Salidas virtuales")}
       onRefresh={() => void refresh()}
       refreshing={busy}
+      help={`${t("Una salida virtual es una salida de Bitcoin que puedes gastar al instante dentro de Arkade. Se liquida en Bitcoin mediante un intercambio por lotes que cofirma el operador.")} ${t("El SDK barre los depósitos onchain confirmados automáticamente cada minuto. Este botón fuerza la liquidación sin esperar al siguiente ciclo.")} ${t("Las salidas virtuales se renuevan automáticamente antes de vencer. Si el vencimiento ya pasó, el SDK las recupera en el siguiente ciclo.")} ${t("«Preconfirmado» significa que el operador ya aceptó la salida virtual, pero todavía no tiene finalidad en Bitcoin. «Liquidado» significa que ya está incluida en la transacción de compromiso.")}`}
     >
-      <Notice tone="info">{t("Una salida virtual es una salida de Bitcoin que puedes gastar al instante dentro de Arkade. Se liquida en Bitcoin mediante un intercambio por lotes que cofirma el operador.")}
-
-
-
-      </Notice>
       <SectionLabel>{t("Resumen")}</SectionLabel>
       <Row
         label={t("Saldo Arkade")}
@@ -268,9 +264,9 @@ export default function VtxosScreen() {
       /> :
       null}
 
-      <SectionLabel>{t("Optimizar")}</SectionLabel>
+      <SectionLabel help={t("Consolidar reduce el número de inputs y acorta la rama de salida unilateral, pero cuesta un intercambio por lotes. Hazlo mientras el operador esté disponible; si ya cayó, solo queda el plan de salida.")}>{t("Optimizar")}</SectionLabel>
       {consolidation ?
-      <Card title={t("Consolidar salidas virtuales")}>
+      <Card title={t("Consolidar salidas virtuales")} help={t("Reinicia la profundidad de la cadena, pero no abarata un envío onchain inmediato: añade un intercambio por lotes.")}>
           <Row
           label={t("Salidas virtuales")}
           value={String(consolidation.inputCount)}
@@ -283,10 +279,6 @@ export default function VtxosScreen() {
           label={t("Comisión")}
           value={`${formatSats(consolidation.feeSats)} sats`}
         />
-          <Paragraph muted>{t("Reinicia la profundidad de la cadena, pero no abarata un envío onchain inmediato: añade un intercambio por lotes.")}
-
-
-        </Paragraph>
           <Button
           title={t("Consolidar ahora")}
           onPress={() => void consolidate()}
@@ -338,11 +330,6 @@ export default function VtxosScreen() {
           {recovery.vtxoCount === 1 ? '' : 'es'}.
         </Notice> :
       null}
-      <Notice tone="info">{t("Consolidar reduce el número de inputs y acorta la rama de salida unilateral, pero cuesta un intercambio por lotes. Hazlo mientras el operador esté disponible; si ya cayó, solo queda el plan de salida.")}
-
-
-
-      </Notice>
 
       <SectionLabel>{t("Salidas virtuales")}</SectionLabel>
       {virtual.length === 0 ?
@@ -378,19 +365,6 @@ export default function VtxosScreen() {
         loading={settling}
         disabled={confirmedBoarding.length === 0 || busy}
       />
-      <Notice tone="info">{t("El SDK barre los depósitos onchain confirmados automáticamente cada minuto. Este botón fuerza la liquidación sin esperar al siguiente ciclo.")}
-
-
-      </Notice>
-      <Notice tone="info">{t("Las salidas virtuales se renuevan automáticamente antes de vencer. Si el vencimiento ya pasó, el SDK las recupera en el siguiente ciclo.")}
-
-
-      </Notice>
-      <Notice tone="info">{t("«Preconfirmado» significa que el operador ya aceptó la salida virtual, pero todavía no tiene finalidad en Bitcoin. «Liquidado» significa que ya está incluida en la transacción de compromiso.")}
-
-
-
-      </Notice>
     </SettingsScreen>);
 
 }

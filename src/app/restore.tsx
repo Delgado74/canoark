@@ -173,7 +173,7 @@ export default function RestoreWalletScreen() {
       <>
           <Card
           title={t("Frase de recuperación")}
-          subtitle={t("Las palabras deben estar en orden y separadas por espacios.")}
+          help={`${t("Las palabras deben estar en orden y separadas por espacios.")} ${t("Se aceptan frases BIP39 en inglés, que es el diccionario que usa el SDK. La frase no sale de este dispositivo.")}`}
         >
             <Field
             label={t("Frase")}
@@ -216,10 +216,7 @@ export default function RestoreWalletScreen() {
             {phraseError ?
           <Text style={styles.errorText}>{phraseError}</Text> :
           null}
-            <Paragraph muted>{t("Se aceptan frases BIP39 en inglés, que es el diccionario que usa el SDK. La frase no sale de este dispositivo.")}
 
-
-          </Paragraph>
           </Card>
           <Button title={t("Continuar")} onPress={next} />
         </> :

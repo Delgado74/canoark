@@ -8,7 +8,7 @@ export default function ServerScreen() {
   const { network } = useWallet();
 
   return (
-    <SettingsScreen title={t("Operador")}>
+    <SettingsScreen title={t("Operador")} help={t("Los valores por defecto replican la configuración de Arkade Wallet: delegador, registro de solvers y servidor LNURL de la red activa. El operador es la única entidad que cofirma tus transacciones dentro de Arkade.")}>
       <SectionLabel>{t("Arkade")}</SectionLabel>
       <Row label={t("Red")} value={network.label} />
       <Row label={t("Operador")} value={network.operatorUrl} mono />
@@ -23,12 +23,6 @@ export default function ServerScreen() {
 
 
       </Notice>
-      <Paragraph muted>{t("Los valores por defecto replican la configuración de Arkade Wallet: delegador, registro de solvers y servidor LNURL de la red activa. El operador es la única entidad que cofirma tus transacciones dentro de Arkade.")}
-
-
-
-
-      </Paragraph>
     </SettingsScreen>);
 
 }

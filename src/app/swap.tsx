@@ -33,6 +33,7 @@ import {
 '../components/ui';
 import { ChoiceRow } from '../components/SettingsScreen';
 import { Icon } from '../components/Icon';
+import { HelpTip } from '../components/HelpTip';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { usePreferences } from '../hooks/usePreferences';
@@ -806,21 +807,15 @@ export default function SwapScreen() {
           />
             </> :
         success ?
-        <Notice tone="info">{t("El destinatario recibe el pago en la transacción que difunde el solver. El TXID del claim aparecerá aquí en cuanto el cliente lo lea del registro del swap.")}
-
-
-
-        </Notice> :
+        <HelpTip text={t("El destinatario recibe el pago en la transacción que difunde el solver. El TXID del claim aparecerá aquí en cuanto el cliente lo lea del registro del swap.")} /> :
         null :
         null}
 
         {success && !onchainMode && direction === 'btc-to-usd' ?
-        <Notice tone="info">
-            {t("El {0} recibido viaja en una salida virtual con {1} sats de portador. Por eso el historial muestra también un movimiento de esos sats: no es un cobro aparte, siguen en tu saldo BTC.", [
+        <HelpTip text={t("El {0} recibido viaja en una salida virtual con {1} sats de portador. Por eso el historial muestra también un movimiento de esos sats: no es un cobro aparte, siguen en tu saldo BTC.", [
               market?.usdTicker ?? t('activo'),
               formatSats(Number(ASSET_CARRIER_SATS))
-            ])}
-        </Notice> :
+            ])} /> :
         null}
 
         {!done ?
@@ -1014,13 +1009,6 @@ export default function SwapScreen() {
       <ErrorBanner message={usdBalanceError} /> :
       null}
 
-      {available ?
-      <Paragraph muted>{t("Elige qué quieres entregar y recibir. CanoArk pedirá una cotización al solver; antes de confirmar, revisa el importe, la tasa y la comisión. La cotización vence en segundos.")}
-
-
-
-      </Paragraph> :
-      null}
 
       {status !== 'unlocked' ?
       <Notice tone="warning">
@@ -1032,7 +1020,7 @@ export default function SwapScreen() {
 
       {status === 'unlocked' ?
       <>
-          <SectionLabel>{t("Operación")}</SectionLabel>
+          <SectionLabel help={t("Elige qué quieres entregar y recibir. CanoArk pedirá una cotización al solver; antes de confirmar, revisa el importe, la tasa y la comisión. La cotización vence en segundos.")}>{t("Operación")}</SectionLabel>
           <Card>
             {available ?
           <>
@@ -1050,10 +1038,7 @@ export default function SwapScreen() {
             />
               </> :
 
-          <Paragraph muted>{t("Los mercados BTC/USD sólo se publican en Mutinynet. En esta red puedes pagar una dirección Bitcoin con el corredor del solver.")}
-
-
-          </Paragraph>
+          <HelpTip text={t("Los mercados BTC/USD sólo se publican en Mutinynet. En esta red puedes pagar una dirección Bitcoin con el corredor del solver.")} />
           }
             <ChoiceRow
             label={t("BTC → onchain")}
@@ -1151,11 +1136,7 @@ export default function SwapScreen() {
               />
                   </Card>
 
-                  <Notice tone="info">{t("El importe que recibe el destinatario es exacto: la comisión del claim L1 va incluida en la comisión total y la paga el claim, no el destinatario.")}
-
-
-
-            </Notice>
+                  <HelpTip text={t("El importe que recibe el destinatario es exacto: la comisión del claim L1 va incluida en la comisión total y la paga el claim, no el destinatario.")} />
 
                   {onchainExceedsBalance ?
             <Notice tone="danger">
@@ -1189,11 +1170,7 @@ export default function SwapScreen() {
           !onchainLoading &&
           !shownError &&
           amountText === '' ?
-          <Paragraph muted>{t("Indica la dirección de destino y cuántos sats quieres enviar. La app pide la cotización al solver; la comisión del claim L1 va incluida en el total.")}
-
-
-
-          </Paragraph> :
+          <HelpTip text={t("Indica la dirección de destino y cuántos sats quieres enviar. La app pide la cotización al solver; la comisión del claim L1 va incluida en el total.")} /> :
           null}
             </> :
 
@@ -1367,11 +1344,7 @@ export default function SwapScreen() {
                 null}
                       </Card>
 
-                      <Notice tone="info">{t("La tasa que se ejecuta es la que fija el solver en esta cotización. La referencia de mercado es sólo informativa: no se usa para fondear ni para calcular el swap.")}
-
-
-
-              </Notice>
+                      <HelpTip text={t("La tasa que se ejecuta es la que fija el solver en esta cotización. La referencia de mercado es sólo informativa: no se usa para fondear ni para calcular el swap.")} />
 
                       {quoteExpired ?
               <Button
@@ -1395,11 +1368,7 @@ export default function SwapScreen() {
             !quoteLoading &&
             !shownError &&
             amountText === '' ?
-            <Paragraph muted>{t("Indica cuánto quieres cambiar. La cotización se pide al solver y caduca en segundos; confírmala sólo si el importe y la tasa te cuadran.")}
-
-
-
-            </Paragraph> :
+            <HelpTip text={t("Indica cuánto quieres cambiar. La cotización se pide al solver y caduca en segundos; confírmala sólo si el importe y la tasa te cuadran.")} /> :
             null}
                 </> :
           null}

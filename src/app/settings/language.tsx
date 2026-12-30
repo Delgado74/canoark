@@ -18,7 +18,6 @@ export default function LanguageSettingsScreen() {
         <ChoiceRow
           key={option.value}
           label={option.label}
-          hint={t(option.hint)}
           selected={preferences.language === option.value}
           onPress={() => setLanguage(option.value)}
         />

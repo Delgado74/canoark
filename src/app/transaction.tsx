@@ -12,6 +12,7 @@ import {
   Screen,
   Title } from
 '../components/ui';
+import { HelpTip } from '../components/HelpTip';
 import { TransactionNote } from '../components/TransactionNote';
 import { Icon } from '../components/Icon';
 import { spacing, type ThemeColors } from '../constants/theme';
@@ -180,10 +181,7 @@ export default function TransactionDetailScreen() {
 
       <Card title={t("Identificadores")}>
         {txids.length === 0 ?
-        <Notice tone="info">{t("El SDK todavía no ha asignado un TXID a este movimiento. Actualiza el historial cuando la transacción avance.")}
-
-
-        </Notice> :
+        <HelpTip text={t("El SDK todavía no ha asignado un TXID a este movimiento. Actualiza el historial cuando la transacción avance.")} /> :
 
         txids.map((entry) =>
         <View key={entry.label} style={styles.txBlock}>

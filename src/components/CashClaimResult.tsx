@@ -11,6 +11,7 @@ import {
   Row,
   SectionLabel } from
 './ui';
+import { HelpTip } from './HelpTip';
 import { spacing } from '../constants/theme';
 import { usePreferences } from '../hooks/usePreferences';
 import { formatSats, shorten } from '../lib/format';import { t } from "../lib/i18n";
@@ -49,12 +50,7 @@ export function CashClaimResultCard({
       />
 
       {result.recovering.vtxos.length > 0 ?
-      <Notice tone="info">{t("El operador ya había barrido parte del vale o quedó por debajo del dust. Se importó como contrato recuperable y volverá a tu saldo tras la próxima liquidación. Puedes reintentar el reclamo mientras figure en recuperación.")}
-
-
-
-
-      </Notice> :
+      <HelpTip text={t("El operador ya había barrido parte del vale o quedó por debajo del dust. Se importó como contrato recuperable y volverá a tu saldo tras la próxima liquidación. Puedes reintentar el reclamo mientras figure en recuperación.")} /> :
       null}
 
       {result.unclaimed.vtxos.length > 0 ?
@@ -75,10 +71,7 @@ export function CashClaimResultCard({
       null}
 
       {total === 0 ?
-      <Paragraph muted>{t("El vale no tenía saldo pendiente. Puede que ya se haya reclamado o que la salida haya vencido.")}
-
-
-      </Paragraph> :
+      <HelpTip text={t("El vale no tenía saldo pendiente. Puede que ya se haya reclamado o que la salida haya vencido.")} /> :
       null}
 
       {onViewVoucher || onClaimAnother ?

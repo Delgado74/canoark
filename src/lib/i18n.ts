@@ -2,10 +2,10 @@ import { translations } from './i18n/translations';
 
 export type Language = 'es' | 'en' | 'pt';
 
-export const LANGUAGES: { value: Language; label: string; hint: string }[] = [
-  { value: 'es', label: 'Español', hint: 'Idioma actual de la interfaz.' },
-  { value: 'en', label: 'English', hint: 'Interfaz en inglés.' },
-  { value: 'pt', label: 'Português', hint: 'Interface em português.' },
+export const LANGUAGES: { value: Language; label: string }[] = [
+  { value: 'es', label: 'Español' },
+  { value: 'en', label: 'English' },
+  { value: 'pt', label: 'Português' },
 ];
 
 export const DEFAULT_LANGUAGE: Language = 'es';

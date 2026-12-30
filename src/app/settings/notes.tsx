@@ -64,7 +64,7 @@ export default function NotesSettingsScreen() {
   };
 
   return (
-    <SettingsScreen title={t("Notas")}>
+    <SettingsScreen title={t("Notas")} help={`${t("Las notas Ark son pagos al portador: quien tenga la nota puede canjearla. Se pueden pegar varias separadas por espacios.")} ${t("Al canjear, la nota entra en tu saldo virtual y se liquida en el siguiente lote de liquidación del operador.")}`}>
       <SectionLabel>{t("Canjear nota Ark")}</SectionLabel>
       <Field
         label={t("Nota (arknote...)")}
@@ -91,14 +91,6 @@ export default function NotesSettingsScreen() {
         loading={busy}
         disabled={Boolean(parsed?.error) || !note.trim()}
       />
-      <Notice tone="info">{t("Las notas Ark son pagos al portador: quien tenga la nota puede canjearla. Se pueden pegar varias separadas por espacios.")}
-
-
-      </Notice>
-      <Paragraph muted>{t("Al canjear, la nota entra en tu saldo virtual y se liquida en el siguiente lote de liquidación del operador.")}
-
-
-      </Paragraph>
     </SettingsScreen>);
 
 }

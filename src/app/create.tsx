@@ -27,6 +27,7 @@ import {
   pickSeedIndexes,
   verifySeedAnswers } from
 '../components/Onboarding';
+import { HelpTip } from '../components/HelpTip';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { useWallet } from '../hooks/useWallet';
@@ -157,11 +158,7 @@ export default function CreateWalletScreen() {
 
 
         </Notice>
-        <Notice tone="info">{t("Los vales que crees se guardan cifrados solo en este dispositivo. La frase de recuperación restaura tu saldo, no esos tokens: compártelos o cópialos si quieres conservarlos.")}
-
-
-
-        </Notice>
+        <HelpTip text={t("Los vales que crees se guardan cifrados solo en este dispositivo. La frase de recuperación restaura tu saldo, no esos tokens: compártelos o cópialos si quieres conservarlos.")} />
       </Screen>);
 
   }
@@ -213,7 +210,7 @@ export default function CreateWalletScreen() {
 
       {step === 2 ?
       <>
-          <Card title={t("Confirmación")} subtitle={t("Tres palabras al azar de tu frase.")}>
+          <Card title={t("Confirmación")} help={t("Tres palabras al azar de tu frase.")}>
             <SeedVerification
             words={words}
             indexes={indexes}
@@ -256,10 +253,7 @@ export default function CreateWalletScreen() {
           loading={busy}
           disabled={passphrase.length < MIN_PASSPHRASE_LENGTH}
         />
-          <Paragraph muted>{t("Al crear la billetera se abre una sesión con el operador de Arkade y se prepara una dirección de recepción estática.")}
-
-
-        </Paragraph>
+          <HelpTip text={t("Al crear la billetera se abre una sesión con el operador de Arkade y se prepara una dirección de recepción estática.")} />
         </> :
       null}
     </Screen>);

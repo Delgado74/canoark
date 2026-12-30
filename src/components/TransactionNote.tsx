@@ -7,6 +7,7 @@ import {
   Field,
   Paragraph } from
 './ui';
+import { HelpTip } from './HelpTip';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import {
@@ -115,7 +116,7 @@ export function TransactionNote({ keys, direction, amount, createdAt }: Props) {
   }, [key, stored]);
 
   return (
-    <Card title={t("Nota")} subtitle={t("Solo se guarda en este dispositivo.")}>
+    <Card title={t("Nota")} help={t("Solo se guarda en este dispositivo.")}>
       {error ? <ErrorBanner message={error} /> : null}
 
       {editing ?
@@ -173,9 +174,7 @@ export function TransactionNote({ keys, direction, amount, createdAt }: Props) {
         </> :
 
       <>
-          <Paragraph muted>{t("Añade una nota para recordar para qué fue este movimiento.")}
-
-        </Paragraph>
+          <HelpTip text={t("Añade una nota para recordar para qué fue este movimiento.")} />
           <Button
           title={t("Añadir nota")}
           variant="secondary"

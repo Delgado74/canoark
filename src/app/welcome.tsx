@@ -1,6 +1,7 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { Badge, Button, Notice, Screen } from '../components/ui';
+import { HelpTip } from '../components/HelpTip';
 import { Icon, type IconName } from '../components/Icon';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
@@ -22,8 +23,10 @@ function Bullet({
         <Icon name={icon} size={20} color={colors.primary} />
       </View>
       <View style={styles.bulletBody}>
-        <Text style={styles.bulletTitle}>{title}</Text>
-        <Text style={styles.bulletText}>{text}</Text>
+        <View style={styles.bulletTitleRow}>
+          <Text style={styles.bulletTitle}>{title}</Text>
+          <HelpTip text={text} title={title} />
+        </View>
       </View>
     </View>);
 
@@ -48,10 +51,10 @@ export default function WelcomeScreen() {
         <Text style={styles.title} accessibilityRole="header">
           CanoArk
         </Text>
-        <Text style={styles.subtitle}>{t("Billetera Arkade sin custodia para Bitcoin y Lightning, con tus llaves siempre en este dispositivo.")}
-
-
-        </Text>
+        <HelpTip
+          text={t("Billetera Arkade sin custodia para Bitcoin y Lightning, con tus llaves siempre en este dispositivo.")}
+          title="CanoArk"
+        />
         <Badge label={network.label} tone="primary" />
       </View>
 
@@ -155,6 +158,11 @@ StyleSheet.create({
   bulletBody: {
     flex: 1,
     gap: 2
+  },
+  bulletTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs
   },
   bulletTitle: {
     color: colors.text,

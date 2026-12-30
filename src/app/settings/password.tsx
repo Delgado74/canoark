@@ -74,7 +74,7 @@ export default function ChangePasswordScreen() {
   };
 
   return (
-    <SettingsScreen title={t("Cambiar contraseña")}>
+    <SettingsScreen title={t("Cambiar contraseña")} help={t("La semilla sigue cifrada en este dispositivo con SecureStore, tal como se creó.")}>
       <SectionLabel>{t("Contraseña actual")}</SectionLabel>
       <Field
         label={t("Contraseña actual")}
@@ -134,10 +134,6 @@ export default function ChangePasswordScreen() {
 
 
       </Notice>
-      <Paragraph muted>{t("La semilla sigue cifrada en este dispositivo con SecureStore, tal como se creó.")}
-
-
-      </Paragraph>
     </SettingsScreen>);
 
 }

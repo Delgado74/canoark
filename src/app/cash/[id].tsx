@@ -22,6 +22,7 @@ import {
   SectionLabel } from
 '../../components/ui';
 import { QrCode } from '../../components/QrCode';
+import { HelpTip } from '../../components/HelpTip';
 import { CashClaimResultCard } from '../../components/CashClaimResult';
 import { spacing, type ThemeColors } from '../../constants/theme';
 import { useThemedStyles } from '../../hooks/useTheme';
@@ -281,18 +282,14 @@ export default function CashVoucherDetailScreen() {
         null}
         {entry.note ? <Row label={t("Nota")} value={entry.note} /> : null}
         {!entry.token ?
-        <Notice tone="info">{t("El secreto de este vale se eliminó porque su estado es terminal. Se conserva el historial con sus TXID, pero ya no se puede reclamar ni compartir el token.")}
-
-
-
-        </Notice> :
+        <HelpTip text={t("El secreto de este vale se eliminó porque su estado es terminal. Se conserva el historial con sus TXID, pero ya no se puede reclamar ni compartir el token.")} /> :
         null}
       </Card>
 
       {entry.token ?
       <>
           <SectionLabel>{t("CÓDIGO QR DEL VALE")}</SectionLabel>
-          <Card subtitle={t("Quien reciba este token puede reclamar los sats en su billetera Arkade.")}>
+          <Card help={t("Quien reciba este token puede reclamar los sats en su billetera Arkade.")}>
             <QrCode value={entry.token} size={250} />
             <CopyField
             label={t("Token del vale")}
@@ -315,16 +312,14 @@ export default function CashVoucherDetailScreen() {
       null}
 
       {entry.token ?
-      <Card title={t("Reclamar este vale")}>
-          <Paragraph muted>
-            {entry.status === 'available' ? t("Reclama el vale en esta billetera para barrer su saldo a tu cuenta Arkade.") :
-
+      <Card
+        title={t("Reclamar este vale")}
+        help={
+          entry.status === 'available' ? t("Reclama el vale en esta billetera para barrer su saldo a tu cuenta Arkade.") :
           entry.status === 'recovering' ? t("El operador ya había barrido parte del vale o quedó en subdust. Reintenta el reclamo: el SDK volverá a intentar recuperarlo sin perder el token.") :
-
           entry.status === 'expired' ? t("La salida venció. Reintenta el reclamo para que el SDK intente recuperar el saldo.") : t("El estado todavía no refleja una emisión visible. Puedes reintentar la consulta y el reclamo.")
-
-          }
-          </Paragraph>
+        }
+      >
           {claimError ? <ErrorBanner message={claimError} /> : null}
           <Button
           title={claimButtonTitle}

@@ -9,6 +9,7 @@ import {
   Segmented } from
 './ui';
 import { Icon } from './Icon';
+import { HelpTip } from './HelpTip';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import {
@@ -114,9 +115,7 @@ export function SeedVerification({
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.verify}>
-      <Paragraph muted>{t("Escribe las palabras que faltan para confirmar que guardaste la frase.")}
-
-      </Paragraph>
+      <HelpTip text={t("Escribe las palabras que faltan para confirmar que guardaste la frase.")} />
       {indexes.map((index) =>
       <Field
         key={index}
@@ -192,9 +191,15 @@ export function PassphraseStrengthBar({ value }: {value: string;}) {
           }
         />
       </View>
-      <Text style={[styles.strengthText, { color: strengthColor[level] }]}>
-        {t(strengthLabel[level])}
-      </Text>
+      <View style={styles.strengthHelpRow}>
+        <Text style={[styles.strengthText, { color: strengthColor[level] }]}>
+          {t(strengthLabel[level])}
+        </Text>
+        <HelpTip
+          text={t(strengthTip[level], [MIN_PASSPHRASE_LENGTH])}
+          title={t("Contraseña")}
+        />
+      </View>
     </View>);
 
 }
@@ -234,7 +239,7 @@ export function SecuritySetup({
     <>
       <Card
         title={t("Contraseña de desbloqueo")}
-        subtitle={t("Cifra la frase de recuperación en este dispositivo. No se guarda en claro.")}
+        help={`${t("Cifra la frase de recuperación en este dispositivo. No se guarda en claro.")} ${t("Si la olvidas, necesitarás la frase de recuperación para volver a entrar. No hay recuperación de la contraseña.")}`}
       >
         <Field
           label={t("Contraseña")}
@@ -248,9 +253,6 @@ export function SecuritySetup({
           autoComplete="off"
         />
         <PassphraseStrengthBar value={passphrase} />
-        {passphrase ?
-        <Text style={styles.tip}>{t(strengthTip[level], [MIN_PASSPHRASE_LENGTH])}</Text> :
-        null}
         <Field
           label={t("Confirmar contraseña")}
           value={confirm}
@@ -265,16 +267,16 @@ export function SecuritySetup({
         {confirm && confirm !== passphrase ?
         <Text style={styles.mismatch}>{t("Las contraseñas no coinciden.")}</Text> :
         null}
-        <Paragraph muted>{t("Si la olvidas, necesitarás la frase de recuperación para volver a entrar. No hay recuperación de la contraseña.")}
-
-
-        </Paragraph>
       </Card>
 
       {allowWalletMode ?
       <Card
         title={t("Direcciones de recepción")}
-        subtitle={t("Cómo deriva el SDK tus direcciones Arkade.")}
+        help={`${t("Cómo deriva el SDK tus direcciones Arkade.")} ${
+          walletMode === 'hd'
+            ? t("Recomendado. Cada recepción puede usar una dirección nueva; el SDK sigue vigilando las anteriores. Reduce la reutilización de direcciones.")
+            : t("Una sola dirección para siempre. Más simple de compartir, pero reutiliza la misma dirección en cada cobro.")
+        } ${t("Puedes cambiarlo después en Configuración → Seguridad. Las direcciones antiguas siguen siendo válidas.")}`}
       >
           <Segmented
           value={walletMode}
@@ -284,15 +286,6 @@ export function SecuritySetup({
           { value: 'static', label: t("Estática") }]
           }
         />
-          <Paragraph muted>
-            {walletMode === 'hd' ? t("Recomendado. Cada recepción puede usar una dirección nueva; el SDK sigue vigilando las anteriores. Reduce la reutilización de direcciones.") : t("Una sola dirección para siempre. Más simple de compartir, pero reutiliza la misma dirección en cada cobro.")
-
-          }
-          </Paragraph>
-          <Notice tone="info">{t("Puedes cambiarlo después en Configuración → Seguridad. Las direcciones antiguas siguen siendo válidas.")}
-
-
-        </Notice>
         </Card> :
       null}
 
@@ -309,23 +302,21 @@ export function SecuritySetup({
           null}
         </View>
         <View style={styles.checkText}>
-          <Text style={styles.checkLabel}>{t("Recordar contraseña")}</Text>
-          <Text style={styles.checkHint}>
-            {biometricAvailable ? t("Se guardará para desbloquear con huella o rostro en este dispositivo.") : t("Se guardará cifrada en el Keystore para desbloquear sin escribirla.")
-
-            }
-          </Text>
+          <View style={styles.checkLabelRow}>
+            <Text style={styles.checkLabel}>{t("Recordar contraseña")}</Text>
+            <HelpTip
+              text={
+                biometricAvailable
+                  ? t("Se guardará para desbloquear con huella o rostro en este dispositivo.")
+                  : t("Se guardará cifrada en el Keystore para desbloquear sin escribirla.")
+              }
+              title={t("Recordar contraseña")}
+            />
+          </View>
         </View>
       </Pressable>
       {useBiometrics && !biometricAvailable ?
       <Notice tone="warning">{t("Este dispositivo no ofrece biometría compatible. La contraseña quedará cifrada por el Keystore: cualquiera que desbloquee el teléfono y abra CanoArk podrá entrar. Puedes desactivarlo y escribirla cada vez.")}
-
-
-
-      </Notice> :
-      null}
-      {!biometricAvailable && !useBiometrics ?
-      <Notice tone="info">{t("Este dispositivo no ofrece biometría compatible con SecureStore. Puedes escribir la contraseña al desbloquear o guardarla cifrada en el dispositivo.")}
 
 
 
@@ -464,6 +455,11 @@ StyleSheet.create({
     flex: 1,
     gap: 2
   },
+  checkLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs
+  },
   checkLabel: {
     color: colors.text,
     fontSize: 14,
@@ -489,6 +485,11 @@ StyleSheet.create({
   strengthFill: {
     height: '100%',
     borderRadius: 3
+  },
+  strengthHelpRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs
   },
   strengthText: {
     fontSize: 12,

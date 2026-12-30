@@ -13,6 +13,7 @@ import {
   Title } from
 '../components/ui';
 import { Icon } from '../components/Icon';
+import { HelpTip } from '../components/HelpTip';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { useWallet } from '../hooks/useWallet';
@@ -119,6 +120,14 @@ export default function UnlockScreen() {
 
   savedPassphraseMode === 'device' ? t("Tu contraseña está recordada en este dispositivo. Pulsa Desbloquear para entrar.") : t("Escribe tu contraseña para descifrar la billetera en este dispositivo.");
 
+  const unlockHelp = biometricAvailable
+    ? unlockDescription
+    : `${unlockDescription}\n\n${
+        remember
+          ? t("Este dispositivo no ofrece biometría compatible. La contraseña quedará guardada cifrada por el Keystore del dispositivo.")
+          : t("Este dispositivo no ofrece biometría compatible. Puedes marcar «Recordar contraseña» para guardarla cifrada en el dispositivo.")
+      }`;
+
 
 
   return (
@@ -133,12 +142,11 @@ export default function UnlockScreen() {
 
       <Card
         title={t("Billetera bloqueada")}
-        subtitle={t("Desbloquea para abrir la sesión con el operador de Arkade.")}
+        help={unlockHelp}
       >
         <View style={styles.lockIconWrap}>
           <Icon name="lock-closed-outline" size={32} color={colors.textMuted} />
         </View>
-        <Paragraph muted>{unlockDescription}</Paragraph>
         {localError ?
         <ErrorBanner
           message={localError}
@@ -180,26 +188,24 @@ export default function UnlockScreen() {
             null}
           </View>
           <View style={styles.checkText}>
-            <Text style={styles.checkLabel}>{t("Recordar contraseña")}</Text>
-            <Text style={styles.checkHint}>
-              {remember ?
-              biometricAvailable ? t("Se guardará para desbloquear con huella o rostro.") : t("Se guardará cifrada en este dispositivo.") : t("Tendrás que escribirla cada vez que se bloquee.")
-
-
-              }
-            </Text>
+            <View style={styles.checkLabelRow}>
+              <Text style={styles.checkLabel}>{t("Recordar contraseña")}</Text>
+              <HelpTip
+                text={
+                  remember
+                    ? biometricAvailable
+                      ? t("Se guardará para desbloquear con huella o rostro.")
+                      : t("Se guardará cifrada en este dispositivo.")
+                    : t("Tendrás que escribirla cada vez que se bloquee.")
+                }
+                title={t("Recordar contraseña")}
+              />
+            </View>
           </View>
         </Pressable>
         <Button title={t("Desbloquear")} onPress={onUnlock} loading={busy} />
       </Card>
 
-      {!biometricAvailable ?
-      <Notice tone="info">
-          {remember ? t("Este dispositivo no ofrece biometría compatible. La contraseña quedará guardada cifrada por el Keystore del dispositivo.") : t("Este dispositivo no ofrece biometría compatible. Puedes marcar «Recordar contraseña» para guardarla cifrada en el dispositivo.")
-
-        }
-        </Notice> :
-      null}
     </Screen>);
 
 }
@@ -244,14 +250,14 @@ StyleSheet.create({
     backgroundColor: colors.primary,
     borderColor: colors.primary
   },
+  checkLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs
+  },
   checkLabel: {
     color: colors.text,
     fontSize: 14,
     fontWeight: '600'
   },
-  checkHint: {
-    color: colors.textMuted,
-    fontSize: 12,
-    lineHeight: 16
-  }
 });

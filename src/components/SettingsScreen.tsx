@@ -3,17 +3,17 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Badge, Notice, Screen, Title } from './ui';
 import { Icon } from './Icon';
+import { HelpTip } from './HelpTip';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 
 /** Cabecera con botón de vuelta para las pantallas de ajustes. */import { t } from "../lib/i18n";
 export function SettingsHeader({
   title,
-  badge
+  badge,
+  help
 
-
-
-}: {title: string;badge?: string;}) {
+}: {title: string;badge?: string;help?: string;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.headerWrap}>
@@ -28,7 +28,10 @@ export function SettingsHeader({
         <Text style={styles.backText}>{t("Volver")}</Text>
       </Pressable>
       <View style={styles.titleRow}>
-        <Title>{title}</Title>
+        <View style={styles.titleMain}>
+          <Title>{title}</Title>
+          {help ? <HelpTip text={help} title={title} /> : null}
+        </View>
         {badge ? <Badge label={badge} /> : null}
       </View>
     </View>);
@@ -38,6 +41,7 @@ export function SettingsHeader({
 export function SettingsScreen({
   title,
   badge,
+  help,
   children,
   onRefresh,
   refreshing
@@ -47,11 +51,11 @@ export function SettingsScreen({
 
 
 
-}: {title: string;badge?: string;children: ReactNode;onRefresh?: () => void;refreshing?: boolean;}) {
+}: {title: string;badge?: string;help?: string;children: ReactNode;onRefresh?: () => void;refreshing?: boolean;}) {
   const { colors, styles } = useThemedStyles(createStyles);
   return (
     <Screen onRefresh={onRefresh} refreshing={refreshing}>
-      <SettingsHeader title={title} badge={badge} />
+      <SettingsHeader title={title} badge={badge} help={help} />
       {children}
     </Screen>);
 
@@ -109,6 +113,12 @@ StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm
+  },
+  titleMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm
   },
   back: {

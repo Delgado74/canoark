@@ -28,6 +28,7 @@ import {
   Title } from
 '../components/ui';
 import { QrCode } from '../components/QrCode';
+import { HelpTip } from '../components/HelpTip';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
@@ -377,7 +378,7 @@ export default function ReceiveScreen() {
 
       <Card
         title={t("Recibir un vale")}
-        subtitle={t("Si te enviaron un vale al portador, pégalo y reclámalo en tu saldo Arkade.")}
+        help={t("Si te enviaron un vale al portador, pégalo y reclámalo en tu saldo Arkade.")}
       >
         <Button
           title={t("Reclamar vale")}
@@ -402,21 +403,16 @@ export default function ReceiveScreen() {
       /> :
       null}
 
-      {tab === 'arkade' && !assetId ?
-      <Notice tone="info">{t("Comparte esta dirección con otra billetera Arkade de la misma red. El pago llega dentro de Arkade, sin esperar una confirmación de Bitcoin.")}
-
-
-
-      </Notice> :
-      null}
-
       {tab === 'lightning' ?
-      <Card>
-          <Paragraph muted>{t("Las facturas Lightning se liquidan con un Arkade Intent (developer preview): el solver paga la factura y tú recibes saldo dentro de Arkade.")}
-
-
-
-        </Paragraph>
+      <Card help={`${t("Las facturas Lightning se liquidan con un Arkade Intent (developer preview): el solver paga la factura y tú recibes saldo dentro de Arkade.")} ${
+          !invoice
+            ? lnurlAddress
+              ? t("Puedes generar una factura para un importe concreto o compartir tu Lightning Address. Las facturas requieren que CanoArk permanezca abierta; con tu dirección, los pagos pueden llegar a tu saldo Arkade incluso si la app está cerrada.")
+              : lnurlConfig
+                ? t("Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Mantén CanoArk abierta para completar la recepción. También puedes configurar una Lightning Address en Configuración.")
+                : t("Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Mantén CanoArk abierta para completar la recepción; en esta compilación no hay Lightning Address configurada.")
+            : ''
+        }`}>
           {lnurlAddress ?
         <View style={styles.labelRow}>
               <Text style={styles.label}>{t("Lightning Address")}</Text>
@@ -457,19 +453,7 @@ export default function ReceiveScreen() {
           loading={invoiceBusy}
         />
           {invoice && !isTerminal(invoice.outcome) ?
-        <Paragraph muted>{t("Generar otra factura reemplaza la actual y deja de escuchar su pago en esta pantalla.")}
-
-
-        </Paragraph> :
-        null}
-          {!invoice ?
-        <Notice tone="info">
-              {lnurlAddress ? t("Puedes generar una factura para un importe concreto o compartir tu Lightning Address. Las facturas requieren que CanoArk permanezca abierta; con tu dirección, los pagos pueden llegar a tu saldo Arkade incluso si la app está cerrada.") :
-
-          lnurlConfig ? t("Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Mantén CanoArk abierta para completar la recepción. También puedes configurar una Lightning Address en Configuración.") : t("Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Mantén CanoArk abierta para completar la recepción; en esta compilación no hay Lightning Address configurada.")
-
-          }
-            </Notice> :
+        <HelpTip text={t("Generar otra factura reemplaza la actual y deja de escuchar su pago en esta pantalla.")} /> :
         null}
           {invoice ?
         <Text style={styles.status}>
@@ -495,18 +479,17 @@ export default function ReceiveScreen() {
       {tab === 'arkade' && assetId ?
       <Card
         title={t("Recibir {0}", [assetTicker])}
-        subtitle={t("El activo llega a tu dirección Arkade.")}
+        help={`${t("El activo llega a tu dirección Arkade.")} ${t("Comparte tu dirección Arkade y el ID del activo. La dirección recibe dentro de Arkade; el ID le indica al remitente exactamente cuál activo enviarte.")}`}
       >
-          <Paragraph>{t("Comparte tu dirección Arkade y el ID del activo. La dirección recibe dentro de Arkade; el ID le indica al remitente exactamente cuál activo enviarte.")}
-
-
-
-        </Paragraph>
           <CopyField label={t("ID del activo")} value={assetId} />
         </Card> :
       null}
 
-      <Card>
+      <Card
+        help={tab === 'arkade' && !assetId
+          ? t("Comparte esta dirección con otra billetera Arkade de la misma red. El pago llega dentro de Arkade, sin esperar una confirmación de Bitcoin.")
+          : undefined}
+      >
         {tab === 'onchain' ?
         <Field
           label={t("Importe opcional (sats)")}
@@ -571,7 +554,7 @@ export default function ReceiveScreen() {
       {tab === 'onchain' && boardingAddress ?
       <Card
         title={t("Comprobar depósito")}
-        subtitle={t("Consulta la cadena directamente. Ver una transacción aquí no significa que ya esté disponible en tu saldo Arkade.")}
+        help={`${t("Consulta la cadena directamente. Ver una transacción aquí no significa que ya esté disponible en tu saldo Arkade.")} ${t("Esta dirección usa Taproot (")} ${network.isMainnet ? 'bc1p' : 'tb1p'}${t("…). Algunos monederos o exchanges no permiten enviar a direcciones Taproot de redes de prueba. Si el depósito ya aparece en el explorador pero no aquí, pulsa «Comprobar de nuevo».")}`}
       >
           <Row label={t("Red activa")} value={network.label} />
           <Row label={t("Esplora")} value={network.esploraUrl} mono />
@@ -672,13 +655,6 @@ export default function ReceiveScreen() {
           }}
         />
 
-          <Notice tone="info">{t("Esta dirección usa Taproot (")}
-
-          {network.isMainnet ? 'bc1p' : 'tb1p'}{t("…). Algunos monederos o exchanges no permiten enviar a direcciones Taproot de redes de prueba. Si el depósito ya aparece en el explorador pero no aquí, pulsa «Comprobar de nuevo».")}
-
-
-
-        </Notice>
         </Card> :
       null}
 
