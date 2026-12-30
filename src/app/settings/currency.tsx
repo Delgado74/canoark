@@ -7,16 +7,16 @@ import {
 import { usePreferences } from '../../hooks/usePreferences';
 import { FIAT_CURRENCIES, type FiatCurrency } from '../../lib/preferences';import { t } from "../../lib/i18n";
 
-const LABELS: Record<FiatCurrency, {label: string;hint?: string;}> = {
-  BRL: { label: 'Real brasileño', hint: 'BRL' },
-  BTC: { label: 'Bitcoin', hint: 'BTC' },
-  CHF: { label: 'Franco suizo', hint: 'CHF' },
-  CNY: { label: 'Yuan chino', hint: 'CNY' },
-  CUP: { label: 'Peso cubano', hint: 'CUP' },
-  EUR: { label: 'Euro', hint: '€' },
-  GBP: { label: 'Libra esterlina', hint: '£' },
-  JPY: { label: 'Yen japonés', hint: '¥' },
-  USD: { label: 'Dólar estadounidense', hint: '$' }
+const LABELS: Record<FiatCurrency, {label: string;symbol: string;}> = {
+  BRL: { label: 'Real brasileño', symbol: 'R$' },
+  BTC: { label: 'Bitcoin', symbol: '₿' },
+  CHF: { label: 'Franco suizo', symbol: 'CHF' },
+  CNY: { label: 'Yuan chino', symbol: '¥' },
+  CUP: { label: 'Peso cubano', symbol: '$' },
+  EUR: { label: 'Euro', symbol: '€' },
+  GBP: { label: 'Libra esterlina', symbol: '£' },
+  JPY: { label: 'Yen japonés', symbol: '¥' },
+  USD: { label: 'Dólar estadounidense', symbol: '$' }
 };
 
 export default function CurrencySettingsScreen() {
@@ -30,7 +30,7 @@ export default function CurrencySettingsScreen() {
         <ChoiceRow
           key={currency}
           label={t(LABELS[currency].label)}
-          hint={LABELS[currency].hint}
+          hint={`${currency} · ${LABELS[currency].symbol}`}
           selected={preferences.currency === currency}
           onPress={() => setCurrency(currency)}
         />

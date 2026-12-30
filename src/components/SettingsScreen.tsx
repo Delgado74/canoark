@@ -87,10 +87,8 @@ export function ChoiceRow({
       style={({ pressed }) => [styles.choice, pressed && styles.pressed]}
     >
       <View style={styles.choiceText}>
-        <View style={styles.choiceLabelRow}>
-          <Text style={styles.choiceLabel}>{label}</Text>
-          {hint ? <HelpTip text={hint} title={label} /> : null}
-        </View>
+        <Text style={styles.choiceLabel}>{label}</Text>
+        {hint ? <Text style={styles.choiceHint}>{hint}</Text> : null}
       </View>
       <View style={styles.check}>
         {selected ?
@@ -161,15 +159,14 @@ StyleSheet.create({
     flex: 1,
     gap: 2
   },
-  choiceLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs
-  },
   choiceLabel: {
     color: colors.text,
     fontSize: 16,
     fontWeight: '600'
+  },
+  choiceHint: {
+    color: colors.textMuted,
+    fontSize: 12
   },
   check: {
     width: 20,
