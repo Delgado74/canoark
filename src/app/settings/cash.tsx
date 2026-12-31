@@ -135,10 +135,16 @@ function VoucherRow({
 
 export default function CashSettingsScreen() {
   const { colors, styles } = useThemedStyles(createStyles);
-  const params = useLocalSearchParams<{mode?: string | string[];}>();
+  const params = useLocalSearchParams<{
+    mode?: string | string[];
+    token?: string | string[];
+  }>();
   const requestedMode = Array.isArray(params.mode) ?
   params.mode[0] :
   params.mode;
+  const requestedToken = (Array.isArray(params.token) ?
+  params.token[0] :
+  params.token)?.trim() ?? '';
   const {
     createCash,
     readCashStatus,
@@ -333,8 +339,18 @@ export default function CashSettingsScreen() {
   /* Reclamar                                                        */
   /* -------------------------------------------------------------- */
 
-  const [cashInput, setCashInput] = useState('');
+  const [cashInput, setCashInput] = useState(requestedToken);
   const [scannerOpen, setScannerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!requestedToken) return;
+    setMode('claim');
+    setCashInput(requestedToken);
+    setClaimError(null);
+    setClaimResult(null);
+    setClaimWarning(null);
+    setClaimedId(null);
+  }, [requestedToken]);
   const [claimBusy, setClaimBusy] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
   const [claimWarning, setClaimWarning] = useState<string | null>(null);

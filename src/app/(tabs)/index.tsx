@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -6,6 +7,7 @@ import {
   View } from
 'react-native';
 import { router } from 'expo-router';
+import { ArkadeCash } from '@arkade-os/sdk';
 import {
   Badge,
   Card,
@@ -17,8 +19,11 @@ import { spacing, type ThemeColors } from '../../constants/theme';
 import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
 import { useFiatPrices, usePreferences } from '../../hooks/usePreferences';
+import { arkadeAddressHrp } from '../../lib/arkade/lightning';
+import { parseDestination } from '../../lib/bip21';
 import { formatSats } from '../../lib/format';
 import { Icon, type IconName } from '../../components/Icon';
+import { QrScannerModal } from '../../components/QrScannerModal';
 import { AssetBalances } from '../../components/AssetBalances';
 import {
   TransactionRow,
@@ -45,7 +50,9 @@ function QuickAction({
       <View style={styles.actionIcon}>
         <Icon name={icon} size={20} color={colors.primary} />
       </View>
-      <Text style={styles.actionLabel}>{label}</Text>
+      <Text style={styles.actionLabel} numberOfLines={1} adjustsFontSizeToFit>
+        {label}
+      </Text>
     </Pressable>);
 
 }
@@ -65,6 +72,41 @@ export default function WalletScreen() {
   } = useWallet();
   const { bitcoinParts, preferences } = usePreferences();
   const { formatFiatValue } = useFiatPrices();
+  const [scannerOpen, setScannerOpen] = useState(false);
+
+  const handleHomeScan = (data: string): string | null => {
+    const raw = data.trim();
+    if (!raw) return t("El QR está vacío.");
+
+    try {
+      ArkadeCash.fromString(raw);
+      setScannerOpen(false);
+      router.push({
+        pathname: '/settings/cash',
+        params: { mode: 'claim', token: raw }
+      });
+      return null;
+    } catch {
+      // No es un vale; intentamos como destino de pago.
+    }
+
+    const parsed = parseDestination(raw);
+    if (parsed.kind === 'unknown') {
+      const hrp = arkadeAddressHrp(raw);
+      if (hrp) {
+        return t("Esa dirección Arkade es de {0}. CanoArk está conectado a {1}: usa una dirección {2}….", [
+          hrp === 'ark' ? t("Bitcoin mainnet") : t("otra red de pruebas"),
+          network.label,
+          network.addressPrefix
+        ]);
+      }
+      return t("Ese QR no contiene una dirección, factura Lightning ni vale válido.");
+    }
+
+    setScannerOpen(false);
+    router.push({ pathname: '/send', params: { destination: raw } });
+    return null;
+  };
   /*
    * El subdust recibido no es gastable suelto (`available`), pero sí es dinero
    * de la wallet: se muestra sumado en el total y se discrimina en el desglose.
@@ -220,6 +262,11 @@ export default function WalletScreen() {
           onPress={() => router.push({ pathname: '/receive', params: { tab: 'arkade' } })}
         />
         <QuickAction
+          icon="qr-code-outline"
+          label={t("Escanear")}
+          onPress={() => setScannerOpen(true)}
+        />
+        <QuickAction
           icon="swap-horizontal"
           label={t("Swap")}
           onPress={() => router.push('/swap')}
@@ -260,6 +307,14 @@ export default function WalletScreen() {
         )}
         </View>
       }
+
+      <QrScannerModal
+        visible={scannerOpen}
+        title={t("Escanear QR")}
+        hint={t("Apunta a un QR de pago o vale, o elige una imagen de tu galería.")}
+        onClose={() => setScannerOpen(false)}
+        onScanned={handleHomeScan}
+      />
     </Screen>);
 
 }
@@ -381,7 +436,7 @@ StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
-    gap: spacing.sm
+    gap: spacing.xs
   },
   action: {
     flex: 1,
@@ -391,19 +446,20 @@ StyleSheet.create({
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    paddingVertical: spacing.md
+    paddingVertical: 12,
+    paddingHorizontal: spacing.xs
   },
   actionIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primarySoft
   },
   actionLabel: {
     color: colors.text,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700'
   },
   loading: {

@@ -71,7 +71,14 @@ export default function SendScreen() {
   } = useWallet();
   const { formatBitcoin, preferences } = usePreferences();
   const { formatFiatValue } = useFiatPrices();
-  const params = useLocalSearchParams<{assetId?: string;}>();
+  const params = useLocalSearchParams<{
+    assetId?: string;
+    destination?: string | string[];
+  }>();
+  const initialDestination = Array.isArray(params.destination)
+    ? (params.destination[0] ?? '').trim()
+    : (params.destination ?? '').trim();
+  const appliedDestinationRef = useRef('');
   const assetId =
   typeof params.assetId === 'string' && params.assetId ?
   bareAssetId(params.assetId) :
@@ -154,6 +161,14 @@ export default function SendScreen() {
       setAmount(String(next.amountSats));
     }
   };
+
+  useEffect(() => {
+    if (!initialDestination || appliedDestinationRef.current === initialDestination) {
+      return;
+    }
+    appliedDestinationRef.current = initialDestination;
+    fillFromParsed(initialDestination);
+  }, [initialDestination]);
 
   const paste = async () => {
     try {

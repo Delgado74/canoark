@@ -1182,7 +1182,20 @@ export const translations: {
   "Equivalente aprox.": "Approx. value",
   "Buscar por nota, TXID o importe": "Search by note, TXID or amount",
   "Limpiar búsqueda": "Clear search",
-  "No hay movimientos que coincidan con tu búsqueda.": "No transactions match your search."
+  "No hay movimientos que coincidan con tu búsqueda.": "No transactions match your search.",
+  "No se encontró ningún código QR en la imagen seleccionada.": "No QR code was found in the selected image.",
+  "No se pudo leer el QR de la imagen: {0}": "Could not read QR from image: {0}",
+  "Elegir QR de galería": "Pick QR from gallery",
+  "Escanear": "Scan",
+  "Apunta a un QR de pago o vale, o elige una imagen de tu galería.": "Point at a payment or voucher QR, or pick an image from your gallery.",
+  "Ese QR no contiene una dirección, factura Lightning ni vale válido.": "That QR does not contain a valid address, Lightning invoice, or voucher.",
+  "No se pudo analizar la imagen a tiempo. Prueba con otra imagen.": "Could not analyze the image in time. Try another image.",
+  "Flash": "Flash",
+  "Girar": "Flip",
+  "Galería": "Gallery",
+  "Activar flash": "Turn flash on",
+  "Desactivar flash": "Turn flash off",
+  "Cambiar de cámara": "Switch camera"
 },
   pt: {
   ", incluidos {0} sats de polvo": ", incluindo {0} sats de poeira",
@@ -2360,6 +2373,19 @@ export const translations: {
   "Equivalente aprox.": "Valor aprox.",
   "Buscar por nota, TXID o importe": "Buscar por nota, TXID ou valor",
   "Limpiar búsqueda": "Limpar busca",
-  "No hay movimientos que coincidan con tu búsqueda.": "Nenhuma movimentação corresponde à sua busca."
+  "No hay movimientos que coincidan con tu búsqueda.": "Nenhuma movimentação corresponde à sua busca.",
+  "No se encontró ningún código QR en la imagen seleccionada.": "Nenhum código QR foi encontrado na imagem selecionada.",
+  "No se pudo leer el QR de la imagen: {0}": "Não foi possível ler o QR da imagem: {0}",
+  "Elegir QR de galería": "Escolher QR da galeria",
+  "Escanear": "Escanear",
+  "Apunta a un QR de pago o vale, o elige una imagen de tu galería.": "Aponte para um QR de pagamento ou vale, ou escolha uma imagem da sua galeria.",
+  "Ese QR no contiene una dirección, factura Lightning ni vale válido.": "Esse QR não contém um endereço, fatura Lightning ou vale válido.",
+  "No se pudo analizar la imagen a tiempo. Prueba con otra imagen.": "Não foi possível analisar a imagem a tempo. Tente outra imagem.",
+  "Flash": "Flash",
+  "Girar": "Girar",
+  "Galería": "Galeria",
+  "Activar flash": "Ativar flash",
+  "Desactivar flash": "Desativar flash",
+  "Cambiar de cámara": "Alternar câmera"
 },
 };

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
+  AppState,
   Linking,
   Modal,
   Pressable,
@@ -10,19 +12,48 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   CameraView,
+  scanFromURLAsync,
   useCameraPermissions,
-  type BarcodeScanningResult } from
+  type BarcodeScanningResult,
+  type CameraType } from
 'expo-camera';
+import * as DocumentPicker from 'expo-document-picker';
 import { Button, ErrorBanner } from './ui';
-import { spacing, type ThemeColors } from '../constants/theme';
+import { Icon } from './Icon';
+import { radius, spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { errorMessage } from '../lib/format';
+import { t } from '../lib/i18n';
+
+const IMAGE_SCAN_TIMEOUT_MS = 8_000;
+
+function scanQrFromUri(uri: string): Promise<BarcodeScanningResult[]> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(
+        new Error(
+          t("No se pudo analizar la imagen a tiempo. Prueba con otra imagen.")
+        )
+      );
+    }, IMAGE_SCAN_TIMEOUT_MS);
+
+    scanFromURLAsync(uri, ['qr'])
+      .then((results) => {
+        clearTimeout(timer);
+        resolve(results);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+  });
+}
 
 /**
  * Escáner QR a pantalla completa. Solo admite códigos QR y entrega el
  * contenido a `onScanned`. Si `onScanned` devuelve un texto, se muestra como
  * error y la cámara sigue escaneando.
- */import { t } from "../lib/i18n";
+ */
 export function QrScannerModal({
   visible,
   title = t("Escanear QR"),
@@ -37,8 +68,11 @@ export function QrScannerModal({
 
 }: {visible: boolean;title?: string;hint?: string;onClose: () => void;onScanned: (data: string) => string | null | void;}) {
   const { colors, styles } = useThemedStyles(createStyles);
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [scanError, setScanError] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [facing, setFacing] = useState<CameraType>('back');
+  const [torch, setTorch] = useState(false);
   const lastScanRef = useRef<{data: string;at: number;} | null>(null);
   const requestedRef = useRef(false);
 
@@ -46,12 +80,25 @@ export function QrScannerModal({
     if (!visible) {
       requestedRef.current = false;
       setScanError(null);
+      setPicking(false);
+      setTorch(false);
+      setFacing('back');
       lastScanRef.current = null;
       return;
     }
     setScanError(null);
     lastScanRef.current = null;
-  }, [visible]);
+    void getPermission();
+  }, [visible, getPermission]);
+
+  // Al volver desde los ajustes del sistema, revalida el permiso de cámara.
+  useEffect(() => {
+    if (!visible) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void getPermission();
+    });
+    return () => sub.remove();
+  }, [visible, getPermission]);
 
   const askPermission = useCallback(async () => {
     setScanError(null);
@@ -77,15 +124,21 @@ export function QrScannerModal({
 
   useEffect(() => {
     if (
-    visible &&
-    permission &&
-    !permission.granted &&
-    permission.canAskAgain &&
-    !requestedRef.current)
+    !visible ||
+    !permission ||
+    permission.granted ||
+    !permission.canAskAgain ||
+    requestedRef.current)
     {
-      requestedRef.current = true;
-      void askPermission();
+      return;
     }
+    requestedRef.current = true;
+    // Pequeña espera para que el Modal termine de montarse en Android antes
+    // de lanzar el diálogo nativo de permiso de cámara.
+    const timer = setTimeout(() => {
+      void askPermission();
+    }, 250);
+    return () => clearTimeout(timer);
   }, [visible, permission, askPermission]);
 
   const handleScanned = useCallback(
@@ -102,6 +155,48 @@ export function QrScannerModal({
     },
     [onScanned]
   );
+
+  const pickFromGallery = useCallback(async () => {
+    setScanError(null);
+    setPicking(true);
+    try {
+      const picked = await DocumentPicker.getDocumentAsync({
+        type: 'image/*',
+        copyToCacheDirectory: true,
+        multiple: false
+      });
+      if (picked.canceled || !picked.assets?.[0]?.uri) return;
+      const results = await scanQrFromUri(picked.assets[0].uri);
+      const data = results.find((item) => item.data?.trim())?.data?.trim();
+      if (!data) {
+        setScanError(
+          t("No se encontró ningún código QR en la imagen seleccionada.")
+        );
+        return;
+      }
+      const error = onScanned(data);
+      setScanError(typeof error === 'string' && error ? error : null);
+    } catch (err) {
+      setScanError(
+        t("No se pudo leer el QR de la imagen: {0}", [errorMessage(err)])
+      );
+    } finally {
+      setPicking(false);
+    }
+  }, [onScanned]);
+
+  const toggleFacing = useCallback(() => {
+    setFacing((prev) => {
+      const next: CameraType = prev === 'back' ? 'front' : 'back';
+      if (next === 'front') setTorch(false);
+      return next;
+    });
+  }, []);
+
+  const toggleTorch = useCallback(() => {
+    if (facing === 'front') return;
+    setTorch((prev) => !prev);
+  }, [facing]);
 
   const granted = permission?.granted ?? false;
 
@@ -137,7 +232,8 @@ export function QrScannerModal({
           <>
               <CameraView
               style={StyleSheet.absoluteFill}
-              facing="back"
+              facing={facing}
+              enableTorch={torch && facing === 'back'}
               barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
               onBarcodeScanned={handleScanned}
             />
@@ -159,18 +255,17 @@ export function QrScannerModal({
 
                 }
                   </Text>
-                  {permission.canAskAgain ?
-              <Button
-                title={t("Permitir cámara")}
-                onPress={() => void askPermission()}
-              /> :
-
-              <Button
-                title={t("Abrir ajustes")}
-                variant="secondary"
-                onPress={() => void openSystemSettings()}
-              />
-              }
+                  <Button
+                    title={t("Permitir cámara")}
+                    onPress={() => void askPermission()}
+                  />
+                  {!permission.canAskAgain ?
+                  <Button
+                    title={t("Abrir ajustes")}
+                    variant="secondary"
+                    onPress={() => void openSystemSettings()}
+                  /> :
+                  null}
                 </> :
 
             <Text style={styles.permissionText}>{t("Comprobando permiso de cámara…")}
@@ -188,6 +283,73 @@ export function QrScannerModal({
             onDismiss={() => setScanError(null)}
           /> :
           null}
+          <View style={styles.controlsRow}>
+            {granted ?
+            <>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    torch ? t("Desactivar flash") : t("Activar flash")
+                  }
+                  accessibilityState={{ selected: torch, disabled: facing === 'front' }}
+                  disabled={facing === 'front'}
+                  onPress={toggleTorch}
+                  style={({ pressed }) => [
+                    styles.controlButton,
+                    torch && styles.controlButtonActive,
+                    pressed && styles.pressed,
+                    facing === 'front' && styles.disabled
+                  ]}
+                >
+                  <Icon
+                    name={torch ? 'flash' : 'flash-outline'}
+                    size={18}
+                    color={colors.primary}
+                  />
+                  <Text style={styles.controlButtonText} numberOfLines={1}>
+                    {t("Flash")}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("Cambiar de cámara")}
+                  onPress={toggleFacing}
+                  style={({ pressed }) => [
+                    styles.controlButton,
+                    pressed && styles.pressed
+                  ]}
+                >
+                  <Icon
+                    name="camera-reverse-outline"
+                    size={18}
+                    color={colors.primary}
+                  />
+                  <Text style={styles.controlButtonText} numberOfLines={1}>
+                    {t("Girar")}
+                  </Text>
+                </Pressable>
+              </> :
+            null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("Elegir QR de galería")}
+              disabled={picking}
+              onPress={() => void pickFromGallery()}
+              style={({ pressed }) => [
+                styles.controlButton,
+                pressed && styles.pressed,
+                picking && styles.disabled
+              ]}
+            >
+              {picking ?
+              <ActivityIndicator size="small" color={colors.primary} /> :
+              <Icon name="images-outline" size={18} color={colors.primary} />
+              }
+              <Text style={styles.controlButtonText} numberOfLines={1}>
+                {granted ? t("Galería") : t("Elegir QR de galería")}
+              </Text>
+            </Pressable>
+          </View>
           <Text style={styles.hint}>
             {hint ?? t("Apunta la cámara al código QR. Solo se leen códigos QR.")}
           </Text>
@@ -267,6 +429,35 @@ StyleSheet.create({
   footer: {
     padding: spacing.md,
     gap: spacing.sm
+  },
+  controlsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm
+  },
+  controlButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: 46,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: spacing.sm
+  },
+  controlButtonActive: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primary
+  },
+  controlButtonText: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: '700'
+  },
+  disabled: {
+    opacity: 0.5
   },
   hint: {
     color: colors.textMuted,
