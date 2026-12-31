@@ -14,7 +14,7 @@ import {
   useCameraPermissions,
   type BarcodeScanningResult } from
 'expo-camera';
-import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
 import { Button, ErrorBanner } from './ui';
 import { Icon } from './Icon';
 import { radius, spacing, type ThemeColors } from '../constants/theme';
@@ -111,10 +111,10 @@ export function QrScannerModal({
     setScanError(null);
     setPicking(true);
     try {
-      const picked = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: false,
-        quality: 1
+      const picked = await DocumentPicker.getDocumentAsync({
+        type: 'image/*',
+        copyToCacheDirectory: true,
+        multiple: false
       });
       if (picked.canceled || !picked.assets?.[0]?.uri) return;
       const results = await scanFromURLAsync(picked.assets[0].uri, ['qr']);

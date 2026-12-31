@@ -32,14 +32,6 @@
           "recordAudioAndroid": false
         }
       ],
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "CanoArk accede a tus fotos solo para leer el código QR de la imagen que elijas.",
-          "cameraPermission": false,
-          "microphonePermission": false
-        }
-      ],
       "expo-sqlite",
       [
         "expo-splash-screen",
