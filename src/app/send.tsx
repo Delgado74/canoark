@@ -23,7 +23,7 @@ import { HelpTip } from '../components/HelpTip';
 import { Icon } from '../components/Icon';
 import { useAssetInfo } from '../hooks/useAssetInfo';
 import { useWallet } from '../hooks/useWallet';
-import { usePreferences } from '../hooks/usePreferences';
+import { useFiatPrices, usePreferences } from '../hooks/usePreferences';
 import { bareAssetId } from '../lib/arkade/assetInfo';
 import { formatUnits, parseUnits } from '../lib/arkade/assets';
 import type { CollaborativeExitPlan } from '../lib/arkade/offboard';
@@ -112,7 +112,8 @@ export default function SendScreen() {
     refresh,
     network
   } = useWallet();
-  const { formatBitcoin, formatFiatValue, preferences } = usePreferences();
+  const { formatBitcoin, preferences } = usePreferences();
+  const { formatFiatValue } = useFiatPrices();
   const params = useLocalSearchParams<{assetId?: string;}>();
   const assetId =
   typeof params.assetId === 'string' && params.assetId ?

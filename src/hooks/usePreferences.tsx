@@ -33,7 +33,6 @@ import { setLanguage as setActiveLanguage, type Language } from '../lib/i18n';
 type PreferencesContextValue = {
   preferences: Preferences;
   loaded: boolean;
-  prices: FiatPrices;
   setUnit: (unit: BitcoinUnit) => void;
   setCurrency: (currency: FiatCurrency) => void;
   setTheme: (theme: ThemeName) => void;
@@ -47,11 +46,16 @@ type PreferencesContextValue = {
     value: string;
     unit: string;
   };
+};
+
+type FiatPricesContextValue = {
+  prices: FiatPrices;
   /** Importe en la moneda fiat elegida (o BTC si así se seleccionó). */
   formatFiatValue: (sats: number | null | undefined) => string;
 };
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
+const FiatPricesContext = createContext<FiatPricesContextValue | null>(null);
 
 const PRICE_REFRESH_MS = 5 * 60 * 1000;
 
@@ -171,7 +175,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     () => ({
       preferences,
       loaded,
-      prices,
       setUnit,
       setCurrency,
       setTheme,
@@ -180,12 +183,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       toggleHaptics,
       formatBitcoin,
       bitcoinParts,
-      formatFiatValue,
     }),
     [
       preferences,
       loaded,
-      prices,
       setUnit,
       setCurrency,
       setTheme,
@@ -194,13 +195,22 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       toggleHaptics,
       formatBitcoin,
       bitcoinParts,
-      formatFiatValue,
     ]
+  );
+
+  const fiatValue = useMemo<FiatPricesContextValue>(
+    () => ({
+      prices,
+      formatFiatValue,
+    }),
+    [prices, formatFiatValue]
   );
 
   return (
     <PreferencesContext.Provider value={value}>
-      {children}
+      <FiatPricesContext.Provider value={fiatValue}>
+        {children}
+      </FiatPricesContext.Provider>
     </PreferencesContext.Provider>
   );
 }
@@ -210,6 +220,16 @@ export function usePreferences(): PreferencesContextValue {
   if (!context) {
     throw new Error(
       'usePreferences debe usarse dentro de PreferencesProvider.'
+    );
+  }
+  return context;
+}
+
+export function useFiatPrices(): FiatPricesContextValue {
+  const context = useContext(FiatPricesContext);
+  if (!context) {
+    throw new Error(
+      'useFiatPrices debe usarse dentro de PreferencesProvider.'
     );
   }
   return context;

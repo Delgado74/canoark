@@ -1179,7 +1179,10 @@ export const translations: {
   "Contraseña guardada en este dispositivo": "Password saved on this device",
   "Escribir otra contraseña": "Enter another password",
   "Máx": "Max",
-  "Equivalente aprox.": "Approx. value"
+  "Equivalente aprox.": "Approx. value",
+  "Buscar por nota, TXID o importe": "Search by note, TXID or amount",
+  "Limpiar búsqueda": "Clear search",
+  "No hay movimientos que coincidan con tu búsqueda.": "No transactions match your search."
 },
   pt: {
   ", incluidos {0} sats de polvo": ", incluindo {0} sats de poeira",
@@ -2354,6 +2357,9 @@ export const translations: {
   "Contraseña guardada en este dispositivo": "Senha salva neste dispositivo",
   "Escribir otra contraseña": "Digitar outra senha",
   "Máx": "Máx",
-  "Equivalente aprox.": "Valor aprox."
+  "Equivalente aprox.": "Valor aprox.",
+  "Buscar por nota, TXID o importe": "Buscar por nota, TXID ou valor",
+  "Limpiar búsqueda": "Limpar busca",
+  "No hay movimientos que coincidan con tu búsqueda.": "Nenhuma movimentação corresponde à sua busca."
 },
 };

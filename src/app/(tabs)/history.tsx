@@ -1,5 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
-import { SectionList, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  SectionList,
+  StyleSheet,
+  Text,
+  TextInput,
+  View } from
+'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import type { ArkTransaction } from '@arkade-os/sdk';
@@ -10,6 +17,7 @@ import {
   Segmented,
   Title } from
 '../../components/ui';
+import { Icon } from '../../components/Icon';
 import { radius, spacing, type ThemeColors } from '../../constants/theme';
 import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
@@ -21,7 +29,9 @@ import { errorMessage, formatSats } from '../../lib/format';
 import { CashMovementRow } from '../../components/CashMovementRow';
 import {
   listCashTokens,
-  type SavedCashToken } from
+  listTransactionNotes,
+  type SavedCashToken,
+  type TransactionNote } from
 '../../lib/storage/appData';import { getLocale, t } from "../../lib/i18n";
 
 type Filter = 'all' | 'received' | 'sent';
@@ -115,12 +125,19 @@ export default function HistoryScreen() {
   const { colors, styles } = useThemedStyles(createStyles);
   const { history, refresh, refreshing } = useWallet();
   const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
   const [cashTokens, setCashTokens] = useState<SavedCashToken[]>([]);
+  const [notes, setNotes] = useState<TransactionNote[]>([]);
   const [cashError, setCashError] = useState<string | null>(null);
 
-  const loadCash = useCallback(async () => {
+  const loadLocalData = useCallback(async () => {
     try {
-      setCashTokens(await listCashTokens());
+      const [tokens, savedNotes] = await Promise.all([
+        listCashTokens(),
+        listTransactionNotes().catch(() => [] as TransactionNote[])
+      ]);
+      setCashTokens(tokens);
+      setNotes(savedNotes);
       setCashError(null);
     } catch (err) {
       // El historial del SDK sigue disponible aunque falle la base local,
@@ -133,13 +150,13 @@ export default function HistoryScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      void loadCash();
-    }, [loadCash])
+      void loadLocalData();
+    }, [loadLocalData])
   );
 
   const handleRefresh = useCallback(async () => {
-    await Promise.all([refresh(), loadCash()]);
-  }, [refresh, loadCash]);
+    await Promise.all([refresh(), loadLocalData()]);
+  }, [refresh, loadLocalData]);
 
   const entries = useMemo<HistoryEntry[]>(() => {
     const knownTxids = new Set<string>();
@@ -173,15 +190,84 @@ export default function HistoryScreen() {
     return result;
   }, [history, cashTokens]);
 
-  const filtered = useMemo(
+  const notesByKey = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of notes) {
+      if (!map.has(item.key)) map.set(item.key, item.note.toLowerCase());
+    }
+    return map;
+  }, [notes]);
+
+  const fallbackNotes = useMemo(
     () =>
-    entries.filter((entry) => {
-      if (filter === 'received') return entry.type === 'RECEIVED';
-      if (filter === 'sent') return entry.type === 'SENT';
-      return true;
-    }),
-    [entries, filter]
+      notes.filter(
+        (item) => item.key.startsWith('invoice:') || item.key.startsWith('swap:')
+      ),
+    [notes]
   );
+
+  const trimmedQuery = query.trim().toLowerCase();
+
+  const filtered = useMemo(() => {
+    const normalizedDigits = trimmedQuery.replace(/[,.\s]/g, '');
+    const NOTE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+    return entries.filter((entry) => {
+      if (filter === 'received' && entry.type !== 'RECEIVED') return false;
+      if (filter === 'sent' && entry.type !== 'SENT') return false;
+      if (!trimmedQuery) return true;
+
+      const amount =
+        entry.kind === 'tx'
+          ? Math.abs(entry.tx.amount)
+          : Math.abs(entry.cash.amount);
+      const amountRaw = String(Math.round(amount));
+      const amountFormatted = formatSats(amount).toLowerCase();
+      if (
+        amountRaw.includes(trimmedQuery) ||
+        amountFormatted.includes(trimmedQuery) ||
+        (normalizedDigits.length > 0 && amountRaw.includes(normalizedDigits))
+      ) {
+        return true;
+      }
+
+      if (entry.kind === 'cash') {
+        if (entry.cash.txid.toLowerCase().includes(trimmedQuery)) return true;
+        if (entry.cash.label.toLowerCase().includes(trimmedQuery)) return true;
+        if (entry.cash.entry.note?.toLowerCase().includes(trimmedQuery)) {
+          return true;
+        }
+        return false;
+      }
+
+      const txKeys = [
+        entry.tx.key.arkTxid,
+        entry.tx.key.boardingTxid,
+        entry.tx.key.commitmentTxid
+      ].filter((id): id is string => Boolean(id));
+
+      for (const id of txKeys) {
+        if (id.toLowerCase().includes(trimmedQuery)) return true;
+        const noteText = notesByKey.get(id);
+        if (noteText && noteText.includes(trimmedQuery)) return true;
+      }
+
+      const dir = entry.type === 'RECEIVED' ? 'received' : 'sent';
+      const rounded = Math.round(amount);
+      for (const item of fallbackNotes) {
+        if (
+          item.direction === dir &&
+          item.amount === rounded &&
+          Math.abs(item.createdAt - entry.createdAt) <= NOTE_WINDOW_MS &&
+          item.note.toLowerCase().includes(trimmedQuery)
+        ) {
+          return true;
+        }
+      }
+
+      return false;
+    });
+  }, [entries, filter, trimmedQuery, notesByKey, fallbackNotes]);
 
   const sections = useMemo<HistorySection[]>(() => {
     const map = new Map<string, HistorySection>();
@@ -286,6 +372,35 @@ export default function HistoryScreen() {
       }
     />
 
+      {entries.length > 0 ?
+    <View style={styles.searchBox}>
+          <Icon name="search-outline" size={18} color={colors.textMuted} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t("Buscar por nota, TXID o importe")}
+            placeholderTextColor={colors.textMuted}
+            selectionColor={colors.primary}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            accessibilityLabel={t("Buscar por nota, TXID o importe")}
+            style={styles.searchInput}
+          />
+          {query.length > 0 ?
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("Limpiar búsqueda")}
+            onPress={() => setQuery('')}
+            hitSlop={8}
+            style={({ pressed }) => [pressed && styles.pressed]}
+          >
+              <Icon name="close-circle" size={18} color={colors.textMuted} />
+            </Pressable> :
+          null}
+        </View> :
+    null}
+
       {cashError ? <ErrorBanner message={cashError} /> : null}
 
       {filtered.length > 0 ?
@@ -321,9 +436,11 @@ export default function HistoryScreen() {
         ListEmptyComponent={
         <Card>
             <Text style={styles.muted}>
-              {entries.length === 0 ? t("Todavía no hay movimientos en esta billetera. Cuando envíes o recibas sats aparecerán aquí.") : t("No hay movimientos con este filtro. Cambia a «Todos» para verlos.")
-
-            }
+              {entries.length === 0
+                ? t("Todavía no hay movimientos en esta billetera. Cuando envíes o recibas sats aparecerán aquí.")
+                : trimmedQuery
+                  ? t("No hay movimientos que coincidan con tu búsqueda.")
+                  : t("No hay movimientos con este filtro. Cambia a «Todos» para verlos.")}
             </Text>
           </Card>
         }
@@ -366,6 +483,26 @@ StyleSheet.create({
     color: colors.textMuted,
     fontSize: 13,
     fontWeight: '600'
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    minHeight: 44
+  },
+  searchInput: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 14,
+    paddingVertical: 10
+  },
+  pressed: {
+    opacity: 0.75
   },
   summary: {
     flexDirection: 'row',
