@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentación oficial de Arkade
+    url: https://docs.arkadeos.com
+    about: Referencia técnica del protocolo, SDK y swaps de Arkade
+  - name: Guía de contribución
+    url: https://github.com/Delgado74/canoark/blob/main/CONTRIBUTING.md
+    about: Flujo obligatorio de trabajo, reglas de i18n y pruebas

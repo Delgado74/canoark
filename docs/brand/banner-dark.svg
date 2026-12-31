@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 220" width="920" height="220" role="img" aria-label="CanoArk — La canoa que guarda tu tesoro">
+  <rect width="920" height="220" rx="24" fill="#071318"/>
+  <!-- Canoa taína + sol Bitcoin + ola turquesa -->
+  <g transform="translate(52, 42) scale(0.32)">
+    <g transform="translate(-160, -396)">
+      <path d="M 412 540 A 100 100 0 0 1 612 540 Z" fill="#F7931A"/>
+      <path d="M 214 442 C 340 560 684 560 810 442 C 770 700 254 700 214 442 Z" fill="#E8A33D"/>
+      <path d="M 238 468 C 352 584 672 584 786 468" fill="none" stroke="#C9822E" stroke-width="10" stroke-linecap="round"/>
+      <path d="M 230 680 Q 286 646 342 680 T 456 680 T 569 680 T 682 680 T 794 680" fill="none" stroke="#1EC8B8" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+  <!-- Wordmark Cano + A taína + rk -->
+  <text x="310" y="122" fill="#F5EFE6" font-family="'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="86" font-weight="700" letter-spacing="-2">Cano</text>
+  <g transform="translate(534, 48) scale(0.215)">
+    <polygon points="141.0,-9.4 182.0,9.4 20.5,361.4 -20.5,342.6" fill="#E8A33D"/>
+    <polygon points="141.0,9.4 182.0,-9.4 343.5,342.6 302.5,361.4" fill="#E8A33D"/>
+    <polygon points="146.8,-22.0 176.2,-22.0 182.0,-9.4 161.5,54.0 141.0,-9.4" fill="#E8A33D"/>
+    <rect x="-8" y="246.4" width="339" height="35" rx="17.5" fill="#1EC8B8"/>
+    <ellipse cx="-8" cy="263.9" rx="26" ry="23" fill="#1EC8B8"/>
+    <ellipse cx="331" cy="263.9" rx="26" ry="23" fill="#1EC8B8"/>
+    <polygon points="161.5,56.3 142.1,98.6 180.9,98.6" fill="none" stroke="#1EC8B8" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="161.5,72.2 151.8,93.3 171.2,93.3" fill="none" stroke="#1EC8B8" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+  <text x="615" y="122" fill="#F5EFE6" font-family="'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="86" font-weight="700" letter-spacing="-2">rk</text>
+  <text x="312" y="164" fill="#9DB4BC" font-family="'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="500">La canoa que guarda tu tesoro · Billetera Arkade sin custodia</text>
+</svg>
