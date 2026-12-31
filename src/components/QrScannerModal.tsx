@@ -10,11 +10,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   CameraView,
+  scanFromURLAsync,
   useCameraPermissions,
   type BarcodeScanningResult } from
 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
 import { Button, ErrorBanner } from './ui';
-import { spacing, type ThemeColors } from '../constants/theme';
+import { Icon } from './Icon';
+import { radius, spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { errorMessage } from '../lib/format';
 
@@ -39,6 +42,7 @@ export function QrScannerModal({
   const { colors, styles } = useThemedStyles(createStyles);
   const [permission, requestPermission] = useCameraPermissions();
   const [scanError, setScanError] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
   const lastScanRef = useRef<{data: string;at: number;} | null>(null);
   const requestedRef = useRef(false);
 
@@ -102,6 +106,35 @@ export function QrScannerModal({
     },
     [onScanned]
   );
+
+  const pickFromGallery = useCallback(async () => {
+    setScanError(null);
+    setPicking(true);
+    try {
+      const picked = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: false,
+        quality: 1
+      });
+      if (picked.canceled || !picked.assets?.[0]?.uri) return;
+      const results = await scanFromURLAsync(picked.assets[0].uri, ['qr']);
+      const data = results.find((item) => item.data?.trim())?.data?.trim();
+      if (!data) {
+        setScanError(
+          t("No se encontró ningún código QR en la imagen seleccionada.")
+        );
+        return;
+      }
+      const error = onScanned(data);
+      setScanError(typeof error === 'string' && error ? error : null);
+    } catch (err) {
+      setScanError(
+        t("No se pudo leer el QR de la imagen: {0}", [errorMessage(err)])
+      );
+    } finally {
+      setPicking(false);
+    }
+  }, [onScanned]);
 
   const granted = permission?.granted ?? false;
 
@@ -188,6 +221,22 @@ export function QrScannerModal({
             onDismiss={() => setScanError(null)}
           /> :
           null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("Elegir QR de galería")}
+            disabled={picking}
+            onPress={() => void pickFromGallery()}
+            style={({ pressed }) => [
+              styles.galleryButton,
+              pressed && styles.pressed,
+              picking && styles.disabled
+            ]}
+          >
+            <Icon name="images-outline" size={18} color={colors.primary} />
+            <Text style={styles.galleryButtonText}>
+              {t("Elegir QR de galería")}
+            </Text>
+          </Pressable>
           <Text style={styles.hint}>
             {hint ?? t("Apunta la cámara al código QR. Solo se leen códigos QR.")}
           </Text>
@@ -267,6 +316,26 @@ StyleSheet.create({
   footer: {
     padding: spacing.md,
     gap: spacing.sm
+  },
+  galleryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: 46,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: spacing.md
+  },
+  galleryButtonText: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: '700'
+  },
+  disabled: {
+    opacity: 0.5
   },
   hint: {
     color: colors.textMuted,

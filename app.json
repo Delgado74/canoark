@@ -28,8 +28,16 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "CanoArk usa la cámara para escanear el QR de un vale.",
+          "cameraPermission": "CanoArk usa la cámara para escanear códigos QR de pagos y vales.",
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "CanoArk accede a tus fotos solo para leer el código QR de la imagen que elijas.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       "expo-sqlite",
