@@ -1,0 +1,26 @@
+name: Propuesta de mejora
+description: Sugiere una nueva función o mejora visual/UX para CanoArk
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema o necesidad
+      description: ¿Qué problema resuelve o qué flujo quieres mejorar?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Solución propuesta
+      description: Describe el comportamiento esperado y dónde encajaría en la app.
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Consideraciones adicionales (opcional)
+      description: Impacto en tema claro/oscuro, traducciones (es/en/pt), permisos o red.

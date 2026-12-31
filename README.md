@@ -1,101 +1,171 @@
-# CanoArk
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/banner-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/brand/banner-light.svg" />
+    <img alt="CanoArk — La canoa que guarda tu tesoro" src="docs/brand/banner-dark.svg" width="100%" />
+  </picture>
+</p>
 
-Billetera Android de [Arkade](https://docs.arkadeos.com) con Expo, React Native y `@arkade-os/sdk`.
+<p align="center">
+  <strong>Canoa + Ark</strong> · Billetera Android sin custodia para <a href="https://docs.arkadeos.com">Arkade</a>, Bitcoin y Lightning, con identidad caribeña.
+</p>
 
-- Pagos instantáneos dentro de Arkade.
-- Envío y recepción de activos Arkade (Arkade Assets) entre billeteras.
-- Vales al portador: emite un vale desde tu saldo Arkade, compártelo por QR o token y reclámalo pegando el token o escaneando su QR con la cámara. Conserva estado real, TXID e historial de emitidos y reclamados.
-- Pagos Lightning vía solvers: factura BOLT11 o Lightning Address (se resuelve a BOLT11 con LNURL-pay).
-- Envíos a direcciones Bitcoin desde la app por salida colaborativa (`wallet.settle`): el operador participa en la liquidación y no interviene un solver. El destino puede ser cualquier dirección Bitcoin, no solo una dirección propia.
-- Recepción onchain por boarding: se deposita en la dirección de boarding y el operador liquida el depósito; no interviene un solver.
-- Arkade Intents también define pagos onchain dirigidos con solver: el usuario paga desde su saldo Arkade y el solver aporta el BTC onchain que el cliente reclama para el destinatario. Esta ruta está disponible en Mutinynet y es distinta del envío que hoy ofrece la app.
-- Recepción Lightning con factura o Lightning Address (LNURL).
-- Aviso a pantalla completa cuando entra un pago (Arkade, Lightning u onchain).
-- Mnemónica cifrada con una contraseña local (PBKDF2 + XChaCha20-Poly1305) y Android Keystore; estado en SQLite. Con **Recordar contraseña**, al reabrir se autorrellena y se desbloquea con un solo botón; si se desmarca, se avisa y deja de guardarse.
-- Tema oscuro y tema claro seleccionables en **Configuración → Pantalla → Tema** (se guarda en el dispositivo).
-- Sin EAS Build: APK local con Gradle o GitHub Actions.
+<p align="center">
+  <img alt="Platform Android" src="https://img.shields.io/badge/Android-APK-1EC8B8?style=flat-square&logo=android&logoColor=071318" />
+  <img alt="Expo 58" src="https://img.shields.io/badge/Expo-58-071318?style=flat-square&logo=expo&logoColor=F5EFE6" />
+  <img alt="Arkade SDK" src="https://img.shields.io/badge/Arkade%20SDK-0.5.25-F7931A?style=flat-square" />
+  <img alt="Idiomas" src="https://img.shields.io/badge/i18n-ES%20%7C%20EN%20%7C%20PT-E8A33D?style=flat-square" />
+</p>
 
-## Qué leer según la tarea
+---
 
-| Tarea | Archivo |
+## ¿Qué es CanoArk?
+
+**CanoArk** une dos ideas: la **canoa taína** del Caribe (navegación ligera, cercana y soberana) y el **arca (Ark)** de [Arkade](https://docs.arkadeos.com), el protocolo de Bitcoin que permite mover sats al instante mediante salidas virtuales sin ceder la custodia de tus llaves.
+
+Tus 12 palabras viven cifradas únicamente en tu teléfono (PBKDF2 + XChaCha20-Poly1305 sobre Android Keystore) y nunca salen del dispositivo.
+
+---
+
+## Capturas
+
+| Billetera (Noche Caribeña) | Billetera (Arena y Mar) | Recibir |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/wallet-dark.jpeg" width="230" alt="Billetera en tema oscuro Noche Caribeña" /> | <img src="docs/screenshots/wallet-light.jpeg" width="230" alt="Billetera en tema claro Arena y Mar" /> | <img src="docs/screenshots/receive-dark.jpeg" width="230" alt="Pantalla Recibir en Arkade" /> |
+
+| Enviar | Historial con búsqueda | Vales al portador |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/send-dark.jpeg" width="230" alt="Pantalla Enviar" /> | <img src="docs/screenshots/history-light.jpeg" width="230" alt="Historial con barra de búsqueda" /> | <img src="docs/screenshots/vouchers-light.jpeg" width="230" alt="Vales al portador" /> |
+
+---
+
+## Funcionalidades reales
+
+### Pagos y liquidez
+- **Pagos Arkade instantáneos:** envía y recibe sats dentro de Arkade sin esperar confirmaciones de Bitcoin.
+- **Lightning Network vía solvers:** paga facturas BOLT11 y Lightning Address (`usuario@dominio` por LNURL-pay), recibe facturas Lightning y registra tu propia **Lightning Address** (con sesión SSE en primer plano y fallback offline a tu dirección Arkade).
+- **Bitcoin onchain:**
+  - **Depósito (boarding):** recibe BTC en tu dirección de boarding y el operador lo liquida a tu saldo Arkade.
+  - **Salida colaborativa (`Enviar`):** envía a cualquier dirección Bitcoin con liquidación coordinada por el operador (`wallet.settle`), sin solver.
+  - **Corredor por solver (`Swap → BTC → onchain`):** envío onchain mediante Arkade Intent (`unified-htlc-v1`) en Mutinynet y mainnet.
+  - **Swap BTC / USD:** cambio entre BTC y activos estables publicados por solvers (Mutinynet).
+- **Arkade Assets:** emite, recibe, consulta saldo y envía activos Arkade junto a sus sats de portador.
+- **Vales al portador:** emite un vale desde tu saldo Arkade, compártelo como QR o token y reclámalo pegando o escaneando su QR. Guarda estado real, TXID e historial cifrados en el dispositivo.
+
+### Uso diario, QR y personalización
+- **Escáner QR directo desde Billetera:** botón **Escanear** junto a *Recibir*, *Swap* y *Enviar* que detecta automáticamente destinos de pago (Arkade, Lightning, Lightning Address, onchain/BIP21) o vales al portador.
+- **Escáner completo:** cámara con **Flash**, **Girar cámara** y **Galería** (lector de QR desde imágenes/archivos del sistema sin permisos extra).
+- **Importes rápidos y fiat en vivo:** chips `25%`, `50%` y `Máx` al enviar, y equivalente fiat en tiempo real en Billetera, Enviar, Recibir y detalle de transacción (USD, EUR, CUP, BRL, GBP, CHF, CNY, JPY o BTC; unidad `BTC`, `sats` o `₿` BIP177).
+- **Historial con búsqueda y notas:** filtra por *Todos / Recibidos / Enviados*, busca por **nota**, **TXID** o **importe**, edita notas locales y abre cada TXID en el explorador.
+- **Temas e idiomas:** tema oscuro **Noche Caribeña** y claro **Arena y Mar**; interfaz localizada en **Español, Inglés y Portugués**.
+
+### Seguridad y custodia
+- **Semilla cifrada en reposo:** 12 palabras BIP39 protegidas por contraseña (≥ 10 caracteres) con PBKDF2-HMAC-SHA256 (210,000 iteraciones) + XChaCha20-Poly1305 en `expo-secure-store` (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`).
+- **Desbloqueo flexible:** contraseña manual, biometría fuerte (Class 3) o contraseña recordada en el Keystore del dispositivo (incluye Android 10).
+- **Bloqueo configurable en segundo plano:** `2 min`, `5 min`, `10 min`, `1 h`, `6 h`, `12 h` o `24 h`, respetando el plazo elegido incluso si Android cierra el proceso en segundo plano; bloquear manualmente revoca la sesión al instante.
+- **Control avanzado:** inspección de salidas virtuales, recuperación de polvo/subdust, consolidación, consulta de solvers y preparación/ejecución de **salida unilateral** (unilateral exit).
+
+---
+
+## Descarga (Releases en GitHub)
+
+En la sección **[Releases](../../releases)** se publican los APKs firmados en tres variantes (junto a `SHA256SUMS.txt` para verificar su huella):
+
+| Archivo | Para qué dispositivo |
 | --- | --- |
-| Contexto y decisiones del proyecto (versiones, gotchas, flujos) | [`AGENTS.md`](AGENTS.md) |
-| APIs, términos y redes de Arkade | skill de Arkade + MCP `arkade-docs` |
-| Compilar, firmar, CI, troubleshooting | [`AGENTS.md`](AGENTS.md#build-local-sin-eas) |
+| `canoark-<red>-vX.Y.Z-arm64-v8a.apk` | **Recomendado** para la mayoría de móviles Android modernos (64 bits) |
+| `canoark-<red>-vX.Y.Z-armeabi-v7a.apk` | Móviles Android más antiguos de 32 bits |
+| `canoark-<red>-vX.Y.Z-universal.apk` | Compatible con ambas arquitecturas (mayor tamaño) |
 
-Si hay conflicto: doc oficial de Arkade gana para APIs; `AGENTS.md` gana para decisiones del proyecto.
+---
 
-Para distinguir las dos formas de enviar a una dirección Bitcoin, consulta [Pagos onchain en Arkade Intents](https://docs.arkadeos.com/intents/build/onchain.md) y [Boarding y offboarding](https://docs.arkadeos.com/wallets/advanced/boarding.md).
+## Reproducción y desarrollo local
 
-## Requisitos
+### Requisitos
+- **Node.js 22**
+- **JDK 17**
+- **Android SDK** (`ANDROID_HOME` configurado)
+- Dispositivo Android físico o emulador
 
-- Node.js 22
-- JDK 17
-- Android SDK con `ANDROID_HOME`
-- Dispositivo o emulador Android
-
-## Puesta en marcha
+### Puesta en marcha
 
 ```bash
+git clone https://github.com/Delgado74/canoark.git
+cd canoark
 npm install
-cp .env.example .env.local   # red y, si aplica, servidor LNURL
+cp .env.example .env.local   # elige red (mutinynet/mainnet) y LNURL si aplica
 npx expo prebuild --platform android --clean
 npx expo run:android
 ```
 
-`prebuild --clean` recrea `android/`. Si editas código nativo, guárdalo en un config plugin o script.
+> `android/` está en `.gitignore` y se regenera con `prebuild --clean`. Cualquier cambio nativo debe vivir en `app.json` o en un script bajo `scripts/`.
 
-## APK release
+### Variables de entorno
 
-```bash
-npm run android:release
-```
-
-Salida: `android/app/build/outputs/apk/release/app-release.apk`.
-
-Sin keystore de release, Gradle firma con el de debug (instalable, no publicable). Firma real: ver [`AGENTS.md`](AGENTS.md#firma-apk) o los secretos de GitHub Actions.
-
-## Vales al portador
-
-- **Emitir**: desde **Enviar** sin dirección de destino («Emitir un vale») o desde **Configuración → Vales → Emitir**. Se puede emitir cualquier entero positivo; si el importe queda por debajo del dust del operador se avisa, pero no se bloquea.
-- **Reclamar**: desde **Recibir → Reclamar vale** o **Configuración → Vales → Reclamar**, pegando el token o pulsando **Escanear QR del vale**.
-- **Detalle**: cada vale guardado abre `/cash/[id]` con su estado real, QR, copiar/compartir token, TXID de financiación/reclamo con enlace al explorador, y reclamo o reintento en `recovering`.
-- **Privacidad**: los vales se guardan cifrados solo en este dispositivo (`canoark-app.db`); la frase de recuperación restaura la billetera y el saldo, pero no los vales ni las notas. Los estados terminales (`claimed`/`exited`) conservan el historial sin guardar el secreto.
-- **Cámara**: el escáner usa `expo-camera` solo para leer códigos QR, sin permiso de micrófono ni guardar imágenes. Además del QR de un vale, **Enviar → Escanear QR** lee direcciones Arkade, direcciones onchain, facturas Lightning, BIP21 y Lightning Address y rellena el destino (y el importe si el QR lo incluye). Al añadir o cambiar módulos nativos hay que recompilar el APK.
-
-## GitHub Actions
-
-- `.github/workflows/build-apk.yml`: APK **debug** para pruebas; solo `workflow_dispatch` o cron semanal (lunes 06:00 UTC). Artifact `canoark-debug-*` durante 7 días. No incluye el bundle de JS: para instalarlo hay que servir Metro (`adb reverse tcp:8081 tcp:8081` + `npx expo start`).
-- `.github/workflows/release-apk.yml`: APK **release firmado**; solo `workflow_dispatch` con input `network` (`mainnet`/`mutinynet`). Exige los secretos de firma, comprueba con `apksigner` que no sea clave debug y sube `canoark-<red>-v<version>-code<versionCode>-run<N>.apk` (90 días).
-- Pruebas: `npm run test:compat` (Capa 1, obligatoria): compatibilidad con los paquetes reales de Arkade y SQLite en memoria; `npm run typecheck`. La Capa 2 de regtest se lanza en PRs con etiqueta `arkade`, tags `v*` o manualmente.
-
-Recomendado si tu red tiene geobloqueos: evita 403/timeouts de `services.gradle.org` y Maven.
-
-Secretos requeridos para `release-apk.yml`: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Las vars de red son `ARKADE_NETWORK`, `LNURL_BASE_URL` y `LNURL_DOMAIN`.
-
-## Variables de entorno
-
-Se inlinean al compilar; no son secretos de ejecución.
+Se inlinean al compilar (no son secretos de ejecución):
 
 | Variable | Valores | Por defecto |
 | --- | --- | --- |
 | `EXPO_PUBLIC_ARKADE_NETWORK` | `mutinynet`, `mainnet` | `mutinynet` |
 | `EXPO_PUBLIC_LNURL_BASE_URL` | URL del servidor LNURL | vacío |
-| `EXPO_PUBLIC_LNURL_DOMAIN` | dominio de la Lightning Address | host de la URL |
+| `EXPO_PUBLIC_LNURL_DOMAIN` | Dominio de la Lightning Address | host de la URL |
 
-## Estructura
+### Verificación y tests
+
+```bash
+npm run typecheck          # TypeScript estricto (incluye tests)
+npm run test:compat        # Capa 1: SDK/swap/LNURL reales + SQLite en memoria + guard i18n y terminología
+```
+
+### Compilar APK release local
+
+```bash
+npm run android:release
+```
+
+Salida: `android/app/build/outputs/apk/release/app-release.apk`. Sin variables de firma (`ANDROID_KEYSTORE_PATH` o `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) firma con debug (útil para pruebas, no publicable). Más detalles en [`AGENTS.md`](AGENTS.md#firma-apk).
+
+---
+
+## CI y Releases en GitHub Actions
+
+- **`.github/workflows/release-apk.yml`**: compila en una sola ejecución los **3 APKs release firmados** (`universal`, `arm64-v8a`, `armeabi-v7a`) + `SHA256SUMS.txt`, verifica con `apksigner` que ninguno use clave debug, sube los artifacts y —si se indica un tag— crea el **GitHub Release** automáticamente (por defecto compilando en **`mutinynet`**).
+- **`.github/workflows/build-apk.yml`**: APK debug semanal/manual para pruebas con Metro.
+- **Capa 1 (`test:compat` + `typecheck`)**: obligatoria en cada PR.
+- **Capa 2 (`test:regtest`)**: pruebas E2E contra `ArkLabsHQ/arkade-regtest` en PRs con etiqueta `arkade`, tags `v*` o ejecución manual.
+
+---
+
+## Estructura del proyecto
 
 ```text
-src/app/                   Rutas de expo-router
-src/app/cash/[id].tsx      Detalle de un vale (QR, estado, TXID y reclamo)
-src/components/            Componentes de interfaz (incluye QrScannerModal)
-src/hooks/useWallet.tsx    Estado central de la billetera
-src/hooks/useCashTokens.ts Lista y refresco de estado de vales
-src/lib/arkade/            Identidad, cliente SDK, Lightning y vales
-src/lib/storage/           Adaptador SQLite y repositorios (notas y vales)
-src/constants/             Red y tema
+assets/                    Iconos, splash y fuentes (Space Grotesk + IBM Plex Mono)
+docs/                      Marca para README y capturas de pantalla
+scripts/                   Parches post-prebuild (firma release y splits ABI)
+src/app/                   Pantallas y rutas (expo-router)
+src/components/            UI reutilizable (BrandMark, QrScannerModal, vistas de envío…)
+src/constants/             Redes (mutinynet/mainnet) y paleta caribeña (oscuro/claro)
+src/hooks/                 WalletProvider, PreferencesProvider, tema y vales
+src/lib/arkade/            Identidad cifrada, cliente SDK, Lightning, swaps, assets y vales
+src/lib/i18n/              Diccionario completo (es/en/pt)
+src/lib/storage/           Adaptador SQLite y almacenamiento local cifrado
+test/                      Suite de compatibilidad, terminología e i18n
 ```
+
+---
+
+## Cómo contribuir
+
+¡Las contribuciones son bienvenidas! Antes de abrir un cambio, lee **[`CONTRIBUTING.md`](CONTRIBUTING.md)** y [`AGENTS.md`](AGENTS.md). En resumen:
+
+1. **Abre un issue** usando los formularios del repositorio antes de empezar.
+2. **Crea una rama** desde `main` vinculada al issue (`feat/...`, `fix/...`).
+3. **Localiza todo texto visible** con `t(...)` y añade sus traducciones `en` y `pt` (un test automático falla si falta alguna clave).
+4. **Pasa las pruebas:** `npm run typecheck` y `npm run test:compat`.
+5. **Abre un Pull Request** con `Closes #<N>` y **prueba la APK en dispositivo** antes del merge.
+
+---
 
 ## Aviso
 
-Software experimental. Mutinynet usa bitcoin de prueba. En mainnet, verifica direcciones, importes y comisiones antes de firmar. La frase de recuperación es la única forma de restaurar la billetera.
+CanoArk es software experimental. **Mutinynet** utiliza bitcoin de prueba sin valor económico. En **mainnet**, verifica siempre direcciones, importes y comisiones antes de confirmar. Tu frase de recuperación de 12 palabras es la única forma de restaurar tus fondos.
