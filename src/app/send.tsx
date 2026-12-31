@@ -112,7 +112,7 @@ export default function SendScreen() {
     refresh,
     network
   } = useWallet();
-  const { formatBitcoin } = usePreferences();
+  const { formatBitcoin, formatFiatValue, preferences } = usePreferences();
   const params = useLocalSearchParams<{assetId?: string;}>();
   const assetId =
   typeof params.assetId === 'string' && params.assetId ?
@@ -169,6 +169,17 @@ export default function SendScreen() {
   kind === 'lnurl' ||
   kind === 'lightning' && !invoiceHasAmount;
   const isArkade = kind === 'arkade';
+  const fiatPreview =
+  !assetMode && preferences.currency !== 'BTC' && amountSats > 0 ?
+  formatFiatValue(amountSats) :
+  '';
+  const amountEditable = kind !== 'lightning' || !invoiceHasAmount;
+  const applyQuickAmount = (nextValue: string) => {
+    setAmount(nextValue);
+    setOnchainQuote(null);
+    if (localError) setLocalError(null);
+    if (errorDetails) setErrorDetails(null);
+  };
   const assetAmountText =
   assetAmountAtomic !== null ?
   `${formatUnits(assetAmountAtomic, assetDecimals)} ${assetTicker}` :
@@ -623,6 +634,9 @@ export default function SendScreen() {
             `${formatSats(amountSats)} sats`
             }
           />
+          {fiatPreview ?
+          <Row label={t("Equivalente aprox.")} value={`≈ ${fiatPreview}`} /> :
+          null}
           <Row
             label={t("Comisión máxima")}
             value={
@@ -803,7 +817,7 @@ export default function SendScreen() {
           }}
           placeholder="0"
           keyboardType={assetMode ? 'decimal-pad' : 'number-pad'}
-          editable={kind !== 'lightning' || !invoiceHasAmount}
+          editable={amountEditable}
           hint={
           assetMode ?
           assetDecimals > 0 ? t("Hasta {0} decimales. Tienes {1} {2}.", [
@@ -830,6 +844,54 @@ export default function SendScreen() {
 
           }
         />
+
+        {fiatPreview ?
+        <Text style={styles.fiatPreview}>≈ {fiatPreview}</Text> :
+        null}
+
+        {amountEditable && !assetMode && balance && balance.available > 0 ?
+        <View style={styles.quickRow}>
+            {[
+          { label: '25%', value: Math.floor(balance.available * 0.25) },
+          { label: '50%', value: Math.floor(balance.available * 0.5) },
+          { label: t("Máx"), value: balance.available }].
+          filter((preset) => preset.value > 0).
+          map((preset) =>
+          <Pressable
+            key={preset.label}
+            accessibilityRole="button"
+            accessibilityLabel={preset.label}
+            onPress={() => applyQuickAmount(String(preset.value))}
+            style={({ pressed }) => [
+            styles.quickChip,
+            pressed && styles.pressed]
+            }
+          >
+                <Text style={styles.quickChipText}>{preset.label}</Text>
+              </Pressable>
+          )}
+          </View> :
+        null}
+
+        {amountEditable && assetMode && assetBalance && assetBalance.amount > 0n ?
+        <View style={styles.quickRow}>
+            <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("Máx")}
+            onPress={() =>
+            applyQuickAmount(
+              formatUnits(assetBalance.amount, assetDecimals)
+            )
+            }
+            style={({ pressed }) => [
+            styles.quickChip,
+            pressed && styles.pressed]
+            }
+          >
+              <Text style={styles.quickChipText}>{t("Máx")}</Text>
+            </Pressable>
+          </View> :
+        null}
 
         {!isArkade && !assetMode ?
         <Field
@@ -992,6 +1054,32 @@ StyleSheet.create({
   destinationActionText: {
     color: colors.primary,
     fontSize: 13,
+    fontWeight: '700'
+  },
+  fiatPreview: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: -spacing.xs
+  },
+  quickRow: {
+    flexDirection: 'row',
+    gap: spacing.sm
+  },
+  quickChip: {
+    flex: 1,
+    minHeight: 36,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm
+  },
+  quickChipText: {
+    color: colors.primary,
+    fontSize: 12,
     fontWeight: '700'
   },
   pressed: {

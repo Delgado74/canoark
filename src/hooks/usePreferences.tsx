@@ -59,8 +59,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState<Preferences>(
     DEFAULT_PREFERENCES
   );
-  // Mantiene el idioma global sincronizado antes de renderizar a los hijos.
-  setActiveLanguage(preferences.language);
   const [loaded, setLoaded] = useState(false);
   const [prices, setPrices] = useState<FiatPrices>(EMPTY_FIAT_PRICES);
   const preferencesRef = useRef(preferences);
@@ -74,6 +72,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     void (async () => {
       const stored = await loadPreferences();
       if (cancelled) return;
+      setActiveLanguage(stored.language);
       setPreferences(stored);
       setLoaded(true);
     })();
@@ -99,6 +98,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   }, [loaded, preferences.currency]);
 
   const update = useCallback((next: Preferences) => {
+    setActiveLanguage(next.language);
     preferencesRef.current = next;
     setPreferences(next);
     void savePreferences(next);

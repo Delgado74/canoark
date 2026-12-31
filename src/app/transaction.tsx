@@ -43,7 +43,7 @@ const asString = (value: ParamValue): string => {
 
 export default function TransactionDetailScreen() {
   const { colors, styles } = useThemedStyles(createStyles);
-  const { bitcoinParts } = usePreferences();
+  const { bitcoinParts, formatFiatValue, preferences } = usePreferences();
   const { network } = useWallet();
   const params = useLocalSearchParams<{
     type?: string;
@@ -145,6 +145,13 @@ export default function TransactionDetailScreen() {
               </Text> :
             null}
           </Text>
+          {preferences.currency !== 'BTC' &&
+          amount !== 0 &&
+          formatFiatValue(Math.abs(amount)) ?
+          <Text style={styles.fiat}>
+              ≈ {formatFiatValue(Math.abs(amount))}
+            </Text> :
+          null}
         </View>
 
         <Row label={t("Estado")} value={status.label} />
@@ -256,6 +263,11 @@ StyleSheet.create({
     letterSpacing: -0.5
   },
   unit: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: '600'
+  },
+  fiat: {
     color: colors.textMuted,
     fontSize: 14,
     fontWeight: '600'

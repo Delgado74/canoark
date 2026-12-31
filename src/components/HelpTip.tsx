@@ -108,7 +108,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     backdrop: {
       flex: 1,
-      backgroundColor: 'rgba(0, 0, 0, 0.55)',
+      backgroundColor: colors.scrim,
       alignItems: 'center',
       justifyContent: 'center',
       padding: spacing.lg
