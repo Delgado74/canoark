@@ -2,6 +2,16 @@
 
 Fuentes: APIs/términos Arkade → skill + MCP `arkade-docs`. Este archivo → decisiones del proyecto. Conflicto de API: gana doc oficial. Conflicto de decisión: gana este archivo.
 
+## Flujo de trabajo (obligatorio para toda implementación)
+1. **Crear issue** en GitHub describiendo el cambio o mejora antes de empezar.
+2. **Crear rama** desde `main` (enlazada al issue, p. ej. `feat/...` o `fix/...`).
+3. **Implementar y verificar** (`npm run typecheck`, `npm run test:compat` y traducciones `en`/`pt`).
+4. **Crear Pull Request** contra `main` referenciando el issue (`Closes #<N>`).
+5. **Probar la APK** antes de hacer merge; solo se mergea a `main` tras validar la APK en dispositivo.
+
+## Internacionalización (i18n)
+- Todo texto visible que se introduzca en una nueva función, pantalla, diálogo, error o etiqueta de accesibilidad **debe** envolverse con `t(...)` (`src/lib/i18n.ts`) usando español como clave de origen, y añadir sus traducciones correspondientes para `en` y `pt` en `src/lib/i18n/translations.ts` en el mismo cambio. No dejar textos visibles hardcodeados ni claves `t(...)` sin entrada en `en` y `pt`.
+
 ## Versiones (no cambiar sin verificar peer)
 - Expo 58 (`expo@~58.1.3`, `expo-router@~58.1.1`, `react-native-screens~4.31.0`, `expo-camera@~58.0.15`), RN 0.88.2, React 19.3.1 (pin intencional; `expo install --check` pedirá 19.3.0)
 - `@arkade-os/sdk` 0.5.25, `@arkade-os/swap` 0.1.27, `@arkade-os/lnurl-client` 0.9.4
@@ -178,9 +188,6 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 
 ## Formato de números
 - Coma para los miles y punto para los decimales: `1,000`, `10,000`, `2.50 USD`, `45.25 CUP`. Aplica a `formatSats`, `formatBtc`, `formatUnits`, `formatFiat` y a los ejemplos de la UI; `satsFromInput` y `parseUnits` aceptan coma de miles (`1,000.50`) y punto decimal, y rechazan comas mal agrupadas.
-
-## Internacionalización (i18n)
-- Todo texto visible que se introduzca en una nueva función, pantalla, diálogo, error o etiqueta de accesibilidad **debe** envolverse con `t(...)` (`src/lib/i18n.ts`) usando español como clave de origen, y añadir sus traducciones correspondientes para `en` y `pt` en `src/lib/i18n/translations.ts` en el mismo cambio. No dejar textos visibles hardcodeados ni claves `t(...)` sin entrada en `en` y `pt`.
 
 ## Notas y explorador
 - `send` y la factura Lightning aceptan una nota opcional; se guarda en `canoark-app.db` con `saveTransactionNote({key,note,direction,amount,createdAt})`.
