@@ -16,7 +16,7 @@ import {
 import { spacing, type ThemeColors } from '../../constants/theme';
 import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
-import { usePreferences } from '../../hooks/usePreferences';
+import { useFiatPrices, usePreferences } from '../../hooks/usePreferences';
 import { formatSats } from '../../lib/format';
 import { Icon, type IconName } from '../../components/Icon';
 import { AssetBalances } from '../../components/AssetBalances';
@@ -63,7 +63,8 @@ export default function WalletScreen() {
     syncWarning,
     walletMode
   } = useWallet();
-  const { bitcoinParts, formatFiatValue, preferences } = usePreferences();
+  const { bitcoinParts, preferences } = usePreferences();
+  const { formatFiatValue } = useFiatPrices();
   /*
    * El subdust recibido no es gastable suelto (`available`), pero sí es dinero
    * de la wallet: se muestra sumado en el total y se discrimina en el desglose.

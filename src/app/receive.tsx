@@ -32,7 +32,7 @@ import { HelpTip } from '../components/HelpTip';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
-import { usePreferences } from '../hooks/usePreferences';
+import { useFiatPrices, usePreferences } from '../hooks/usePreferences';
 import { useWallet } from '../hooks/useWallet';
 import { bareAssetId, shortAssetId } from '../lib/arkade/assetInfo';
 import { getLnurlConfig, loadLightningAddress } from '../lib/arkade/lightning';
@@ -108,7 +108,8 @@ export default function ReceiveScreen() {
     network
   } = useWallet();
   const { width } = useWindowDimensions();
-  const { formatFiatValue, preferences } = usePreferences();
+  const { preferences } = usePreferences();
+  const { formatFiatValue } = useFiatPrices();
   const lnurlConfig = getLnurlConfig();
   const params = useLocalSearchParams<{tab?: string;assetId?: string;}>();
   const initialTab: ReceiveTab =

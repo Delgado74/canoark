@@ -9,6 +9,7 @@ import {
   findCashTokenById,
   findTransactionNote,
   listCashTokens,
+  listTransactionNotes,
   markCashClaimed,
   saveCashToken,
   saveTransactionNote,
@@ -50,6 +51,11 @@ describe('appData (notas y vales cifrados en reposo)', () => {
       createdAt: now,
     });
     expect(found?.note).toBe('Cena con amigos');
+
+    const allNotes = await listTransactionNotes();
+    expect(allNotes).toHaveLength(1);
+    expect(allNotes[0]?.key).toBe('tx-abc');
+    expect(allNotes[0]?.note).toBe('Cena con amigos');
 
     await deleteTransactionNote('tx-abc');
     const after = await findTransactionNote({

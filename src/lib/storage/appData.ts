@@ -162,6 +162,18 @@ const toNote = (row: NoteRow): TransactionNote => ({
   updatedAt: row.updated_at
 });
 
+export async function listTransactionNotes(): Promise<TransactionNote[]> {
+  const network = ACTIVE_NETWORK.name;
+  const rows = await db().getAllAsync<NoteRow>(
+    `SELECT ref_key, note, direction, amount, created_at, updated_at
+       FROM tx_notes
+      WHERE network = ?
+      ORDER BY updated_at DESC`,
+    [network]
+  );
+  return rows.map(toNote);
+}
+
 /**
  * Busca la nota de un movimiento. Primero por sus identificadores (arkTxid,
  * boardingTxid, commitmentTxid). Si no hay, acepta una nota creada al generar

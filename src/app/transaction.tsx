@@ -18,7 +18,7 @@ import { Icon } from '../components/Icon';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
-import { usePreferences } from '../hooks/usePreferences';
+import { useFiatPrices, usePreferences } from '../hooks/usePreferences';
 import { useWallet } from '../hooks/useWallet';
 import { formatUnits } from '../lib/arkade/assets';
 import { bareAssetId, shortAssetId } from '../lib/arkade/assetInfo';
@@ -43,7 +43,8 @@ const asString = (value: ParamValue): string => {
 
 export default function TransactionDetailScreen() {
   const { colors, styles } = useThemedStyles(createStyles);
-  const { bitcoinParts, formatFiatValue, preferences } = usePreferences();
+  const { bitcoinParts, preferences } = usePreferences();
+  const { formatFiatValue } = useFiatPrices();
   const { network } = useWallet();
   const params = useLocalSearchParams<{
     type?: string;
