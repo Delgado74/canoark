@@ -1188,7 +1188,14 @@ export const translations: {
   "Elegir QR de galería": "Pick QR from gallery",
   "Escanear": "Scan",
   "Apunta a un QR de pago o vale, o elige una imagen de tu galería.": "Point at a payment or voucher QR, or pick an image from your gallery.",
-  "Ese QR no contiene una dirección, factura Lightning ni vale válido.": "That QR does not contain a valid address, Lightning invoice, or voucher."
+  "Ese QR no contiene una dirección, factura Lightning ni vale válido.": "That QR does not contain a valid address, Lightning invoice, or voucher.",
+  "No se pudo analizar la imagen a tiempo. Prueba con otra imagen.": "Could not analyze the image in time. Try another image.",
+  "Flash": "Flash",
+  "Girar": "Flip",
+  "Galería": "Gallery",
+  "Activar flash": "Turn flash on",
+  "Desactivar flash": "Turn flash off",
+  "Cambiar de cámara": "Switch camera"
 },
   pt: {
   ", incluidos {0} sats de polvo": ", incluindo {0} sats de poeira",
@@ -2372,6 +2379,13 @@ export const translations: {
   "Elegir QR de galería": "Escolher QR da galeria",
   "Escanear": "Escanear",
   "Apunta a un QR de pago o vale, o elige una imagen de tu galería.": "Aponte para um QR de pagamento ou vale, ou escolha uma imagem da sua galeria.",
-  "Ese QR no contiene una dirección, factura Lightning ni vale válido.": "Esse QR não contém um endereço, fatura Lightning ou vale válido."
+  "Ese QR no contiene una dirección, factura Lightning ni vale válido.": "Esse QR não contém um endereço, fatura Lightning ou vale válido.",
+  "No se pudo analizar la imagen a tiempo. Prueba con otra imagen.": "Não foi possível analisar a imagem a tempo. Tente outra imagem.",
+  "Flash": "Flash",
+  "Girar": "Girar",
+  "Galería": "Galeria",
+  "Activar flash": "Ativar flash",
+  "Desactivar flash": "Desativar flash",
+  "Cambiar de cámara": "Alternar câmera"
 },
 };
