@@ -38,7 +38,6 @@ type PreferencesContextValue = {
   setTheme: (theme: ThemeName) => void;
   setLanguage: (language: Language) => void;
   setAutoLockMinutes: (minutes: AutoLockMinutes) => void;
-  toggleHaptics: () => void;
   /** Importe en la unidad de bitcoin elegida (BTC / sats / ₿). */
   formatBitcoin: (sats: number | null | undefined) => string;
   /** Importe y unidad por separado, para la pantalla principal. */
@@ -136,15 +135,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     [update]
   );
 
-  const toggleHaptics = useCallback(
-    () =>
-      update({
-        ...preferencesRef.current,
-        haptics: !preferencesRef.current.haptics,
-      }),
-    [update]
-  );
-
   const formatBitcoin = useCallback(
     (sats: number | null | undefined) =>
       formatBitcoinAmount(sats, preferences.unit),
@@ -180,7 +170,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setTheme,
       setLanguage,
       setAutoLockMinutes,
-      toggleHaptics,
       formatBitcoin,
       bitcoinParts,
     }),
@@ -192,7 +181,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setTheme,
       setLanguage,
       setAutoLockMinutes,
-      toggleHaptics,
       formatBitcoin,
       bitcoinParts,
     ]

@@ -45,7 +45,6 @@ export type Preferences = {
   language: Language;
   unit: BitcoinUnit;
   currency: FiatCurrency;
-  haptics: boolean;
   autoLockMinutes: AutoLockMinutes;
 };
 
@@ -75,7 +74,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   // Arkade Wallet muestra BTC por defecto.
   unit: 'BTC',
   currency: 'USD',
-  haptics: true,
   autoLockMinutes: DEFAULT_AUTO_LOCK_MINUTES
 };
 
@@ -124,7 +122,6 @@ export async function loadPreferences(): Promise<Preferences> {
     const language = stored.get('language');
     const unit = stored.get('unit');
     const currency = stored.get('currency');
-    const haptics = stored.get('haptics');
     const autoLockMinutes = stored.get('autoLockMinutes');
     // Versión previa: el bloqueo por defecto era 5 min. Al actualizar se pasa
     // una vez a la nueva persistencia de 6 h; luego manda lo que elija el usuario.
@@ -138,10 +135,6 @@ export async function loadPreferences(): Promise<Preferences> {
       currency: isCurrency(currency) ?
       currency :
       DEFAULT_PREFERENCES.currency,
-      haptics:
-      haptics === undefined ?
-      DEFAULT_PREFERENCES.haptics :
-      haptics === 'true',
       autoLockMinutes:
       lockVersion === '2' && isAutoLockMinutes(autoLockMinutes) ?
       Number(autoLockMinutes) as AutoLockMinutes :
@@ -158,7 +151,6 @@ export async function savePreferences(preferences: Preferences): Promise<void> {
   ['language', preferences.language],
   ['unit', preferences.unit],
   ['currency', preferences.currency],
-  ['haptics', String(preferences.haptics)],
   ['autoLockMinutes', String(preferences.autoLockMinutes)],
   ['autoLockVersion', '2']];
 
