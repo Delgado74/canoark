@@ -1,6 +1,7 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { Badge, Button, Notice, Screen } from '../components/ui';
+import { BrandMark, BrandWordmark } from '../components/BrandMark';
 import { HelpTip } from '../components/HelpTip';
 import { Icon, type IconName } from '../components/Icon';
 import { spacing, type ThemeColors } from '../constants/theme';
@@ -42,15 +43,8 @@ export default function WelcomeScreen() {
   return (
     <Screen>
       <View style={styles.hero}>
-        <Image
-          source={require('../../assets/icon.png')}
-          style={styles.logo}
-          resizeMode="cover"
-          accessibilityLabel={t("Icono de CanoArk")}
-        />
-        <Text style={styles.title} accessibilityRole="header">
-          CanoArk
-        </Text>
+        <BrandMark size={88} />
+        <BrandWordmark size={28} />
         <HelpTip
           text={t("Billetera Arkade sin custodia para Bitcoin y Lightning, con tus llaves siempre en este dispositivo.")}
           title="CanoArk"

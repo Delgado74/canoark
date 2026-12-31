@@ -13,7 +13,7 @@
       "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0B0E11"
+        "backgroundColor": "#071318"
       },
       "allowBackup": false
     },
@@ -36,9 +36,19 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0B0E11",
+          "backgroundColor": "#071318",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 160
+          "imageWidth": 200
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/SpaceGrotesk.ttf",
+            "./assets/fonts/IBMPlexMono-Regular.ttf",
+            "./assets/fonts/IBMPlexMono-Medium.ttf"
+          ]
         }
       ],
       [

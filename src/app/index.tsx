@@ -1,17 +1,19 @@
 import { Redirect } from 'expo-router';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { BrandMark, BrandWordmark } from '../components/BrandMark';
 import { useWallet } from '../hooks/useWallet';
-import { spacing, type ThemeColors } from '../constants/theme';
+import { fonts, spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';import { t } from "../lib/i18n";
 
 export default function IndexScreen() {
-  const { colors, styles } = useThemedStyles(createStyles);
+  const { styles } = useThemedStyles(createStyles);
   const { status } = useWallet();
 
   if (status === 'loading') {
     return (
       <View style={styles.container}>
-        <ActivityIndicator color={colors.primary} size="large" />
+        <BrandMark size={84} rocking />
+        <BrandWordmark size={26} />
         <Text style={styles.text}>{t("Abriendo CanoArk…")}</Text>
       </View>);
 
@@ -33,6 +35,7 @@ StyleSheet.create({
   },
   text: {
     color: colors.textMuted,
+    fontFamily: fonts.sans,
     fontSize: 14
   }
 });

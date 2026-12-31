@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { router, Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
 import { useWallet, WalletProvider } from '../hooks/useWallet';
 import { PreferencesProvider } from '../hooks/usePreferences';
 import { ThemeProvider, useTheme } from '../hooks/useTheme';
@@ -56,6 +57,12 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  useFonts({
+    SpaceGrotesk: require('../../assets/fonts/SpaceGrotesk.ttf'),
+    'IBMPlexMono-Regular': require('../../assets/fonts/IBMPlexMono-Regular.ttf'),
+    'IBMPlexMono-Medium': require('../../assets/fonts/IBMPlexMono-Medium.ttf'),
+  });
+
   return (
     <PreferencesProvider>
       <ThemeProvider>
