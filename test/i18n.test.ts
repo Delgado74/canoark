@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { errorMessage } from '../src/lib/errors';
 import {
   getLanguage,
@@ -7,6 +9,7 @@ import {
   setLanguage,
   t,
 } from '../src/lib/i18n';
+import { translations } from '../src/lib/i18n/translations';
 
 afterEach(() => {
   setLanguage('es');
@@ -79,5 +82,42 @@ describe('i18n — español, inglés y portugués', () => {
     expect(errorMessage(new Error('No VTXOs found'))).toBe(
       'Nenhuma saída virtual disponível foi encontrada.'
     );
+  });
+
+  test('todas las claves literales t(...) de src/ tienen traducción en en y pt', () => {
+    const srcRoot = path.join(__dirname, '..', 'src');
+    const collect = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) return collect(full);
+        return /\.(?:ts|tsx)$/.test(entry.name) &&
+          entry.name !== 'translations.ts'
+          ? [full]
+          : [];
+      });
+
+    const literalRe =
+      /\bt\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')/g;
+    const missingEn: string[] = [];
+    const missingPt: string[] = [];
+
+    for (const file of collect(srcRoot)) {
+      const content = fs.readFileSync(file, 'utf8');
+      const rel = path.relative(path.join(__dirname, '..'), file);
+      let match: RegExpExecArray | null;
+      while ((match = literalRe.exec(content)) !== null) {
+        const raw = match[1] ?? match[2];
+        if (!raw) continue;
+        // Decodifica escapes estándar (\n, \", \', etc.) tal como los evalúa JS.
+        const key = match[1] !== undefined
+          ? (JSON.parse(`"${raw}"`) as string)
+          : raw.replace(/\\'/g, "'").replace(/\\n/g, '\n').replace(/\\\\/g, '\\');
+        if (!(key in translations.en)) missingEn.push(`${rel}: ${key}`);
+        if (!(key in translations.pt)) missingPt.push(`${rel}: ${key}`);
+      }
+    }
+
+    expect(missingEn).toEqual([]);
+    expect(missingPt).toEqual([]);
   });
 });

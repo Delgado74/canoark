@@ -1177,7 +1177,9 @@ export const translations: {
   "movimientos": "transactions",
   "{0} copiado": "{0} copied",
   "Contraseña guardada en este dispositivo": "Password saved on this device",
-  "Escribir otra contraseña": "Enter another password"
+  "Escribir otra contraseña": "Enter another password",
+  "Máx": "Max",
+  "Equivalente aprox.": "Approx. value"
 },
   pt: {
   ", incluidos {0} sats de polvo": ", incluindo {0} sats de poeira",
@@ -2350,6 +2352,8 @@ export const translations: {
   "movimientos": "movimentações",
   "{0} copiado": "{0} copiado",
   "Contraseña guardada en este dispositivo": "Senha salva neste dispositivo",
-  "Escribir otra contraseña": "Digitar outra senha"
+  "Escribir otra contraseña": "Digitar outra senha",
+  "Máx": "Máx",
+  "Equivalente aprox.": "Valor aprox."
 },
 };

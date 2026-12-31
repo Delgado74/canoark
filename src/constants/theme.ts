@@ -17,6 +17,7 @@ export type ThemeColors = {
   warningSoft: string;
   primarySoft: string;
   overlay: string;
+  scrim: string;
 };
 
 export const themes: Record<ThemeName, ThemeColors> = {
@@ -37,6 +38,7 @@ export const themes: Record<ThemeName, ThemeColors> = {
     warningSoft: 'rgba(244, 201, 93, 0.12)',
     primarySoft: 'rgba(255, 153, 0, 0.10)',
     overlay: 'rgba(11, 14, 17, 0.94)',
+    scrim: 'rgba(0, 0, 0, 0.60)',
   },
   light: {
     background: '#F5F7FA',
@@ -55,6 +57,7 @@ export const themes: Record<ThemeName, ThemeColors> = {
     warningSoft: 'rgba(148, 102, 0, 0.12)',
     primarySoft: 'rgba(180, 95, 0, 0.10)',
     overlay: 'rgba(245, 247, 250, 0.96)',
+    scrim: 'rgba(16, 24, 32, 0.45)',
   },
 };
 

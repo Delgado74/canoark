@@ -32,6 +32,7 @@ import { HelpTip } from '../components/HelpTip';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
+import { usePreferences } from '../hooks/usePreferences';
 import { useWallet } from '../hooks/useWallet';
 import { bareAssetId, shortAssetId } from '../lib/arkade/assetInfo';
 import { getLnurlConfig, loadLightningAddress } from '../lib/arkade/lightning';
@@ -107,6 +108,7 @@ export default function ReceiveScreen() {
     network
   } = useWallet();
   const { width } = useWindowDimensions();
+  const { formatFiatValue, preferences } = usePreferences();
   const lnurlConfig = getLnurlConfig();
   const params = useLocalSearchParams<{tab?: string;assetId?: string;}>();
   const initialTab: ReceiveTab =
@@ -437,6 +439,13 @@ export default function ReceiveScreen() {
           placeholder="0"
           keyboardType="number-pad"
         />
+          {preferences.currency !== 'BTC' &&
+        satsFromInput(amount) > 0 &&
+        formatFiatValue(satsFromInput(amount)) ?
+        <Text style={styles.fiatPreview}>
+              ≈ {formatFiatValue(satsFromInput(amount))}
+            </Text> :
+        null}
           <Field
           label={t("Nota (opcional)")}
           value={note}
@@ -491,14 +500,23 @@ export default function ReceiveScreen() {
           : undefined}
       >
         {tab === 'onchain' ?
-        <Field
-          label={t("Importe opcional (sats)")}
-          value={onchainAmount}
-          onChangeText={setOnchainAmount}
-          placeholder="0"
-          keyboardType="number-pad"
-          hint={t("Si indicas un importe, el QR será un BIP21 con amount=. Puedes dejarlo vacío.")}
-        /> :
+        <>
+            <Field
+              label={t("Importe opcional (sats)")}
+              value={onchainAmount}
+              onChangeText={setOnchainAmount}
+              placeholder="0"
+              keyboardType="number-pad"
+              hint={t("Si indicas un importe, el QR será un BIP21 con amount=. Puedes dejarlo vacío.")}
+            />
+            {preferences.currency !== 'BTC' &&
+            satsFromInput(onchainAmount) > 0 &&
+            formatFiatValue(satsFromInput(onchainAmount)) ?
+            <Text style={styles.fiatPreview}>
+                ≈ {formatFiatValue(satsFromInput(onchainAmount))}
+              </Text> :
+            null}
+          </> :
         null}
         {activeValue ?
         <>
@@ -508,7 +526,7 @@ export default function ReceiveScreen() {
             </Text>
             {tab === 'onchain' ?
           <>
-                <Notice tone="warning">{t("Esta es una dirección para depositar bitcoin onchain en tu billetera. Usa solo")}
+                <Notice tone="warning">{t("Esta es una dirección para depositar bitcoin onchain en tu billetera. Usa solo")}{' '}
 
               {network.label}{t("; después de las confirmaciones y la liquidación, el importe aparecerá en tu saldo Arkade. No necesitas un solver.")}
 
@@ -724,6 +742,12 @@ StyleSheet.create({
     color: colors.textMuted,
     fontSize: 12,
     textAlign: 'center'
+  },
+  fiatPreview: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: -spacing.xs
   },
   depositRow: {
     gap: 4,
