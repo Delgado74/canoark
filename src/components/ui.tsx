@@ -14,7 +14,7 @@ import {
 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { radius, spacing, type ThemeColors } from '../constants/theme';
+import { fonts, radius, spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { copyToClipboard } from '../lib/device';
 import { Icon, type IconName } from './Icon';
@@ -696,6 +696,7 @@ StyleSheet.create({
   cardTitle: {
     flexShrink: 1,
     color: colors.text,
+    fontFamily: fonts.sans,
     fontSize: 16,
     fontWeight: '700'
   },
@@ -706,8 +707,9 @@ StyleSheet.create({
   },
   title: {
     color: colors.text,
+    fontFamily: fonts.sans,
     fontSize: 24,
-    fontWeight: '800'
+    fontWeight: '700'
   },
   paragraph: {
     color: colors.text,
@@ -726,12 +728,14 @@ StyleSheet.create({
   },
   balanceValue: {
     color: colors.text,
+    fontFamily: fonts.monoMedium,
     fontSize: 40,
-    fontWeight: '800',
+    fontWeight: '700',
     flexShrink: 1
   },
   balanceUnit: {
     color: colors.textMuted,
+    fontFamily: fonts.mono,
     fontSize: 16,
     fontWeight: '600',
     paddingBottom: 8
@@ -768,13 +772,14 @@ StyleSheet.create({
     textAlign: 'right'
   },
   mono: {
-    fontFamily: 'monospace',
+    fontFamily: fonts.mono,
     fontSize: 12
   },
   sectionLabel: {
     color: colors.textMuted,
+    fontFamily: fonts.sans,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
     paddingHorizontal: spacing.xs,
@@ -905,7 +910,7 @@ StyleSheet.create({
   copyValue: {
     flex: 1,
     color: colors.text,
-    fontFamily: 'monospace',
+    fontFamily: fonts.mono,
     fontSize: 12,
     lineHeight: 17
   },
@@ -929,10 +934,10 @@ StyleSheet.create({
   },
   button: {
     minHeight: 50,
-    borderRadius: radius.md,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.md
+    paddingHorizontal: spacing.lg
   },
   buttonPrimary: {
     backgroundColor: colors.primary
@@ -952,6 +957,7 @@ StyleSheet.create({
   },
   buttonText: {
     color: colors.text,
+    fontFamily: fonts.sans,
     fontSize: 16,
     fontWeight: '700'
   },

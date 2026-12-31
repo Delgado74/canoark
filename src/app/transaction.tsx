@@ -15,7 +15,7 @@ import {
 import { HelpTip } from '../components/HelpTip';
 import { TransactionNote } from '../components/TransactionNote';
 import { Icon } from '../components/Icon';
-import { spacing, type ThemeColors } from '../constants/theme';
+import { fonts, spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
 import { useFiatPrices, usePreferences } from '../hooks/usePreferences';
@@ -259,17 +259,20 @@ StyleSheet.create({
     textTransform: 'uppercase'
   },
   amount: {
+    fontFamily: fonts.monoMedium,
     fontSize: 34,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.5
   },
   unit: {
     color: colors.textMuted,
+    fontFamily: fonts.mono,
     fontSize: 14,
     fontWeight: '600'
   },
   fiat: {
     color: colors.textMuted,
+    fontFamily: fonts.mono,
     fontSize: 14,
     fontWeight: '600'
   },

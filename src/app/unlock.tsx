@@ -12,6 +12,7 @@ import {
   Screen,
   Title } from
 '../components/ui';
+import { BrandMark, BrandWordmark } from '../components/BrandMark';
 import { Icon } from '../components/Icon';
 import { HelpTip } from '../components/HelpTip';
 import { spacing, type ThemeColors } from '../constants/theme';
@@ -141,8 +142,8 @@ export default function UnlockScreen() {
     <Screen>
       <View style={styles.header}>
         <View style={styles.brandRow}>
-          <Icon name="wallet-outline" size={24} color={colors.primary} />
-          <Title>CanoArk</Title>
+          <BrandMark size={38} />
+          <BrandWordmark size={22} />
         </View>
         <Badge label={network.label} tone="primary" />
       </View>

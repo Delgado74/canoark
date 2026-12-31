@@ -15,13 +15,14 @@ import {
   Notice,
   Screen } from
 '../../components/ui';
-import { spacing, type ThemeColors } from '../../constants/theme';
+import { fonts, spacing, type ThemeColors } from '../../constants/theme';
 import { useThemedStyles } from '../../hooks/useTheme';
 import { useWallet } from '../../hooks/useWallet';
 import { useFiatPrices, usePreferences } from '../../hooks/usePreferences';
 import { arkadeAddressHrp } from '../../lib/arkade/lightning';
 import { parseDestination } from '../../lib/bip21';
 import { formatSats } from '../../lib/format';
+import { BrandMark, BrandWordmark } from '../../components/BrandMark';
 import { Icon, type IconName } from '../../components/Icon';
 import { QrScannerModal } from '../../components/QrScannerModal';
 import { AssetBalances } from '../../components/AssetBalances';
@@ -119,13 +120,14 @@ export default function WalletScreen() {
   return (
     <Screen refreshing={refreshing} onRefresh={refresh} bottomInset={false}>
       <View style={styles.header}>
-        <View>
-          <Text style={styles.brand} accessibilityRole="header">
-            CanoArk
-          </Text>
-          <Text style={styles.brandSub}>
-            {walletMode === 'hd' ? t("Direcciones rotativas") : t("Dirección estática")}
-          </Text>
+        <View style={styles.brandGroup}>
+          <BrandMark size={40} rocking={refreshing} />
+          <View>
+            <BrandWordmark size={23} />
+            <Text style={styles.brandSub}>
+              {walletMode === 'hd' ? t("Direcciones rotativas") : t("Dirección estática")}
+            </Text>
+          </View>
         </View>
         <Badge label={network.label} tone="primary" />
       </View>
@@ -327,17 +329,17 @@ StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md
   },
-  brand: {
-    color: colors.text,
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -0.4
+  brandGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm
   },
   brandSub: {
     color: colors.textMuted,
+    fontFamily: fonts.sans,
     fontSize: 11,
     fontWeight: '600',
-    paddingTop: 2
+    paddingTop: 1
   },
   balanceHead: {
     flexDirection: 'row',
@@ -369,19 +371,22 @@ StyleSheet.create({
   },
   balanceValue: {
     color: colors.text,
-    fontSize: 44,
-    fontWeight: '800',
+    fontFamily: fonts.monoMedium,
+    fontSize: 40,
+    fontWeight: '700',
     letterSpacing: -1,
     flexShrink: 1
   },
   balanceUnit: {
     color: colors.textMuted,
+    fontFamily: fonts.mono,
     fontSize: 16,
-    fontWeight: '700',
-    paddingBottom: 9
+    fontWeight: '600',
+    paddingBottom: 7
   },
   fiat: {
     color: colors.textMuted,
+    fontFamily: fonts.mono,
     fontSize: 14
   },
   breakdown: {
@@ -408,8 +413,9 @@ StyleSheet.create({
   },
   breakdownValue: {
     color: colors.text,
+    fontFamily: fonts.monoMedium,
     fontSize: 12,
-    fontWeight: '700'
+    fontWeight: '600'
   },
   boarding: {
     backgroundColor: colors.warningSoft,
@@ -481,8 +487,9 @@ StyleSheet.create({
   },
   sectionTitle: {
     color: colors.text,
+    fontFamily: fonts.sans,
     fontSize: 16,
-    fontWeight: '800'
+    fontWeight: '700'
   },
   sectionLink: {
     color: colors.primary,
