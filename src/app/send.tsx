@@ -204,7 +204,13 @@ export default function SendScreen() {
         : t("El QR está vacío.");
     }
     const next = parseDestination(raw);
-    if (next.kind === 'unknown') {
+    if (
+      next.kind === 'unknown' ||
+      (source === 'nfc' &&
+        next.kind !== 'arkade' &&
+        next.kind !== 'lightning' &&
+        next.kind !== 'lnurl')
+    ) {
       const hrp = arkadeAddressHrp(raw);
       if (hrp) {
         return t("Esa dirección Arkade es de {0}. CanoArk está conectado a {1}: usa una dirección {2}….", [

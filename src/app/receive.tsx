@@ -507,6 +507,24 @@ export default function ReceiveScreen() {
         />
       </Card>
 
+      {nfcSupported && tab !== 'lightning' ?
+      <Card
+        title={t("Cobrar con NFC (LNURL-W)")}
+        help={t("Acerca una tarjeta NFC con LNURL-W para cobrar al instante en tu saldo Arkade.")}
+      >
+          <Button
+            title={t("Cobrar con tarjeta NFC")}
+            variant="secondary"
+            onPress={() => {
+              setTab('lightning');
+              setLocalError(null);
+              setLocalErrorDetail(null);
+              setNfcOpen(true);
+            }}
+          />
+        </Card> :
+      null}
+
       {localError ?
       <ErrorBanner
         message={localError}
