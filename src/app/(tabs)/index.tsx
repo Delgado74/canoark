@@ -270,7 +270,7 @@ export default function WalletScreen() {
         />
         <QuickAction
           icon="swap-horizontal"
-          label={t("Swap")}
+          label={t("Cambiar")}
           onPress={() => router.push('/swap')}
         />
         <QuickAction

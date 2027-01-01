@@ -609,7 +609,7 @@ export default function ReceiveScreen() {
           {invoice && (
         invoice.outcome === 'claimed' || invoice.outcome === 'paid') ?
         <Card title={t("Pago recibido")} tone="alt">
-              <Paragraph>{t("El swap se completó y los sats ya forman parte de tu saldo Arkade. Puedes cerrar esta pantalla.")}
+              <Paragraph>{t("El cambio se completó y los sats ya forman parte de tu saldo Arkade. Puedes cerrar esta pantalla.")}
 
 
           </Paragraph>

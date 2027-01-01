@@ -771,7 +771,7 @@ export default function SendScreen() {
         null}
 
         {kind === 'onchain' ? (
-          <HelpTip text={t("Este envío usa el operador. Si quieres usar el solver, hazlo desde Swap → BTC → onchain.")} />
+          <HelpTip text={t("Este envío usa el operador. Si quieres usar el solver, hazlo desde Cambiar → BTC → onchain.")} />
         ) : null}
 
         <Field

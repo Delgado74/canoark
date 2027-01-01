@@ -592,7 +592,7 @@ export default function SwapScreen() {
       } catch {
         // El drive sigue trabajando aunque la UI no reciba el stream; avisamos
         // para que el usuario no interprete un estado congelado como definitivo.
-        setWatchError(t("No se pueden recibir actualizaciones en vivo del swap. El cliente sigue trabajando; mantén la app abierta y vuelve a abrir la pantalla para ver el estado.")
+        setWatchError(t("No se pueden recibir actualizaciones en vivo del cambio. El cliente sigue trabajando; mantén la app abierta y vuelve a abrir la pantalla para ver el estado.")
 
         );
       }
@@ -689,7 +689,7 @@ export default function SwapScreen() {
   if (stage === 'sending') {
     return (
       <Screen>
-        <Title>{t("Fondeando el swap")}</Title>
+        <Title>{t("Fondeando el cambio")}</Title>
         <Card>
           <View style={styles.center}>
             <ActivityIndicator color={colors.primary} />
@@ -716,11 +716,11 @@ export default function SwapScreen() {
       <Screen>
         <BackButton onPress={() => router.replace('/(tabs)')} />
         <Title>
-          {success ? t("Swap completado") :
+          {success ? t("Cambio completado") :
 
-          needsRecovery ? t("Swap necesita recuperación") :
+          needsRecovery ? t("El cambio necesita recuperación") :
 
-          failed ? t("El swap no se completó") : t("Swap en curso")
+          failed ? t("El cambio no se completó") : t("Cambio en curso")
 
           }
         </Title>
@@ -779,7 +779,7 @@ export default function SwapScreen() {
           null}
         </Card>
 
-        <CopyField label={t("ID del swap")} value={swap.id} />
+        <CopyField label={t("ID del cambio")} value={swap.id} />
 
         {watchError ?
         <ErrorBanner
@@ -807,7 +807,7 @@ export default function SwapScreen() {
           />
             </> :
         success ?
-        <HelpTip text={t("El destinatario recibe el pago en la transacción que difunde el solver. El TXID del claim aparecerá aquí en cuanto el cliente lo lea del registro del swap.")} /> :
+        <HelpTip text={t("El destinatario recibe el pago en la transacción que difunde el solver. El TXID del claim aparecerá aquí en cuanto el cliente lo lea del registro del cambio.")} /> :
         null :
         null}
 
@@ -820,26 +820,26 @@ export default function SwapScreen() {
 
         {!done ?
         <Notice tone="info">
-            {onchainMode ? t("Mantén la app abierta hasta que el HTLC se reclame: la preimagen se revela al reclamar y financia la dirección de destino.") : t("El swap sigue en curso. Mantén la app abierta hasta que llegue a un estado final; el cliente reclama o reembolsa solo.")
+            {onchainMode ? t("Mantén la app abierta hasta que el HTLC se reclame: la preimagen se revela al reclamar y financia la dirección de destino.") : t("El cambio sigue en curso. Mantén la app abierta hasta que llegue a un estado final; el cliente reclama o reembolsa solo.")
 
           }
           </Notice> :
         null}
         {needsRecovery ?
-        <Notice tone="danger">{t("El swap necesita recuperación manual. Revísalo en Ajustes → Avanzado → Solvers.")}
+        <Notice tone="danger">{t("El cambio necesita recuperación manual. Revísalo en Ajustes → Avanzado → Solvers.")}
 
 
         </Notice> :
         null}
         {failed ?
-        <Notice tone="warning">{t("El swap terminó en «")}
-          {outcomeLabel(outcome)}{t("». El reembolso, si corresponde, lo gestiona el cliente de swaps con tus salidas virtuales.")}
+        <Notice tone="warning">{t("El cambio terminó en «")}
+          {outcomeLabel(outcome)}{t("». El reembolso, si corresponde, lo gestiona el cliente de cambios con tus salidas virtuales.")}
 
 
         </Notice> :
         null}
 
-        <Button title={t("Hacer otro swap")} variant="secondary" onPress={reset} />
+        <Button title={t("Hacer otro cambio")} variant="secondary" onPress={reset} />
       </Screen>);
 
   }
@@ -855,7 +855,7 @@ export default function SwapScreen() {
         />
 
         <View style={styles.header}>
-          <Title>{t("Confirmar swap")}</Title>
+          <Title>{t("Confirmar cambio")}</Title>
           {onchainMode ?
           <Badge label={t("Onchain")} tone="primary" /> :
           market ?
@@ -901,7 +901,7 @@ export default function SwapScreen() {
           </Notice>
 
             <Button
-            title={t("Confirmar swap")}
+            title={t("Confirmar cambio")}
             onPress={() => void confirm()}
             disabled={onchainQuoteExpired || onchainExceedsBalance}
           />
@@ -946,14 +946,14 @@ export default function SwapScreen() {
             null}
             </Card>
 
-            <Notice tone="warning">{t("El swap se fondea con tus salidas virtuales dentro de Arkade. Mantén la app abierta hasta que termine: el cliente reclama el activo recibido o reembolsa el entregado.")}
+            <Notice tone="warning">{t("El cambio se fondea con tus salidas virtuales dentro de Arkade. Mantén la app abierta hasta que termine: el cliente reclama el activo recibido o reembolsa el entregado.")}
 
 
 
           </Notice>
 
             <Button
-            title={t("Confirmar swap")}
+            title={t("Confirmar cambio")}
             onPress={() => void confirm()}
             disabled={quoteExpired}
           />
@@ -998,7 +998,7 @@ export default function SwapScreen() {
       <BackButton />
 
       <View style={styles.header}>
-        <Title>{t("Swap")}</Title>
+        <Title>{t("Cambiar")}</Title>
         <View style={styles.badges}>
           <Badge label={t("Arkade Intents · preview")} tone="neutral" />
           <Badge label={networkLabel} tone="primary" />
@@ -1012,7 +1012,7 @@ export default function SwapScreen() {
 
       {status !== 'unlocked' ?
       <Notice tone="warning">
-          {status === 'empty' ? t("Crea o restaura una billetera para cotizar y ejecutar swaps.") : t("Desbloquea la billetera para cotizar y ejecutar swaps.")
+          {status === 'empty' ? t("Crea o restaura una billetera para cotizar y ejecutar cambios.") : t("Desbloquea la billetera para cotizar y ejecutar cambios.")
 
         }
         </Notice> :
@@ -1344,7 +1344,7 @@ export default function SwapScreen() {
                 null}
                       </Card>
 
-                      <HelpTip text={t("La tasa que se ejecuta es la que fija el solver en esta cotización. La referencia de mercado es sólo informativa: no se usa para fondear ni para calcular el swap.")} />
+                      <HelpTip text={t("La tasa que se ejecuta es la que fija el solver en esta cotización. La referencia de mercado es sólo informativa: no se usa para fondear ni para calcular el cambio.")} />
 
                       {quoteExpired ?
               <Button
