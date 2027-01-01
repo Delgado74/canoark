@@ -83,9 +83,17 @@ import {
   closeAppDatabase,
   deleteExitPackage as deleteStoredExitPackage,
   listExitPackages as listStoredExitPackages,
+  loadSeenIncomingKeys,
+  markSeenIncomingKeys,
   saveExitPackage,
   type StoredExitPackage } from
 '../lib/storage/appData';
+import {
+  detectIncomingPayment,
+  mergeReceivedAssets,
+  type BalanceBaseline,
+  type ReceivedAssetLine } from
+'../lib/arkade/incomingPayments';
 import { bareAssetId } from '../lib/arkade/assetInfo';
 import { wipeStorageDatabases } from '../lib/storage/sqlite';
 import {
@@ -109,7 +117,7 @@ export type SendOutcome =
 PayResult;
 
 /** Activo que llegó con un pago recibido. */
-export type ReceivedAssetLine = {assetId: string;amount: bigint;};
+export type { ReceivedAssetLine };
 
 /**
  * Aviso de fondos entrantes. Se calcula comparando el saldo anterior con el
@@ -507,18 +515,6 @@ const BALANCE_POLL_MS = 30 * 1000;
 /** Espera tras un aviso de fondos para dejar que el indexer actualice su caché. */
 const INCOMING_DEBOUNCE_MS = 1200;
 
-/** Une los activos de dos avisos consecutivos. */
-function mergeReceivedAssets(
-a: ReceivedAssetLine[],
-b: ReceivedAssetLine[])
-: ReceivedAssetLine[] {
-  const merged = new Map(a.map((line) => [line.assetId, line.amount] as const));
-  for (const line of b) {
-    merged.set(line.assetId, (merged.get(line.assetId) ?? 0n) + line.amount);
-  }
-  return Array.from(merged, ([assetId, amount]) => ({ assetId, amount }));
-}
-
 export function WalletProvider({ children }: {children: ReactNode;}) {
   const { preferences, loaded: preferencesLoaded } = usePreferences();
   const relockAfterMs = preferences.autoLockMinutes * 60 * 1000;
@@ -566,15 +562,12 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
    */
   const connectSeqRef = useRef(0);
   /**
-   * Saldo de la última sincronización. Comparar contra él dice si entró dinero
-   * sin depender del historial (que puede llegar con retraso) ni del tipo de
-   * pago (Arkade, Lightning o depósito onchain).
+   * Saldo poseído de la última sincronización y claves de transacciones
+   * `RECEIVED` ya vistas (persistidas en `canoark-app.db`). Combinar ambos
+   * evita avisos duplicados cuando un activo entra en reserva o renovación.
    */
-  const baselineRef = useRef<{
-    total: number;
-    recoverable: number;
-    assets: Map<string, bigint>;
-  } | null>(null);
+  const baselineRef = useRef<BalanceBaseline | null>(null);
+  const seenIncomingKeysRef = useRef<Set<string> | null>(null);
 
   useEffect(() => {
     statusRef.current = status;
@@ -680,51 +673,53 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
   }, [ensureSession]);
 
   /**
-   * Compara el saldo recién leído con el anterior. Un aumento es dinero que
-   * acaba de entrar: Arkade, Lightning reclamado o depósito onchain. El primer
-   * saldo tras desbloquear sólo fija la línea base, para no avisar de fondos
-   * que ya estaban.
+   * Compara el saldo poseído y el historial recién leídos contra la línea base
+   * y las transacciones ya vistas. El primer saldo tras abrir la app sólo fija
+   * la línea base y siembra las transacciones existentes para no avisar de
+   * fondos antiguos.
    */
-  const observeBalance = useCallback((next: BalanceView) => {
-    // `boarding` se suma porque un depósito onchain entra ahí antes de
-    // liquidarse como saldo Arkade; si sólo mirásemos `available` no avisaría.
-    // `recoverable` cubre las salidas virtuales por debajo del dust o barridas:
-    // no son gastables y no suman a `available`, pero son dinero recibido.
-    const total = next.available + next.boarding + next.recoverable;
-    const assets = new Map(
-      next.assets.map((asset) => [asset.assetId, asset.amount] as const)
-    );
-    const previous = baselineRef.current;
-    baselineRef.current = { total, recoverable: next.recoverable, assets };
-    if (!previous) return;
+  const observeBalance = useCallback(
+    async (
+      rawBalance: WalletBalance,
+      transactions: ArkTransaction[] | null
+    ) => {
+      let seenKeys = seenIncomingKeysRef.current;
+      if (!seenKeys) {
+        try {
+          seenKeys = await loadSeenIncomingKeys();
+        } catch {
+          seenKeys = new Set<string>();
+        }
+        seenIncomingKeysRef.current = seenKeys;
+      }
 
-    const deltaSats = total - previous.total;
-    const deltaRecoverable = Math.max(
-      0,
-      next.recoverable - previous.recoverable
-    );
-    // Solo atribuir aumento en `recoverable` a un pago recibido si el saldo
-    // total también subió (una salida virtual que expira o un cambio subdust
-    // sube `recoverable` sin que haya entrado dinero nuevo).
-    const incomingRecoverable =
-    deltaSats > 0 ? Math.min(deltaRecoverable, deltaSats) : 0;
-    const incomingAssets: ReceivedAssetLine[] = [];
-    for (const [assetId, amount] of assets) {
-      const before = previous.assets.get(assetId) ?? 0n;
-      if (amount > before) incomingAssets.push({ assetId, amount: amount - before });
-    }
+      const { nextBaseline, newlySeenKeys, payment } = detectIncomingPayment({
+        rawBalance,
+        transactions,
+        previous: baselineRef.current,
+        seenKeys
+      });
 
-    if (deltaSats <= 0 && incomingAssets.length === 0) return;
+      baselineRef.current = nextBaseline;
 
-    setReceivedPayment((current) => ({
-      sats: (current?.sats ?? 0) + Math.max(0, deltaSats),
-      recoverableSats: (current?.recoverableSats ?? 0) + incomingRecoverable,
-      assets: current ?
-      mergeReceivedAssets(current.assets, incomingAssets) :
-      incomingAssets,
-      at: Date.now()
-    }));
-  }, []);
+      if (newlySeenKeys.length > 0) {
+        for (const key of newlySeenKeys) seenKeys.add(key);
+        void markSeenIncomingKeys(newlySeenKeys).catch(() => undefined);
+      }
+
+      if (!payment) return;
+
+      setReceivedPayment((current) => ({
+        sats: (current?.sats ?? 0) + payment.sats,
+        recoverableSats: (current?.recoverableSats ?? 0) + payment.recoverableSats,
+        assets: current ?
+        mergeReceivedAssets(current.assets, payment.assets) :
+        payment.assets,
+        at: Date.now()
+      }));
+    },
+    []
+  );
 
   const connect = useCallback(async () => {
     const seq = ++connectSeqRef.current;
@@ -750,7 +745,6 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
     previous && sameBalance(previous, nextBalance) ? previous : nextBalance
     );
     setCashDustSats(Number(session.wallet.dustAmount));
-    observeBalance(nextBalance);
 
     // El SDK vigila la dirección actual y las históricas. Mostrarlas permite
     // comprobar depósitos enviados a una dirección anterior (p. ej. tras
@@ -774,9 +768,11 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
     }
 
     let historyFailed = false;
+    let loadedTransactions: ArkTransaction[] | null = null;
     try {
       const transactions = await session.wallet.getTransactionHistory();
       if (isStale()) return;
+      loadedTransactions = transactions;
       const sorted = [...transactions].sort((a, b) => b.createdAt - a.createdAt);
       setHistory((previous) =>
       sameHistory(previous, sorted) ? previous : sorted
@@ -786,6 +782,10 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
       // avisar de que puede estar desactualizado.
       historyFailed = true;
     }
+
+    if (isStale()) return;
+    await observeBalance(rawBalance, loadedTransactions);
+    if (isStale()) return;
 
     let coinsFailed = false;
     try {
@@ -897,6 +897,7 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
         resetState();
         // Semilla distinta: el saldo anterior no sirve de referencia.
         baselineRef.current = null;
+        seenIncomingKeysRef.current = null;
         await forgetLnurlSecrets();
         await wipeStorageDatabases();
 
@@ -1046,6 +1047,7 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
       setWalletModeState('static');
       resetState();
       baselineRef.current = null;
+      seenIncomingKeysRef.current = null;
       setStatus('empty');
       setSavedPassphraseMode('none');
     } finally {
