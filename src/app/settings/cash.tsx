@@ -22,6 +22,7 @@ import {
 '../../components/ui';
 import { SettingsScreen } from '../../components/SettingsScreen';
 import { CashClaimResultCard } from '../../components/CashClaimResult';
+import { AmountInput } from '../../components/AmountInput';
 import { QrScannerModal } from '../../components/QrScannerModal';
 import { Icon, type IconName } from '../../components/Icon';
 import { spacing, type ThemeColors } from '../../constants/theme';
@@ -630,17 +631,14 @@ export default function CashSettingsScreen() {
             label={t("Dust del operador")}
             value={`${formatSats(cashDustSats)} sats`}
           />
-            <Field
-            label={t("Importe (sats)")}
-            value={amount}
-            onChangeText={(value) => {
+            <AmountInput
+            satsValue={amount}
+            onChangeSats={(value) => {
               setAmount(value);
               setCreateError(null);
               setCreated(null);
               setCreatedId(null);
             }}
-            placeholder="1000"
-            keyboardType="number-pad"
             hint={t("Cualquier entero positivo. Prefijo del vale: {0}1…", [expectedHrp])}
           />
             <Field

@@ -95,6 +95,50 @@ export function toFiatAmount(
   return (sats / 100_000_000) * price;
 }
 
+/**
+ * Parsea un importe escrito en fiat aceptando punto o coma como separador
+ * decimal (p. ej. `12.50` o `12,50`). Devuelve `null` si está vacío o no es
+ * un número positivo válido.
+ */
+export function parseFiatInput(raw: string): number | null {
+  const cleaned = raw.trim().replace(/\s+/g, '').replace(',', '.');
+  if (!cleaned || cleaned === '.') return null;
+  if (!/^\d*(\.\d*)?$/.test(cleaned)) return null;
+  const value = Number(cleaned);
+  if (!Number.isFinite(value) || value < 0) return null;
+  return value;
+}
+
+/** Convierte un importe en fiat a sats enteros usando la cotización activa. */
+export function fromFiatAmount(
+  fiatAmount: number,
+  currency: FiatCurrency,
+  prices: FiatPrices
+): number {
+  if (!Number.isFinite(fiatAmount) || fiatAmount <= 0) return 0;
+  if (currency === 'BTC') return Math.round(fiatAmount * 100_000_000);
+  const price = priceFor(prices, currency);
+  if (!price || price <= 0) return 0;
+  return Math.round((fiatAmount / price) * 100_000_000);
+}
+
+/**
+ * Formatea una cantidad de sats como texto editable en fiat para pre-rellenar
+ * el campo al cambiar de `sats` a fiat o al pulsar un importe rápido.
+ */
+export function formatFiatInputValue(
+  sats: number,
+  currency: FiatCurrency,
+  prices: FiatPrices
+): string {
+  if (!Number.isFinite(sats) || sats <= 0) return '';
+  const value = toFiatAmount(sats, currency, prices);
+  if (!Number.isFinite(value) || value <= 0) return '';
+  const decimals = fiatDecimals(currency);
+  const fixed = value.toFixed(decimals);
+  return decimals > 0 ? fixed.replace(/\.?0+$/, '') : fixed;
+}
+
 const groupThousands = (value: string): string => {
   const [whole, fraction] = value.split('.');
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');

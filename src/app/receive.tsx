@@ -29,6 +29,7 @@ import {
 '../components/ui';
 import { QrCode } from '../components/QrCode';
 import { HelpTip } from '../components/HelpTip';
+import { AmountInput } from '../components/AmountInput';
 import { NfcScanModal } from '../components/NfcScanModal';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
@@ -554,10 +555,9 @@ export default function ReceiveScreen() {
               </Text>
             </View> :
         null}
-          <Field
-          label={t("Importe (sats)")}
-          value={amount}
-          onChangeText={(value) => {
+          <AmountInput
+          satsValue={amount}
+          onChangeSats={(value) => {
             setAmount(value);
             if (localError) setLocalError(null);
             if (localErrorDetail) setLocalErrorDetail(null);
@@ -567,16 +567,7 @@ export default function ReceiveScreen() {
               setInvoice(null);
             }
           }}
-          placeholder="0"
-          keyboardType="number-pad"
         />
-          {preferences.currency !== 'BTC' &&
-        satsFromInput(amount) > 0 &&
-        formatFiatValue(satsFromInput(amount)) ?
-        <Text style={styles.fiatPreview}>
-              ≈ {formatFiatValue(satsFromInput(amount))}
-            </Text> :
-        null}
           <Field
           label={t("Nota (opcional)")}
           value={note}
@@ -642,23 +633,12 @@ export default function ReceiveScreen() {
           : undefined}
       >
         {tab === 'onchain' ?
-        <>
-            <Field
-              label={t("Importe opcional (sats)")}
-              value={onchainAmount}
-              onChangeText={setOnchainAmount}
-              placeholder="0"
-              keyboardType="number-pad"
-              hint={t("Si indicas un importe, el QR será un BIP21 con amount=. Puedes dejarlo vacío.")}
-            />
-            {preferences.currency !== 'BTC' &&
-            satsFromInput(onchainAmount) > 0 &&
-            formatFiatValue(satsFromInput(onchainAmount)) ?
-            <Text style={styles.fiatPreview}>
-                ≈ {formatFiatValue(satsFromInput(onchainAmount))}
-              </Text> :
-            null}
-          </> :
+        <AmountInput
+          optional
+          satsValue={onchainAmount}
+          onChangeSats={setOnchainAmount}
+          hint={t("Si indicas un importe, el QR será un BIP21 con amount=. Puedes dejarlo vacío.")}
+        /> :
         null}
         {activeValue ?
         <>

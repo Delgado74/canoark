@@ -1228,7 +1228,12 @@ export const translations: {
   "Indica cuántos sats quieres cobrar con la tarjeta NFC.": "Enter how many sats you want to receive with the NFC card.",
   "Esta tarjeta LNURL-W exige cobrar al menos {0} sats.": "This LNURL-W card requires withdrawing at least {0} sats.",
   "Esta tarjeta LNURL-W permite cobrar como máximo {0} sats.": "This LNURL-W card allows withdrawing at most {0} sats.",
-  "La tarjeta LNURL-W no pudo pagar la factura.": "The LNURL-W card could not pay the invoice."
+  "La tarjeta LNURL-W no pudo pagar la factura.": "The LNURL-W card could not pay the invoice.",
+  "Importe ({0})": "Amount ({0})",
+  "Importe opcional ({0})": "Optional amount ({0})",
+  "Unidad del importe": "Amount unit",
+  "Introducir importe en sats": "Enter amount in sats",
+  "Introducir importe en {0}": "Enter amount in {0}"
 },
   pt: {
   ", incluidos {0} sats de polvo": ", incluindo {0} sats de poeira",
@@ -2452,6 +2457,11 @@ export const translations: {
   "Indica cuántos sats quieres cobrar con la tarjeta NFC.": "Informe quantos sats você deseja receber com o cartão NFC.",
   "Esta tarjeta LNURL-W exige cobrar al menos {0} sats.": "Este cartão LNURL-W exige receber pelo menos {0} sats.",
   "Esta tarjeta LNURL-W permite cobrar como máximo {0} sats.": "Este cartão LNURL-W permite receber no máximo {0} sats.",
-  "La tarjeta LNURL-W no pudo pagar la factura.": "O cartão LNURL-W não conseguiu pagar a fatura."
+  "La tarjeta LNURL-W no pudo pagar la factura.": "O cartão LNURL-W não conseguiu pagar a fatura.",
+  "Importe ({0})": "Valor ({0})",
+  "Importe opcional ({0})": "Valor opcional ({0})",
+  "Unidad del importe": "Unidade do valor",
+  "Introducir importe en sats": "Informar valor em sats",
+  "Introducir importe en {0}": "Informar valor em {0}"
 },
 };
