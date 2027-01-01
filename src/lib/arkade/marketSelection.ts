@@ -1,15 +1,23 @@
 import type { SwapPolicy } from '@arkade-os/swap';
+import {
+  orderSolverMarkets,
+  solverDirectionKey,
+  type DiscoveredMarket,
+  type Side,
+} from '@arkade-os/solver-discovery';
+import { ACTIVE_NETWORK } from '../../constants/network';
+import {
+  effectiveSolverRouting,
+  isSolverGloballyEnabled,
+} from './solverRouting';
 
 /**
  * Elige qué tarjeta del registro cotiza un swap.
  *
- * El registro de Mutinynet publica dos tarjetas para el mismo par de activos
- * (`BTC/f121ac9b` de `ln-solver-mutinynet` y `BTC/USDT` de `frenchman`). La
- * tarjeta RFQ es la primera de la instantánea, así que sin política el cliente
- * la elige y el solver contesta `unsupported_pair`: ese par no lo atiende.
- *
- * Los mercados de precio cotizan contra el feed público y no abren rendezvous,
- * por eso mandan cuando existen; el resto conserva el orden del registro.
+ * Respeta las tarjetas pausadas y las preferencias de prioridad configuradas
+ * en Configuración → Avanzado → Solvers. Si el usuario no configuró prioridad
+ * explícita para la dirección, prefiere los mercados de feed sobre los RFQ
+ * (en Mutinynet `ln-solver-mutinynet` responde `unsupported_pair` para USDT).
  */
 type PreferredMarket = { key: string; solver: string };
 
@@ -26,14 +34,26 @@ export function clearPreferredSwapMarket(): void {
   preferred = null;
 }
 
+const isSide = (value: unknown): value is Side =>
+  value === 'base' || value === 'quote';
+
 export const selectSwapMarket: NonNullable<SwapPolicy['selectMarket']> =
   candidates => {
     if (candidates.length === 0) return undefined;
 
+    const network = ACTIVE_NETWORK.swapNetwork;
+    const active = candidates.filter(candidate =>
+      isSolverGloballyEnabled(
+        candidate.card as DiscoveredMarket,
+        network
+      )
+    );
+    if (active.length === 0) return undefined;
+
     if (preferred) {
       // `key` identifica el par, no la tarjeta: dos solvers que publican el
       // mismo par comparten clave. El solver es lo que las distingue.
-      const chosen = candidates.find(
+      const chosen = active.find(
         candidate =>
           candidate.key === preferred?.key &&
           candidate.card.solver === preferred?.solver
@@ -41,7 +61,39 @@ export const selectSwapMarket: NonNullable<SwapPolicy['selectMarket']> =
       if (chosen) return chosen;
     }
 
+    const first = active[0];
+    const firstCard = first.card as Partial<DiscoveredMarket>;
+    if (firstCard.base_asset && firstCard.quote_asset && isSide(first.give)) {
+      const direction = solverDirectionKey(
+        firstCard as DiscoveredMarket,
+        first.give,
+        network
+      );
+      const prefs = effectiveSolverRouting(
+        network,
+        direction,
+        active.map(entry => ({ card: entry.card as DiscoveredMarket }))
+      );
+      const hasCustomRouting = Boolean(
+        prefs.preferFirst ||
+          prefs.mode === 'cost' ||
+          (prefs.priority && prefs.priority.length > 0) ||
+          (prefs.disabled && prefs.disabled.length > 0)
+      );
+      if (hasCustomRouting) {
+        const ordered = orderSolverMarkets(
+          active.map(entry => ({
+            card: entry.card as DiscoveredMarket,
+            give: entry.give as Side,
+            entry,
+          })),
+          { network, preferences: prefs }
+        );
+        return ordered[0]?.entry;
+      }
+    }
+
     return (
-      candidates.find(candidate => candidate.backend === 'feed') ?? candidates[0]
+      active.find(candidate => candidate.backend === 'feed') ?? active[0]
     );
   };

@@ -8,7 +8,7 @@ import { localSolverCards } from './solverCards';
 
 let transportCards: ReturnType<typeof nostrCardFetcher> | null = null;
 
-const sharedTransportCards = (): ReturnType<typeof nostrCardFetcher> => {
+export const sharedTransportCards = (): ReturnType<typeof nostrCardFetcher> => {
   if (!transportCards) {
     transportCards = nostrCardFetcher({ pool: sharedNostrPool() });
   }

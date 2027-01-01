@@ -88,6 +88,27 @@ const SEEN_INCOMING_SCHEMA = `
   );
 `;
 
+const SOLVER_CARDS_SCHEMA = `
+  CREATE TABLE IF NOT EXISTS solver_cards (
+    network TEXT NOT NULL,
+    card_id TEXT NOT NULL,
+    label TEXT NOT NULL,
+    card_json TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (network, card_id)
+  );
+`;
+
+const SOLVER_ROUTING_SCHEMA = `
+  CREATE TABLE IF NOT EXISTS solver_routing (
+    network TEXT NOT NULL,
+    scope_key TEXT NOT NULL,
+    prefs_json TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (network, scope_key)
+  );
+`;
+
 const INIT_SQL = `
   PRAGMA journal_mode = WAL;
   PRAGMA busy_timeout = 5000;
@@ -105,6 +126,8 @@ const INIT_SQL = `
   ${CASH_SCHEMA}
   ${EXIT_SCHEMA}
   ${SEEN_INCOMING_SCHEMA}
+  ${SOLVER_CARDS_SCHEMA}
+  ${SOLVER_ROUTING_SCHEMA}
 `;
 
 let database: SQLite.SQLiteDatabase | null = null;
@@ -833,6 +856,91 @@ export async function markSeenIncomingKeys(keys: string[]): Promise<void> {
       );
     }
   });
+}
+
+export type StoredSolverCardRow = {
+  cardId: string;
+  label: string;
+  cardJson: string;
+  updatedAt: number;
+};
+
+/** Lee todas las tarjetas de solver propias guardadas para la red de swaps dada. */
+export async function loadStoredSolverCards(
+  swapNetwork: string
+): Promise<StoredSolverCardRow[]> {
+  const rows = await db().getAllAsync<{
+    card_id: string;
+    label: string;
+    card_json: string;
+    updated_at: number;
+  }>(
+    `SELECT card_id, label, card_json, updated_at
+       FROM solver_cards
+      WHERE network = ?
+      ORDER BY updated_at ASC`,
+    [swapNetwork]
+  );
+  return rows.map((row) => ({
+    cardId: row.card_id,
+    label: row.label,
+    cardJson: row.card_json,
+    updatedAt: row.updated_at,
+  }));
+}
+
+/** Reemplaza la lista de tarjetas de solver propias para la red de swaps dada. */
+export async function replaceStoredSolverCards(
+  swapNetwork: string,
+  cards: { cardId: string; label: string; cardJson: string }[]
+): Promise<void> {
+  const now = Date.now();
+  const opened = db();
+  await opened.withTransactionAsync(async () => {
+    await opened.runAsync('DELETE FROM solver_cards WHERE network = ?', [
+      swapNetwork,
+    ]);
+    for (const card of cards) {
+      await opened.runAsync(
+        `INSERT INTO solver_cards (network, card_id, label, card_json, updated_at)
+         VALUES (?, ?, ?, ?, ?)`,
+        [swapNetwork, card.cardId, card.label, card.cardJson, now]
+      );
+    }
+  });
+}
+
+/** Lee las preferencias de prioridad/pausa de solvers guardadas para una red. */
+export async function loadStoredSolverRouting(
+  swapNetwork: string
+): Promise<Record<string, string>> {
+  const rows = await db().getAllAsync<{
+    scope_key: string;
+    prefs_json: string;
+  }>(
+    `SELECT scope_key, prefs_json
+       FROM solver_routing
+      WHERE network = ?`,
+    [swapNetwork]
+  );
+  const out: Record<string, string> = {};
+  for (const row of rows) {
+    out[row.scope_key] = row.prefs_json;
+  }
+  return out;
+}
+
+/** Guarda una entrada de configuración de enrutamiento o tarjetas pausadas. */
+export async function saveStoredSolverRoutingEntry(
+  swapNetwork: string,
+  scopeKey: string,
+  prefsJson: string
+): Promise<void> {
+  await db().runAsync(
+    `INSERT OR REPLACE INTO solver_routing (network, scope_key, prefs_json, updated_at)
+     VALUES (?, ?, ?, ?)`,
+    [swapNetwork, scopeKey, prefsJson, Date.now()]
+  );
 }
 
 export function closeAppDatabase(): void {
