@@ -41,6 +41,7 @@ import { getLnurlConfig, loadLightningAddress } from '../lib/arkade/lightning';
 import {
   assertLnurlWithdrawAmount,
   fetchLnurlWithdraw,
+  lightningAddressToLnurl,
   submitLnurlWithdraw } from
 '../lib/arkade/lnurl-withdraw';
 import { isNfcSupported } from '../lib/nfc';
@@ -373,6 +374,7 @@ export default function ReceiveScreen() {
   );
 
   const lightningValue = invoice?.invoice ?? lnurlAddress ?? '';
+  const lnurlBech32 = lnurlAddress ? lightningAddressToLnurl(lnurlAddress) : null;
 
   // La app usa una única dirección de boarding; no se consultan ni muestran
   // direcciones históricas.
@@ -548,12 +550,12 @@ export default function ReceiveScreen() {
             : ''
         }`}>
           {lnurlAddress ?
-        <View style={styles.labelRow}>
-              <Text style={styles.label}>{t("Lightning Address")}</Text>
-              <Text style={styles.value} numberOfLines={1}>
-                {lnurlAddress}
-              </Text>
-            </View> :
+        <>
+              <CopyField label={t("Lightning Address")} value={lnurlAddress} />
+              {lnurlBech32 && lnurlBech32 !== lnurlAddress.toLowerCase() ?
+          <CopyField label={t("LNURL")} value={lnurlBech32} /> :
+          null}
+            </> :
         null}
           <AmountInput
           satsValue={amount}

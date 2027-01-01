@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import {
   Button,
+  CopyField,
   ErrorBanner,
   Field,
   Notice,
@@ -24,6 +25,7 @@ import {
   registerLightningAddress,
   type LnurlCapabilities } from
 '../../lib/arkade/lightning';
+import { lightningAddressToLnurl } from '../../lib/arkade/lnurl-withdraw';
 import { errorMessage, formatSats, satsFromInput } from '../../lib/format';import { t } from "../../lib/i18n";
 
 function outcomeLabel(outcome: string): string {
@@ -233,6 +235,7 @@ export default function LightningAddressScreen() {
   const randomAllowed = modes.includes('random');
   const claimAllowed = capabilitiesLoaded && !selfAllowed;
   const domainLabel = lnurl?.domain ?? 'dominio';
+  const lnurlBech32 = lnurlAddress ? lightningAddressToLnurl(lnurlAddress) : null;
 
   return (
     <SettingsScreen
@@ -244,7 +247,10 @@ export default function LightningAddressScreen() {
       <Row label={t("Dominio")} value={lnurl?.domain ?? '—'} />
       {lnurlAddress ?
       <>
-          <Row label={t("Tu dirección")} value={lnurlAddress} mono />
+          <CopyField label={t("Tu dirección")} value={lnurlAddress} />
+          {lnurlBech32 && lnurlBech32 !== lnurlAddress.toLowerCase() ?
+        <CopyField label={t("LNURL")} value={lnurlBech32} /> :
+        null}
           <Field
           label={t("Comisión máxima por factura (sats)")}
           value={maxFee}
