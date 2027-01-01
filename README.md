@@ -47,23 +47,24 @@ Tus 12 palabras viven cifradas únicamente en tu teléfono (PBKDF2 + XChaCha20-P
 - **Bitcoin onchain:**
   - **Depósito (boarding):** recibe BTC en tu dirección de boarding y el operador lo liquida a tu saldo Arkade.
   - **Salida colaborativa (`Enviar`):** envía a cualquier dirección Bitcoin con liquidación coordinada por el operador (`wallet.settle`), sin solver.
-  - **Corredor por solver (`Swap → BTC → onchain`):** envío onchain mediante Arkade Intent (`unified-htlc-v1`) en Mutinynet y mainnet.
-  - **Swap BTC / USD:** cambio entre BTC y activos estables publicados por solvers (Mutinynet).
+  - **Corredor por solver (`Cambiar → BTC → onchain`):** envío onchain mediante Arkade Intent (`unified-htlc-v1`) en Mutinynet y mainnet.
+  - **Cambio BTC / USD:** intercambio entre BTC y activos estables publicados por solvers (Mutinynet).
 - **Arkade Assets:** emite, recibe, consulta saldo y envía activos Arkade junto a sus sats de portador.
 - **Vales al portador:** emite un vale desde tu saldo Arkade, compártelo como QR o token y reclámalo pegando o escaneando su QR. Guarda estado real, TXID e historial cifrados en el dispositivo.
 
-### Uso diario, QR y personalización
-- **Escáner QR directo desde Billetera:** botón **Escanear** junto a *Recibir*, *Swap* y *Enviar* que detecta automáticamente destinos de pago (Arkade, Lightning, Lightning Address, onchain/BIP21) o vales al portador.
+### Uso diario, QR, NFC y personalización
+- **Escáner QR directo desde Billetera:** botón **Escanear** junto a *Recibir*, *Cambiar* y *Enviar* que detecta automáticamente destinos de pago (Arkade, Lightning, Lightning Address, onchain/BIP21) o vales al portador.
 - **Escáner completo:** cámara con **Flash**, **Girar cámara** y **Galería** (lector de QR desde imágenes/archivos del sistema sin permisos extra).
-- **Importes rápidos y fiat en vivo:** chips `25%`, `50%` y `Máx` al enviar, y equivalente fiat en tiempo real en Billetera, Enviar, Recibir y detalle de transacción (USD, EUR, CUP, BRL, GBP, CHF, CNY, JPY o BTC; unidad `BTC`, `sats` o `₿` BIP177).
+- **Lectura NFC (Android):** en **Enviar** lee tarjetas NFC con dirección Arkade o dirección Lightning (`usuario@dominio`, BOLT11, `lnurlp://`, `lnurl1…`); en **Recibir** lee tarjetas **LNURL-W** (Bolt Card) para cobrar al instante en tu saldo Arkade.
+- **Selector `sats` / fiat e importes rápidos:** elige escribir el importe en `sats` o en tu moneda fiat (USD, EUR, CUP, BRL, GBP, CHF, CNY, JPY) en Enviar, Recibir y Emitir vale; incluye chips `25%`, `50%` y `Máx`, equivalencia en vivo y unidad `BTC`, `sats` o `₿` BIP177.
 - **Historial con búsqueda y notas:** filtra por *Todos / Recibidos / Enviados*, busca por **nota**, **TXID** o **importe**, edita notas locales y abre cada TXID en el explorador.
-- **Temas e idiomas:** tema oscuro **Noche Caribeña** y claro **Arena y Mar**; interfaz localizada en **Español, Inglés y Portugués**.
+- **Temas e idiomas:** tema oscuro **Noche Caribeña** y claro **Arena y Mar**; interfaz localizada en **Español, Inglés y Portugués** (incluida la localización de *Cambiar / Swap / Trocar*).
 
 ### Seguridad y custodia
 - **Semilla cifrada en reposo:** 12 palabras BIP39 protegidas por contraseña (≥ 10 caracteres) con PBKDF2-HMAC-SHA256 (210,000 iteraciones) + XChaCha20-Poly1305 en `expo-secure-store` (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`).
 - **Desbloqueo flexible:** contraseña manual, biometría fuerte (Class 3) o contraseña recordada en el Keystore del dispositivo (incluye Android 10).
 - **Bloqueo configurable en segundo plano:** `2 min`, `5 min`, `10 min`, `1 h`, `6 h`, `12 h` o `24 h`, respetando el plazo elegido incluso si Android cierra el proceso en segundo plano; bloquear manualmente revoca la sesión al instante.
-- **Control avanzado:** inspección de salidas virtuales, recuperación de polvo/subdust, consolidación, consulta de solvers y preparación/ejecución de **salida unilateral** (unilateral exit).
+- **Control avanzado:** inspección de salidas virtuales, recuperación de polvo/subdust, consolidación, gestión de **Solvers** (prioridad por dirección, pausa global/por dirección, comparación *Original / Actual* en Nostr, visor JSON y alta manual de tarjetas propias) y preparación/ejecución de **salida unilateral** (unilateral exit).
 
 ---
 
@@ -130,9 +131,12 @@ Salida: `android/app/build/outputs/apk/release/app-release.apk`. Sin variables d
 ## CI y Releases en GitHub Actions
 
 - **`.github/workflows/release-apk.yml`**: compila en una sola ejecución los **3 APKs release firmados** (`universal`, `arm64-v8a`, `armeabi-v7a`) + `SHA256SUMS.txt`, verifica con `apksigner` que ninguno use clave debug, sube los artifacts y —si se indica un tag— crea el **GitHub Release** automáticamente (por defecto compilando en **`mutinynet`**).
+- **`.github/workflows/release-apk-arm64.yml`**: workflow rápido para compilar y firmar únicamente el APK **`arm64-v8a`** (64 bits) + `SHA256SUMS.txt`, ideal para pruebas en dispositivo físico.
 - **`.github/workflows/build-apk.yml`**: APK debug semanal/manual para pruebas con Metro.
-- **Capa 1 (`test:compat` + `typecheck`)**: obligatoria en cada PR.
+- **Capa 1 (`test:compat` + `typecheck`)**: obligatoria en cada PR (en los workflows de release, `test:compat` corre siempre con `EXPO_PUBLIC_ARKADE_NETWORK=mutinynet`).
 - **Capa 2 (`test:regtest`)**: pruebas E2E contra `ArkLabsHQ/arkade-regtest` en PRs con etiqueta `arkade`, tags `v*` o ejecución manual.
+
+Consulta el historial de cambios completo en [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 
