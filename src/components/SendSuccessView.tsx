@@ -36,7 +36,7 @@ export type SendResult =
 export function sendOutcomeLabel(outcome: string): string {
   switch (outcome) {
     case 'accepted':
-      return t('Swap aceptado. Preparando el lockup…');
+      return t('Cambio aceptado. Preparando el lockup…');
     case 'funding':
       return t('Fondeando el lockup…');
     case 'funded':
@@ -49,13 +49,13 @@ export function sendOutcomeLabel(outcome: string): string {
     case 'refunded':
       return t('El solver no completó el pago. Tus sats fueron reembolsados.');
     case 'lapsed':
-      return t('La ventana del swap expiró.');
+      return t('La ventana del cambio expiró.');
     case 'needs_recovery':
       return t(
         'El swap necesita recuperación manual desde Configuración → Avanzado → Solvers.'
       );
     case 'failed':
-      return t('El swap falló.');
+      return t('El cambio falló.');
     default:
       return t('Estado: {0}', [outcome]);
   }
@@ -169,7 +169,7 @@ export function SendSuccessView({
       </View>
 
       {result.kind === 'swap' ? (
-        <CopyField label={t('ID del swap')} value={result.id} />
+        <CopyField label={t('ID del cambio')} value={result.id} />
       ) : (
         <CopyField label={t('TXID')} value={result.txid} />
       )}

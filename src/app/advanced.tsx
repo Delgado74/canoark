@@ -53,7 +53,7 @@ export default function AdvancedSettingsScreen() {
         <MenuRow
           icon="swap-horizontal-outline"
           label={t("Solvers")}
-          value={t("Mercados de swap")}
+          value={t("Mercados de cambio")}
           onPress={() => router.push('/advanced/solvers')}
         />
         <MenuRow
