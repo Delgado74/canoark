@@ -1,5 +1,5 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useSegments } from 'expo-router';
 import { Button } from './ui';
 import { Icon } from './Icon';
 import { radius, spacing, type ThemeColors } from '../constants/theme';
@@ -18,15 +18,33 @@ import { formatSats } from '../lib/format';
  * Los activos no tienen dirección propia, así que un envío de activo también
  * suma unos sats de portador: cuando llegan los dos, se listan ambos.
  */import { t } from "../lib/i18n";
+
+const AUTH_SEGMENTS = new Set([
+  'unlock',
+  'welcome',
+  'create',
+  'restore',
+  'index',
+]);
+
 export function ReceivedPayment() {
   const { colors, styles } = useThemedStyles(createStyles);
   const { receivedPayment, dismissReceivedPayment, balance, network } =
   useWallet();
   const { formatBitcoin } = usePreferences();
+  const segments = useSegments();
   const assetIds = receivedPayment?.assets.map((line) => line.assetId) ?? [];
   const infos = useAssetInfo(assetIds);
 
   if (!receivedPayment) return null;
+
+  const handleDismiss = () => {
+    dismissReceivedPayment();
+    const [first, second] = segments as string[];
+    if (!first || AUTH_SEGMENTS.has(first)) return;
+    if (first === '(tabs)' && (!second || second === 'index')) return;
+    router.replace('/(tabs)');
+  };
 
   const { sats, assets, recoverableSats } = receivedPayment;
   const hasAssets = assets.length > 0;
@@ -38,14 +56,14 @@ export function ReceivedPayment() {
       transparent
       animationType="fade"
       statusBarTranslucent
-      onRequestClose={dismissReceivedPayment}
+      onRequestClose={handleDismiss}
     >
       <View style={styles.backdrop}>
         <Pressable
           style={StyleSheet.absoluteFill}
           accessibilityRole="button"
           accessibilityLabel={t("Cerrar el aviso de pago recibido")}
-          onPress={dismissReceivedPayment}
+          onPress={handleDismiss}
         />
 
         <View style={styles.card} accessibilityViewIsModal>
@@ -114,10 +132,10 @@ export function ReceivedPayment() {
               variant="secondary"
               onPress={() => {
                 dismissReceivedPayment();
-                router.push('/(tabs)/history');
+                router.replace('/(tabs)/history');
               }}
             />
-            <Button title={t("Entendido")} onPress={dismissReceivedPayment} />
+            <Button title={t("Entendido")} onPress={handleDismiss} />
           </View>
         </View>
       </View>
