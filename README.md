@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <strong>Canoa + Ark</strong> · Billetera Android sin custodia para <a href="https://docs.arkadeos.com">Arkade</a>, Bitcoin y Lightning, con identidad caribeña.
+  <strong>Canoa + Arkade</strong> · Billetera Android sin custodia para <a href="https://docs.arkadeos.com">Arkade</a>, Bitcoin y Lightning, con identidad caribeña.
 </p>
 
 <p align="center">
