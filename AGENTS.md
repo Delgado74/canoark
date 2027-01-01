@@ -17,7 +17,7 @@ Fuentes: APIs/términos Arkade → skill + MCP `arkade-docs`. Este archivo → d
 - `@arkade-os/sdk` 0.5.25, `@arkade-os/swap` 0.1.27, `@arkade-os/lnurl-client` 0.9.4
 - Migración al HTLC unificado (`unified-htlc-v1`, issue #33): verificado el 2026-12-26 en Mutinynet y mainnet que ambos solvers sirven el corredor `arkade → onchain` (`claimCovenantOnchainFill` no es export público; el claim por defecto del drive ya lo usa). Los swaps guardados con contratos anteriores a `unified-htlc-v1` no se reconstruyen y el cliente los marca `needs_recovery`. Dependabot ignora `@arkade-os/sdk` y `swap` por completo (los 0.x rompen en parches): actualizar a mano con versión exacta y ejecutar Capa 1 (y Capa 2 si toca swaps). `@arkade-os/sdk@0.5.25`/`swap@0.1.27` traen el cambio rupturante «connect by network, read the chain over Electrum by default».
 - `nostr-tools` **exacto `2.24.1`** (swap lo fija como dependency; antes era peer exacto). No `^2.26.0`. No `--legacy-peer-deps`.
-- `@expo/vector-icons` `^15.1.1` (Ionicons mediante `src/components/Icon.tsx`) y `react-native-svg` **exacto `15.16.0`** (QR en `src/components/QrCode.tsx`).
+- `@expo/vector-icons` `^15.1.1` (Ionicons mediante `src/components/Icon.tsx`), `react-native-svg` **exacto `15.16.0`** (QR en `src/components/QrCode.tsx`) y `react-native-nfc-manager` `^4.3.1` (TurboModule / New Architecture + Expo Config Plugin en `app.json` para `android.permission.NFC`).
 - Node 22, JDK 17
 
 ## Terminología (doc oficial Arkade)
@@ -71,7 +71,7 @@ En textos visibles, comentarios y docs se usa el término actual. En código se 
 - `src/lib/storage/sqlite.ts` adapta `expo-sqlite` a `SQLExecutor` (`run`/`get`/`all`). Android compila con `android.allowBackup=false` para no copiar bases ni SecureStore en backups del sistema.
 - `canoark-wallet.db`: `SQLiteWalletRepository`, `SQLiteContractRepository`, `SQLiteIntentRepository`.
 - `canoark-swaps.db`: `SQLiteAssetSwapRepository`.
-- `canoark-app.db` (`src/lib/storage/appData.ts`): notas de movimientos y vales guardados. Base y executor propios, abiertos de forma perezosa.
+- `canoark-app.db` (`src/lib/storage/appData.ts`): notas de movimientos, vales guardados, paquetes de salida unilateral, claves de transacciones entrantes vistas (`seen_incoming_events`), tarjetas propias de solver (`solver_cards`) y preferencias de prioridad/pausa de solvers (`solver_routing`). Base y executor propios, abiertos de forma perezosa.
 - Vales cifrados en reposo: token con XChaCha20-Poly1305 (`nonce`+`ciphertext`), clave 32B en `expo-secure-store` (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`); la tabla guarda `token_hash` (SHA-256) para buscar/marcar/borrar sin descifrar. Las filas antiguas en claro se migran solas en la primera operación de cash, dentro de una transacción. En el SDK 0.5.25 el subdust de un vale ya no es un motivo de `unclaimed` (`recovering` lo cubre); los motivos son `already-spent`, `exited`, `has-assets`, `sweep-failed`, `recovery-failed`.
 - **Un executor por archivo durante todo el proceso.** Dos executors = escrituras intercaladas.
 - `wipeStorageDatabases()`: cerrar conexiones + `SQLite.deleteDatabaseAsync()`. Ejecutar tras cerrar sesión SDK.
@@ -146,7 +146,8 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 - `.github/workflows/build-apk.yml`: solo `workflow_dispatch` + cron semanal (lunes 06:00 UTC). `assembleDebug` → artifact `canoark-debug-*` (`app-debug.apk`, 7 días). Pruebas, no publicable.
   - `assembleDebug` **no embebe el bundle de JS** (`assets/index.android.bundle` no existe en el APK): instalado a secas se queda en la pantalla splash esperando a Metro. Para usarlo, con el móvil por USB: `adb reverse tcp:8081 tcp:8081` y `npx expo start`.
   - Para instalar y probar en el dispositivo, compilar release: `npm run android:release` (firmado con la clave configurada o, sin secretos, con la de debug; se instala como actualización sobre la anterior).
-- `.github/workflows/release-apk.yml`: **solo** `workflow_dispatch` (input `network`). Exige secretos de firma, `assembleRelease`, verifica con `apksigner` que no sea clave debug y sube `canoark-<red>-v<version>-code<versionCode>-run<N>.apk` (90 días).
+- `.github/workflows/release-apk.yml`: **solo** `workflow_dispatch` (input `network`, opcional `release_tag`). Exige secretos de firma, `assembleRelease` con splits ABI (`universal`, `arm64-v8a`, `armeabi-v7a`), verifica con `apksigner` que no sea clave debug, sube artifacts (90 días) y publica GitHub Release si se indica tag.
+- `.github/workflows/release-apk-arm64.yml`: **solo** `workflow_dispatch` (input `network`). Compila únicamente el APK release firmado `arm64-v8a` (`-PreactNativeArchitectures=arm64-v8a`), verifica firma y ABI, y sube artifact + `SHA256SUMS.txt` (90 días). En ambos workflows de release, el paso `Compatibility tests` fija `EXPO_PUBLIC_ARKADE_NETWORK=mutinynet`.
 - Vars repo: `ARKADE_NETWORK`, `LNURL_BASE_URL`, `LNURL_DOMAIN`.
 - Secretos firma: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
 - `scripts/configure-android-signing.mjs` con `ANDROID_SIGNING_REQUIRED=1` falla si faltan secretos (evita APK release firmado con debug).
@@ -174,17 +175,17 @@ Sin EAS. Dos workflows con el mismo pipeline base (Node22+JDK17+AndroidSDK → `
 | Escáner QR sin cámara | Rechazar/aceptar el permiso en el diálogo o abrir Ajustes desde el propio escáner; si se añadió `expo-camera` sin recompilar, reconstruir el APK. |
 
 ## Avisos de pago recibido
-- `useWallet` compara el saldo de cada sincronización (`available + boarding + recoverable`) con el anterior; si sube, publica `receivedPayment` (sats y activos nuevos). `recoverable` cubre salidas virtuales por debajo del dust o barridas, que no suman a `available` pero sí son dinero recibido; el aviso indica que se liquidan en un batch.
-- `src/components/ReceivedPayment.tsx`, montado en `app/_layout.tsx`, muestra el aviso sobre cualquier pantalla; `dismissReceivedPayment()` lo cierra.
+- `src/lib/arkade/incomingPayments.ts` (`detectIncomingPayment`) compara los **totales poseídos** (`raw.total` y `raw.assets` — no `availableAssets`) junto con las transacciones `RECEIVED` no vistas (persistidas en `seen_incoming_events` de `canoark-app.db`). Así una salida virtual que entra temporalmente en reserva, intent o renovación nunca vuelve a disparar el aviso por una transacción antigua.
+- `src/components/ReceivedPayment.tsx`, montado en `app/_layout.tsx`, muestra el aviso sobre cualquier pantalla; al pulsar **«Entendido»** (o cerrar por fondo / Atrás) cierra el aviso y regresa a Home (`router.replace('/(tabs)')`), mientras que **«Ver historial»** abre `/(tabs)/history`.
 - Sólo la sincronización más reciente mueve la línea base (`connectSeqRef`) para no contar dos veces el mismo pago; dos recepciones seguidas se acumulan en el mismo aviso.
-- La línea base se conserva al bloquear, así que un pago que llega con la app bloqueada avisa al desbloquear. Se reinicia al crear/restaurar o borrar la wallet.
+- La línea base se conserva al bloquear, así que un pago que llega con la app bloqueada avisa al desbloquear. Se reinicia (junto con `seen_incoming_events`) al crear/restaurar o borrar la wallet.
 - La Billetera muestra el **saldo total** (`available + recoverable`): un subdust recibido sube el total y aparece como «Recuperable» en el desglose, con la parte «Gastable» aparte. El popup usa el mismo criterio.
 
 ## Pantallas
 - `welcome` (nueva/restaurar), `create` (seed+confirm+contraseña guardada opcional), `restore`, `unlock` (contraseña autorrellenada si está recordada, casilla Recordar contraseña, un solo botón Desbloquear; biometría en modo `biometric`).
-- Tabs: Billetera (saldo, Recibir/Enviar), Historial (`wallet.getTransactionHistory()`), Configuración (General/Seguridad/Avanzado, filas expandibles).
-- Stack: `receive` (tabs Arkade/Lightning/Onchain, QR, Copiar/Compartir; acceso «Reclamar vale»), `send` (salida del operador; escáner QR para destino/importe y acceso para emitir un vale si no hay destino), `swap` (BTC/USD en Mutinynet y BTC → onchain con el solver en ambas redes), `cash/[id]` (detalle de vale), `settings/cash` (Configuración → Vales).
-- Recibir → Onchain muestra y comprueba **solo** la dirección de boarding activa; no lista direcciones históricas. Configuración → Pantalla → Tema elige Oscuro/Claro (`settings/theme`). En Enviar, «Escanear QR» y «Pegar» son botones separados con icono y borde propio.
+- Tabs: Billetera (saldo, Recibir/Escanear/Cambiar/Enviar), Historial (`wallet.getTransactionHistory()`), Configuración (General/Seguridad/Avanzado, filas expandibles).
+- Stack: `receive` (tabs Arkade/Lightning/Onchain, QR, Copiar/Compartir, «Reclamar vale», «Cobrar con tarjeta NFC» LNURL-W y selector `sats`/fiat), `send` (salida del operador; escáner QR, lector NFC para dirección Arkade/Lightning, selector `sats`/fiat `AmountInput`, botones rápidos y acceso para emitir un vale si no hay destino), `swap` (Cambiar: BTC/USD en Mutinynet y BTC → onchain con el solver en ambas redes), `cash/[id]` (detalle de vale), `settings/cash` (Configuración → Vales, con `AmountInput`), `advanced/solvers` (pestañas **Prioridad** y **Tarjetas**, modal Ver info Original/Actual + JSON, alta/edición/pausa de tarjetas propias; sin lista de swaps).
+- Recibir → Onchain muestra y comprueba **solo** la dirección de boarding activa; no lista direcciones históricas. Configuración → Pantalla → Tema elige Oscuro/Claro (`settings/theme`). En Enviar, «Escanear QR», «NFC» (si el hardware lo soporta) y «Pegar» son botones separados con icono y borde propio.
 
 ## Formato de números
 - Coma para los miles y punto para los decimales: `1,000`, `10,000`, `2.50 USD`, `45.25 CUP`. Aplica a `formatSats`, `formatBtc`, `formatUnits`, `formatFiat` y a los ejemplos de la UI; `satsFromInput` y `parseUnits` aceptan coma de miles (`1,000.50`) y punto decimal, y rechazan comas mal agrupadas.
