@@ -32,6 +32,12 @@
           "recordAudioAndroid": false
         }
       ],
+      [
+        "react-native-nfc-manager",
+        {
+          "nfcPermission": "CanoArk usa NFC para leer tarjetas de pago Arkade, Lightning y LNURL-withdraw."
+        }
+      ],
       "expo-sqlite",
       [
         "expo-splash-screen",

@@ -63,6 +63,7 @@ import {
   isArkadeAddress,
   isOnchainAddress,
   payThroughSolver,
+  receiveExactForLnurl,
   receiveLightning,
   watchSwap } from
 '../lib/arkade/lightning';
@@ -198,6 +199,17 @@ type WalletContextValue = {
     address: string;
   }) => Promise<{txid: string;}>;
   createInvoice: (amountSats: number) => Promise<{
+    id: string;
+    invoice: string;
+  }>;
+  /**
+   * Crea una factura BOLT11 por el importe exacto (usando `quote` con
+   * `amountOn: 'give'` + `accept`), necesaria para cobros LNURL-withdraw.
+   */
+  createExactInvoice: (
+    amountSats: number,
+    maxFeeSats?: number
+  ) => Promise<{
     id: string;
     invoice: string;
   }>;
@@ -1134,6 +1146,17 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
     [ensureSession]
   );
 
+  const createExactInvoice = useCallback(
+    async (amountSats: number, maxFeeSats = 500) => {
+      await ensureSession();
+      if (amountSats <= 0) {
+        throw new Error(t("Indica cuántos sats quieres recibir."));
+      }
+      return receiveExactForLnurl(amountSats, maxFeeSats);
+    },
+    [ensureSession]
+  );
+
   const watchOutcome = useCallback(
     (swapId: string, onOutcome: (outcome: string) => void) =>
     watchSwap(swapId, onOutcome),
@@ -1588,6 +1611,7 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
       sendPayment,
       sendAsset,
       createInvoice,
+      createExactInvoice,
       watchOutcome,
       revealMnemonic,
       loadCoins,
@@ -1643,6 +1667,7 @@ export function WalletProvider({ children }: {children: ReactNode;}) {
       sendPayment,
       sendAsset,
       createInvoice,
+      createExactInvoice,
       watchOutcome,
       revealMnemonic,
       loadCoins,

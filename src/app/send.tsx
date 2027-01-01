@@ -18,7 +18,9 @@ import {
 import { radius, spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { QrScannerModal } from '../components/QrScannerModal';
+import { NfcScanModal } from '../components/NfcScanModal';
 import { HelpTip } from '../components/HelpTip';
+import { isNfcSupported } from '../lib/nfc';
 import { SendConfirmView } from '../components/SendConfirmView';
 import {
   isSuccessSendOutcome,
@@ -106,7 +108,19 @@ export default function SendScreen() {
   const [noteWarning, setNoteWarning] = useState<string | null>(null);
   const [result, setResult] = useState<SendResult | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [nfcOpen, setNfcOpen] = useState(false);
+  const [nfcSupported, setNfcSupported] = useState(false);
   const unsubscribeRef = useRef<null | (() => void)>(null);
+
+  useEffect(() => {
+    let active = true;
+    void isNfcSupported().then((supported) => {
+      if (active) setNfcSupported(supported);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const assetAmountAtomic =
   assetMode && amount.trim() ? parseUnits(amount, assetDecimals) : null;
@@ -179,9 +193,16 @@ export default function SendScreen() {
     }
   };
 
-  const handleScanDestination = (data: string): string | null => {
+  const handleScanDestination = (
+    data: string,
+    source: 'qr' | 'nfc' = 'qr'
+  ): string | null => {
     const raw = data.trim();
-    if (!raw) return t("El QR está vacío.");
+    if (!raw) {
+      return source === 'nfc'
+        ? t("La tarjeta NFC está vacía.")
+        : t("El QR está vacío.");
+    }
     const next = parseDestination(raw);
     if (next.kind === 'unknown') {
       const hrp = arkadeAddressHrp(raw);
@@ -190,7 +211,9 @@ export default function SendScreen() {
         hrp === 'ark' ? t("Bitcoin mainnet") : t("otra red de pruebas"),
         network.label, network.addressPrefix]);
       }
-      return t("Ese QR no contiene una dirección, factura Lightning ni BIP21 compatible.");
+      return source === 'nfc'
+        ? t("Esa tarjeta NFC no contiene una dirección Arkade o dirección Lightning compatible.")
+        : t("Ese QR no contiene una dirección, factura Lightning ni BIP21 compatible.");
     }
     if (assetMode && next.kind !== 'arkade') {
       return t("Los activos sólo se pueden enviar a una dirección Arkade. Una {0} no puede llevarlos.", [destinationKindLabel(
@@ -198,7 +221,8 @@ export default function SendScreen() {
       ).toLowerCase()]);
     }
     fillFromParsed(raw);
-    setScannerOpen(false);
+    if (source === 'nfc') setNfcOpen(false);
+    else setScannerOpen(false);
     return null;
   };
 
@@ -559,6 +583,21 @@ export default function SendScreen() {
             <Icon name="qr-code-outline" size={17} color={colors.primary} />
             <Text style={styles.destinationActionText}>{t("Escanear QR")}</Text>
           </Pressable>
+          {nfcSupported ?
+          <Pressable
+            onPress={() => setNfcOpen(true)}
+            style={({ pressed }) => [
+            styles.destinationAction,
+            pressed && styles.pressed]
+            }
+            accessibilityRole="button"
+            accessibilityLabel={t("Leer destino desde tarjeta NFC")}
+            hitSlop={4}
+          >
+            <Icon name="radio-outline" size={17} color={colors.primary} />
+            <Text style={styles.destinationActionText}>{t("NFC")}</Text>
+          </Pressable> :
+          null}
           <Pressable
             onPress={paste}
             style={({ pressed }) => [
@@ -767,7 +806,18 @@ export default function SendScreen() {
         title={t("Escanear QR del destino")}
         hint={t("Apunta al QR con una dirección Arkade, onchain, factura Lightning o BIP21.")}
         onClose={() => setScannerOpen(false)}
-        onScanned={handleScanDestination}
+        onScanned={(data) => handleScanDestination(data, 'qr')}
+      />
+      <NfcScanModal
+        visible={nfcOpen}
+        title={t("Leer destino NFC")}
+        hint={
+          assetMode
+            ? t("Acerca una tarjeta NFC con una dirección Arkade.")
+            : t("Acerca una tarjeta NFC con una dirección Arkade o dirección Lightning.")
+        }
+        onClose={() => setNfcOpen(false)}
+        onRead={(data) => handleScanDestination(data, 'nfc')}
       />
     </Screen>);
 

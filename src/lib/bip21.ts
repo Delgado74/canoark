@@ -5,7 +5,7 @@ import {
   isLightningInvoice,
   isOnchainAddress } from
 './arkade/lightning';
-import { isLightningAddress } from './arkade/lnurl-pay';import { t } from "./i18n";
+import { isLightningAddress, isLnurlPayTarget } from './arkade/lnurl-pay';import { t } from "./i18n";
 
 export type ParsedDestinationKind =
 'arkade' |
@@ -85,12 +85,13 @@ export function parseDestination(input: string): ParsedDestination {
       amountSats: invoiceAmountSats(withoutLightning)
     };
   }
-  if (isArkadeAddress(value)) return { raw: value, kind: 'arkade' };
+  const withoutArk = stripScheme(value, 'ark:');
+  if (isArkadeAddress(withoutArk)) return { raw: withoutArk, kind: 'arkade' };
   if (isOnchainAddress(value)) return { raw: value, kind: 'onchain' };
 
-  // Lightning Address (usuario@dominio): se paga resolviendo la factura con
-  // LNURL-pay (`resolveLightningAddress`) y enviándola al solver.
-  if (isLightningAddress(value)) {
+  // Lightning Address (usuario@dominio) o enlace LNURL-pay (lnurlp:// / lnurl1…):
+  // se resuelve la factura con LNURL-pay (`resolveLightningAddress`) antes de pagar.
+  if (isLightningAddress(value) || isLnurlPayTarget(value)) {
     return { raw: value, kind: 'lnurl' };
   }
 

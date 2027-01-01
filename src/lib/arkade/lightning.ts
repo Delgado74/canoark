@@ -24,7 +24,7 @@ import { ACTIVE_NETWORK } from '../../constants/network';
 import { errorMessage } from '../format';
 import { getArkadeSession } from './client';
 import { compressedPublicKeyHex } from './identity';
-import { isLightningAddress, resolveLightningAddress } from './lnurl-pay';
+import { isLnurlPayTarget, resolveLightningAddress } from './lnurl-pay';
 import { isTerminalSwapOutcome } from './assets';
 
 /** Asset id del BTC dentro de Arkade, en la red configurada. */import { t } from "../i18n";
@@ -142,7 +142,7 @@ maxFeeSats = 500)
   const { swaps } = getArkadeSession();
 
   const target = destination.trim().replace(/^lightning:/i, '');
-  const invoice = isLightningAddress(target) ?
+  const invoice = isLnurlPayTarget(target) ?
   await resolveLightningAddress(target, amountSats) :
   target;
 

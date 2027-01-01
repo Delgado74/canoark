@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -25,7 +25,9 @@ import { formatSats } from '../../lib/format';
 import { BrandMark, BrandWordmark } from '../../components/BrandMark';
 import { Icon, type IconName } from '../../components/Icon';
 import { QrScannerModal } from '../../components/QrScannerModal';
+import { NfcScanModal } from '../../components/NfcScanModal';
 import { AssetBalances } from '../../components/AssetBalances';
+import { isNfcSupported } from '../../lib/nfc';
 import {
   TransactionRow,
   transactionKey } from
@@ -74,14 +76,34 @@ export default function WalletScreen() {
   const { bitcoinParts, preferences } = usePreferences();
   const { formatFiatValue } = useFiatPrices();
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [nfcOpen, setNfcOpen] = useState(false);
+  const [nfcSupported, setNfcSupported] = useState(false);
 
-  const handleHomeScan = (data: string): string | null => {
+  useEffect(() => {
+    let active = true;
+    void isNfcSupported().then((supported) => {
+      if (active) setNfcSupported(supported);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleHomePayload = (
+    data: string,
+    source: 'qr' | 'nfc'
+  ): string | null => {
     const raw = data.trim();
-    if (!raw) return t("El QR está vacío.");
+    if (!raw) {
+      return source === 'nfc'
+        ? t("La tarjeta NFC está vacía.")
+        : t("El QR está vacío.");
+    }
 
     try {
       ArkadeCash.fromString(raw);
-      setScannerOpen(false);
+      if (source === 'nfc') setNfcOpen(false);
+      else setScannerOpen(false);
       router.push({
         pathname: '/settings/cash',
         params: { mode: 'claim', token: raw }
@@ -101,10 +123,13 @@ export default function WalletScreen() {
           network.addressPrefix
         ]);
       }
-      return t("Ese QR no contiene una dirección, factura Lightning ni vale válido.");
+      return source === 'nfc'
+        ? t("Esa tarjeta NFC no contiene una dirección Arkade, dirección Lightning ni vale válido.")
+        : t("Ese QR no contiene una dirección, factura Lightning ni vale válido.");
     }
 
-    setScannerOpen(false);
+    if (source === 'nfc') setNfcOpen(false);
+    else setScannerOpen(false);
     router.push({ pathname: '/send', params: { destination: raw } });
     return null;
   };
@@ -268,6 +293,13 @@ export default function WalletScreen() {
           label={t("Escanear")}
           onPress={() => setScannerOpen(true)}
         />
+        {nfcSupported ?
+        <QuickAction
+          icon="radio-outline"
+          label={t("NFC")}
+          onPress={() => setNfcOpen(true)}
+        /> :
+        null}
         <QuickAction
           icon="swap-horizontal"
           label={t("Swap")}
@@ -315,7 +347,14 @@ export default function WalletScreen() {
         title={t("Escanear QR")}
         hint={t("Apunta a un QR de pago o vale, o elige una imagen de tu galería.")}
         onClose={() => setScannerOpen(false)}
-        onScanned={handleHomeScan}
+        onScanned={(data) => handleHomePayload(data, 'qr')}
+      />
+      <NfcScanModal
+        visible={nfcOpen}
+        title={t("Pagar con NFC")}
+        hint={t("Acerca una tarjeta NFC con una dirección Arkade o Lightning para pagar.")}
+        onClose={() => setNfcOpen(false)}
+        onRead={(data) => handleHomePayload(data, 'nfc')}
       />
     </Screen>);
 
