@@ -3,7 +3,9 @@ import { decodeNdefRecords } from '../src/lib/nfc';
 import {
   assertLnurlWithdrawAmount,
   decodeBech32Lnurl,
+  encodeBech32Lnurl,
   fetchLnurlWithdraw,
+  lightningAddressToLnurl,
   parseLnurlWithdrawUrl,
   submitLnurlWithdraw,
 } from '../src/lib/arkade/lnurl-withdraw';
@@ -12,43 +14,6 @@ import {
   resolveLnurlPayUrl,
 } from '../src/lib/arkade/lnurl-pay';
 import { parseDestination } from '../src/lib/bip21';
-
-// Helper bech32 encoder for test vectors (LUD-01).
-const CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
-const GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
-function polymod(values: number[]): number {
-  let chk = 1;
-  for (const v of values) {
-    const b = chk >>> 25;
-    chk = ((chk & 0x1ffffff) << 5) ^ v;
-    for (let i = 0; i < 5; i++) if ((b >>> i) & 1) chk ^= GEN[i];
-  }
-  return chk;
-}
-function encodeBech32Lnurl(url: string): string {
-  const bytes = Array.from(Buffer.from(url, 'utf8'));
-  const words: number[] = [];
-  let acc = 0;
-  let bits = 0;
-  for (const byte of bytes) {
-    acc = (acc << 8) | byte;
-    bits += 8;
-    while (bits >= 5) {
-      bits -= 5;
-      words.push((acc >>> bits) & 31);
-    }
-  }
-  if (bits > 0) words.push((acc << (5 - bits)) & 31);
-  const hrp = 'lnurl';
-  const hrpExp = [
-    ...Array.from(hrp, (c) => c.charCodeAt(0) >>> 5),
-    0,
-    ...Array.from(hrp, (c) => c.charCodeAt(0) & 31),
-  ];
-  const mod = polymod([...hrpExp, ...words, 0, 0, 0, 0, 0, 0]) ^ 1;
-  const checksum = Array.from({ length: 6 }, (_, i) => (mod >>> (5 * (5 - i))) & 31);
-  return `${hrp}1${[...words, ...checksum].map((w) => CHARSET[w]).join('')}`;
-}
 
 describe('NFC NDEF decoding', () => {
   it('decodifica un registro NDEF URI con esquema lnurlw://', () => {
@@ -185,5 +150,17 @@ describe('Destinos NFC para Pagar (LNURL-pay y esquema ark:)', () => {
     const bech32 = encodeBech32Lnurl('https://pay.example.com/lnurlp/bob');
     expect(isLnurlPayTarget(bech32)).toBe(true);
     expect(parseDestination(bech32).kind).toBe('lnurl');
+  });
+
+  it('deriva el LNURL bech32 (lnurl1…) desde una Lightning Address y valida round-trip', () => {
+    const lnurl = lightningAddressToLnurl('alice@arkade.money');
+    expect(lnurl).toMatch(/^lnurl1/);
+    expect(decodeBech32Lnurl(lnurl!)).toBe(
+      'https://arkade.money/.well-known/lnurlp/alice'
+    );
+
+    // Si ya es un lnurl1… válido, lo devuelve normalizado.
+    expect(lightningAddressToLnurl(lnurl!.toUpperCase())).toBe(lnurl);
+    expect(lightningAddressToLnurl('not-an-address')).toBeNull();
   });
 });

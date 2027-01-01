@@ -43,13 +43,13 @@ Tus 12 palabras viven cifradas únicamente en tu teléfono (PBKDF2 + XChaCha20-P
 
 ### Pagos y liquidez
 - **Pagos Arkade instantáneos:** envía y recibe sats dentro de Arkade sin esperar confirmaciones de Bitcoin.
-- **Lightning Network vía solvers:** paga facturas BOLT11 y Lightning Address (`usuario@dominio` por LNURL-pay), recibe facturas Lightning y registra tu propia **Lightning Address** (con sesión SSE en primer plano y fallback offline a tu dirección Arkade).
+- **Lightning Network vía solvers:** paga facturas BOLT11 y Lightning Address (`usuario@dominio` por LNURL-pay), recibe facturas Lightning y registra tu propia **Lightning Address** (nombre configurable en **Mutinynet** y asignado directamente por el servidor en **mainnet**, con **LNURL** copiable, sesión SSE en primer plano y fallback offline a tu dirección Arkade).
 - **Bitcoin onchain:**
   - **Depósito (boarding):** recibe BTC en tu dirección de boarding y el operador lo liquida a tu saldo Arkade.
   - **Salida colaborativa (`Enviar`):** envía a cualquier dirección Bitcoin con liquidación coordinada por el operador (`wallet.settle`), sin solver.
   - **Corredor por solver (`Cambiar → BTC → onchain`):** envío onchain mediante Arkade Intent (`unified-htlc-v1`) en Mutinynet y mainnet.
   - **Cambio BTC / USD:** intercambio entre BTC y activos estables publicados por solvers (Mutinynet).
-- **Arkade Assets:** emite, recibe, consulta saldo y envía activos Arkade junto a sus sats de portador.
+- **Arkade Assets (Mutinynet):** emite, recibe, consulta saldo y envía activos Arkade junto a sus sats de portador (disponible en Mutinynet).
 - **Vales al portador:** emite un vale desde tu saldo Arkade, compártelo como QR o token y reclámalo pegando o escaneando su QR. Guarda estado real, TXID e historial cifrados en el dispositivo.
 
 ### Uso diario, QR, NFC y personalización

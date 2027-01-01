@@ -1314,7 +1314,8 @@ export const translations: {
   "La tasa que se ejecuta es la que fija el solver en esta cotización. La referencia de mercado es sólo informativa: no se usa para fondear ni para calcular el cambio.": "The executed rate is the one set by the solver in this quote. The market reference is informational only and is not used to fund or calculate the swap.",
   "Cambio aceptado. Preparando el lockup…": "Swap accepted. Preparing lockup…",
   "La ventana del cambio expiró.": "The swap window expired.",
-  "El cambio falló.": "The swap failed."
+  "El cambio falló.": "The swap failed.",
+  "LNURL": "LNURL"
 },
   pt: {
   ", incluidos {0} sats de polvo": ", incluindo {0} sats de poeira",
@@ -2624,6 +2625,7 @@ export const translations: {
   "La tasa que se ejecuta es la que fija el solver en esta cotización. La referencia de mercado es sólo informativa: no se usa para fondear ni para calcular el cambio.": "A taxa executada é a definida pelo solver nesta cotação. A referência de mercado é apenas informativa e não é usada para financiar nem calcular a troca.",
   "Cambio aceptado. Preparando el lockup…": "Troca aceita. Preparando o lockup…",
   "La ventana del cambio expiró.": "A janela da troca expirou.",
-  "El cambio falló.": "A troca falhou."
+  "El cambio falló.": "A troca falhou.",
+  "LNURL": "LNURL"
 },
 };

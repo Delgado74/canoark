@@ -102,6 +102,59 @@ export function decodeBech32Lnurl(input: string): string | null {
 }
 
 /**
+ * Codifica una URL HTTPS como cadena LNURL bech32 (`lnurl1…`, LUD-01).
+ */
+export function encodeBech32Lnurl(url: string): string {
+  const bytes = Array.from(new TextEncoder().encode(url));
+  const words: number[] = [];
+  let acc = 0;
+  let bits = 0;
+  for (const byte of bytes) {
+    acc = (acc << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      bits -= 5;
+      words.push((acc >>> bits) & 31);
+    }
+  }
+  if (bits > 0) words.push((acc << (5 - bits)) & 31);
+
+  const hrp = 'lnurl';
+  const mod =
+    bech32Polymod([...bech32HrpExpand(hrp), ...words, 0, 0, 0, 0, 0, 0]) ^ 1;
+  const checksum = Array.from(
+    { length: 6 },
+    (_, i) => (mod >>> (5 * (5 - i))) & 31
+  );
+  return `${hrp}1${[...words, ...checksum]
+    .map((word) => BECH32_CHARSET[word])
+    .join('')}`;
+}
+
+/**
+ * Convierte una Lightning Address (`usuario@dominio`) en su LNURL-pay bech32
+ * (`lnurl1…`, LUD-16 / LUD-01). Si el valor ya es un `lnurl1…` válido, lo
+ * devuelve normalizado en minúsculas.
+ */
+export function lightningAddressToLnurl(value: string): string | null {
+  const cleaned = value.trim().replace(/^lightning:/i, '').trim();
+  if (!cleaned || /\s/.test(cleaned)) return null;
+
+  if (decodeBech32Lnurl(cleaned)) {
+    return cleaned.toLowerCase();
+  }
+
+  const at = cleaned.lastIndexOf('@');
+  if (at <= 0 || at === cleaned.length - 1) return null;
+  const name = cleaned.slice(0, at);
+  const domain = cleaned.slice(at + 1).toLowerCase();
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return null;
+
+  const url = `https://${domain}/.well-known/lnurlp/${encodeURIComponent(name)}`;
+  return encodeBech32Lnurl(url);
+}
+
+/**
  * Extrae una URL HTTPS de cobro LNURL-withdraw desde un payload NFC:
  * - `lnurlw://host/path?p=...&c=...` (LUD-17 / Bolt Card)
  * - `lightning:lnurl1…` o `lnurl1…` (LUD-01 bech32)
