@@ -29,3 +29,4 @@ if (!globals.crypto.subtle) {
 jest.mock('expo-sqlite', () => require('./mocks/expoSqlite'));
 jest.mock('expo-secure-store', () => require('./mocks/expoSecureStore'));
 jest.mock('expo-crypto', () => require('./mocks/expoCrypto'));
+jest.mock('react-native-nfc-manager', () => require('./mocks/nfcManager'));

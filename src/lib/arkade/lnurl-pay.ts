@@ -1,5 +1,6 @@
 import { decode as decodeBolt11 } from 'light-bolt11-decoder';
 import { formatSats } from '../format';
+import { decodeBech32Lnurl } from './lnurl-withdraw';
 
 /**
  * Pago a una Lightning Address (LUD-16) resolviendo la factura BOLT11 con
@@ -50,6 +51,34 @@ value: string)
 
 export function isLightningAddress(value: string): boolean {
   return splitAddress(value) !== null;
+}
+
+/**
+ * Resuelve la URL HTTPS de un destino LNURL-pay:
+ * - Lightning Address (`usuario@dominio` o `lightning:usuario@dominio`)
+ * - LUD-17 `lnurlp://…`
+ * - LUD-01 bech32 `lnurl1…` / `lightning:lnurl1…`
+ */
+export function resolveLnurlPayUrl(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  const parts = splitAddress(trimmed);
+  if (parts) {
+    return `https://${parts.domain}/.well-known/lnurlp/${encodeURIComponent(
+      parts.name
+    )}`;
+  }
+
+  if (/^lnurlp:\/\//i.test(trimmed)) {
+    return `https://${trimmed.slice('lnurlp://'.length)}`;
+  }
+
+  return decodeBech32Lnurl(trimmed);
+}
+
+export function isLnurlPayTarget(value: string): boolean {
+  return resolveLnurlPayUrl(value) !== null;
 }
 
 const knownReasons: Record<string, string> = {
@@ -108,8 +137,8 @@ export async function resolveLightningAddress(
 address: string,
 amountSats: number)
 : Promise<string> {
-  const parts = splitAddress(address);
-  if (!parts) {
+  const payUrl = resolveLnurlPayUrl(address);
+  if (!payUrl) {
     throw new Error(t("La dirección Lightning no es válida. Debe tener el formato usuario@dominio.")
 
     );
@@ -122,10 +151,7 @@ amountSats: number)
     );
   }
 
-  const wellKnown = `https://${parts.domain}/.well-known/lnurlp/${encodeURIComponent(
-    parts.name
-  )}`;
-  const payRequest = await getJson<PayRequest>(wellKnown);
+  const payRequest = await getJson<PayRequest>(payUrl);
 
   if (payRequest.status === 'ERROR') {
     throw serverError(

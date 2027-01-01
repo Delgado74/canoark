@@ -29,6 +29,7 @@ import {
 '../components/ui';
 import { QrCode } from '../components/QrCode';
 import { HelpTip } from '../components/HelpTip';
+import { NfcScanModal } from '../components/NfcScanModal';
 import { spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { useAssetInfo } from '../hooks/useAssetInfo';
@@ -36,6 +37,12 @@ import { useFiatPrices, usePreferences } from '../hooks/usePreferences';
 import { useWallet } from '../hooks/useWallet';
 import { bareAssetId, shortAssetId } from '../lib/arkade/assetInfo';
 import { getLnurlConfig, loadLightningAddress } from '../lib/arkade/lightning';
+import {
+  assertLnurlWithdrawAmount,
+  fetchLnurlWithdraw,
+  submitLnurlWithdraw } from
+'../lib/arkade/lnurl-withdraw';
+import { isNfcSupported } from '../lib/nfc';
 import {
   addressNetworkWarning,
   esploraAddressUrl,
@@ -103,6 +110,7 @@ export default function ReceiveScreen() {
     error: walletError,
     syncError,
     createInvoice,
+    createExactInvoice,
     watchOutcome,
     refresh,
     network
@@ -138,8 +146,20 @@ export default function ReceiveScreen() {
     {});
   const [depositChecking, setDepositChecking] = useState(false);
   const [depositError, setDepositError] = useState<string | null>(null);
+  const [nfcSupported, setNfcSupported] = useState(false);
+  const [nfcOpen, setNfcOpen] = useState(false);
 
   const invoiceUnsubscribeRef = useRef<null | (() => void)>(null);
+
+  useEffect(() => {
+    let active = true;
+    void isNfcSupported().then((supported) => {
+      if (active) setNfcSupported(supported);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -258,6 +278,98 @@ export default function ReceiveScreen() {
 
     void executeRequestInvoice(parsedAmount.sats);
   }, [amount, executeRequestInvoice, invoice]);
+
+  const handleNfcWithdraw = useCallback(
+    async (payload: string): Promise<string | null> => {
+      setLocalError(null);
+      setLocalErrorDetail(null);
+      setNoteWarning(null);
+      try {
+        const withdraw = await fetchLnurlWithdraw(payload);
+        const typedSats = satsFromInput(amount);
+
+        // Si ya hay una factura abierta y su importe entra en el rango de la
+        // tarjeta, la reutilizamos directamente.
+        if (
+          invoice &&
+          !isTerminal(invoice.outcome) &&
+          invoice.sats >= withdraw.minSats &&
+          invoice.sats <= withdraw.maxSats
+        ) {
+          await submitLnurlWithdraw(withdraw, invoice.invoice);
+          setNfcOpen(false);
+          return null;
+        }
+
+        let targetSats = typedSats;
+        if (targetSats <= 0) {
+          if (withdraw.minSats === withdraw.maxSats) {
+            targetSats = withdraw.minSats;
+            setAmount(String(targetSats));
+          } else {
+            setNfcOpen(false);
+            setLocalError(
+              t("Esta tarjeta LNURL-W permite cobrar entre {0} y {1} sats. Indica el importe y vuelve a acercar la tarjeta NFC.", [
+                formatSats(withdraw.minSats),
+                formatSats(withdraw.maxSats),
+              ])
+            );
+            return null;
+          }
+        } else {
+          assertLnurlWithdrawAmount(withdraw, targetSats);
+        }
+
+        invoiceUnsubscribeRef.current?.();
+        invoiceUnsubscribeRef.current = null;
+
+        const request = await createExactInvoice(targetSats);
+        const savedNote = (note.trim() || withdraw.defaultDescription).trim();
+        setInvoice({
+          ...request,
+          sats: targetSats,
+          outcome: 'accepted',
+          note: savedNote
+        });
+        if (savedNote) {
+          void saveTransactionNote({
+            key: `invoice:${request.id}`,
+            note: savedNote,
+            direction: 'received',
+            amount: targetSats,
+            createdAt: Date.now()
+          }).catch((error) => {
+            setNoteWarning(
+              t("La factura se creó, pero no se pudo guardar la nota: {0}", [
+                errorMessage(error)
+              ])
+            );
+          });
+        }
+        invoiceUnsubscribeRef.current = watchOutcome(request.id, (outcome) => {
+          setInvoice((previous) =>
+            previous && previous.id === request.id
+              ? { ...previous, outcome }
+              : previous
+          );
+          if (outcome === 'claimed' || outcome === 'paid') {
+            void refresh();
+          }
+          if (isTerminal(outcome)) {
+            invoiceUnsubscribeRef.current?.();
+            invoiceUnsubscribeRef.current = null;
+          }
+        });
+
+        await submitLnurlWithdraw(withdraw, request.invoice);
+        setNfcOpen(false);
+        return null;
+      } catch (error) {
+        return errorMessage(error);
+      }
+    },
+    [amount, createExactInvoice, invoice, note, refresh, watchOutcome]
+  );
 
   const lightningValue = invoice?.invoice ?? lnurlAddress ?? '';
 
@@ -395,6 +507,24 @@ export default function ReceiveScreen() {
         />
       </Card>
 
+      {nfcSupported && tab !== 'lightning' ?
+      <Card
+        title={t("Cobrar con NFC (LNURL-W)")}
+        help={t("Acerca una tarjeta NFC con LNURL-W para cobrar al instante en tu saldo Arkade.")}
+      >
+          <Button
+            title={t("Cobrar con tarjeta NFC")}
+            variant="secondary"
+            onPress={() => {
+              setTab('lightning');
+              setLocalError(null);
+              setLocalErrorDetail(null);
+              setNfcOpen(true);
+            }}
+          />
+        </Card> :
+      null}
+
       {localError ?
       <ErrorBanner
         message={localError}
@@ -462,6 +592,17 @@ export default function ReceiveScreen() {
           onPress={requestInvoice}
           loading={invoiceBusy}
         />
+          {nfcSupported ?
+        <Button
+          title={t("Cobrar con tarjeta NFC")}
+          variant="secondary"
+          onPress={() => {
+            setLocalError(null);
+            setLocalErrorDetail(null);
+            setNfcOpen(true);
+          }}
+        /> :
+        null}
           {invoice && !isTerminal(invoice.outcome) ?
         <HelpTip text={t("Generar otra factura reemplaza la actual y deja de escuchar su pago en esta pantalla.")} /> :
         null}
@@ -682,6 +823,14 @@ export default function ReceiveScreen() {
         {shorten(address, 14, 10)}
         </Text> :
       null}
+
+      <NfcScanModal
+        visible={nfcOpen}
+        title={t("Cobrar con NFC (LNURL-W)")}
+        hint={t("Acerca una tarjeta NFC con LNURL-W para cobrar al instante en tu saldo Arkade.")}
+        onClose={() => setNfcOpen(false)}
+        onRead={handleNfcWithdraw}
+      />
     </Screen>);
 
 }
