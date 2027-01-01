@@ -79,6 +79,15 @@ const EXIT_SCHEMA = `
   );
 `;
 
+const SEEN_INCOMING_SCHEMA = `
+  CREATE TABLE IF NOT EXISTS seen_incoming_events (
+    network TEXT NOT NULL,
+    event_key TEXT NOT NULL,
+    seen_at INTEGER NOT NULL,
+    PRIMARY KEY (network, event_key)
+  );
+`;
+
 const INIT_SQL = `
   PRAGMA journal_mode = WAL;
   PRAGMA busy_timeout = 5000;
@@ -95,6 +104,7 @@ const INIT_SQL = `
   );
   ${CASH_SCHEMA}
   ${EXIT_SCHEMA}
+  ${SEEN_INCOMING_SCHEMA}
 `;
 
 let database: SQLite.SQLiteDatabase | null = null;
@@ -798,6 +808,31 @@ export async function deleteExitPackage(id: string): Promise<void> {
     'DELETE FROM exit_packages WHERE network = ? AND id = ?',
     [ACTIVE_NETWORK.name, id]
   );
+}
+
+/** Claves de transacciones entrantes ya notificadas en la red activa. */
+export async function loadSeenIncomingKeys(): Promise<Set<string>> {
+  const rows = await db().getAllAsync<{ event_key: string }>(
+    'SELECT event_key FROM seen_incoming_events WHERE network = ?',
+    [ACTIVE_NETWORK.name]
+  );
+  return new Set(rows.map((row) => row.event_key));
+}
+
+/** Marca un lote de claves de transacciones entrantes como vistas. */
+export async function markSeenIncomingKeys(keys: string[]): Promise<void> {
+  if (keys.length === 0) return;
+  const now = Date.now();
+  const opened = db();
+  await opened.withTransactionAsync(async () => {
+    for (const key of keys) {
+      await opened.runAsync(
+        `INSERT OR IGNORE INTO seen_incoming_events (network, event_key, seen_at)
+         VALUES (?, ?, ?)`,
+        [ACTIVE_NETWORK.name, key, now]
+      );
+    }
+  });
 }
 
 export function closeAppDatabase(): void {
