@@ -16,7 +16,9 @@ import { ACTIVE_NETWORK, type NetworkConfig } from '../../constants/network';
 import { openStorage, type AppStorage } from '../storage/sqlite';
 import { identityFromMnemonic } from './identity';
 import { selectSwapMarket } from './marketSelection';
+import { hydrateCustomSolverCards } from './solverCards';
 import { solverDiscoveryOptions } from './solverDiscovery';
+import { hydrateSolverRouting } from './solverRouting';
 import type { WalletMode } from './walletMode';import { t } from "../i18n";
 
 export type ArkadeSession = {
@@ -106,6 +108,10 @@ overrides: ArkadeSessionOverrides = {})
     };
 
     try {
+      await Promise.all([
+        hydrateCustomSolverCards(network.swapNetwork),
+        hydrateSolverRouting(network.swapNetwork),
+      ]);
       const onchainProvider = new EsploraProvider(network.esploraUrl);
 
       wallet = await Wallet.create({
