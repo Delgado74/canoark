@@ -19,6 +19,7 @@ import { radius, spacing, type ThemeColors } from '../constants/theme';
 import { useThemedStyles } from '../hooks/useTheme';
 import { QrScannerModal } from '../components/QrScannerModal';
 import { NfcScanModal } from '../components/NfcScanModal';
+import { AmountInput } from '../components/AmountInput';
 import { HelpTip } from '../components/HelpTip';
 import { isNfcSupported } from '../lib/nfc';
 import { SendConfirmView } from '../components/SendConfirmView';
@@ -619,8 +620,9 @@ export default function SendScreen() {
           </Pressable>
         </View>
 
+        {assetMode ?
         <Field
-          label={assetMode ? t("Cantidad ({0})", [assetTicker]) : t("Importe (sats)")}
+          label={t("Cantidad ({0})", [assetTicker])}
           value={amount}
           onChangeText={(value) => {
             setAmount(value);
@@ -629,10 +631,9 @@ export default function SendScreen() {
             if (errorDetails) setErrorDetails(null);
           }}
           placeholder="0"
-          keyboardType={assetMode ? 'decimal-pad' : 'number-pad'}
+          keyboardType="decimal-pad"
           editable={amountEditable}
           hint={
-          assetMode ?
           assetDecimals > 0 ? t("Hasta {0} decimales. Tienes {1} {2}.", [
           assetDecimals, formatUnits(
             assetBalance?.amount ?? 0n,
@@ -641,7 +642,19 @@ export default function SendScreen() {
           assetTicker, formatUnits(
             assetBalance?.amount ?? 0n,
             assetDecimals
-          ), assetTicker]) :
+          ), assetTicker])
+          }
+        /> :
+        <AmountInput
+          satsValue={amount}
+          onChangeSats={(value) => {
+            setAmount(value);
+            setOnchainQuote(null);
+            if (localError) setLocalError(null);
+            if (errorDetails) setErrorDetails(null);
+          }}
+          editable={amountEditable}
+          hint={
           kind === 'lightning' ?
           invoiceHasAmount ? t("La factura ya incluye {0} sats; este campo se rellena solo.", [
           formatSats(
@@ -654,13 +667,8 @@ export default function SendScreen() {
           formatSats(
             parsed.amountSats
           )]) : t("Obligatorio para direcciones onchain y Arkade.")
-
           }
-        />
-
-        {fiatPreview ?
-        <Text style={styles.fiatPreview}>≈ {fiatPreview}</Text> :
-        null}
+        />}
 
         {amountEditable && !assetMode && balance && balance.available > 0 ?
         <View style={styles.quickRow}>

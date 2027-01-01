@@ -8,6 +8,9 @@ import {
 import {
   EMPTY_FIAT_PRICES,
   formatFiat,
+  formatFiatInputValue,
+  fromFiatAmount,
+  parseFiatInput,
   priceFor,
   toFiatAmount,
 } from '../src/lib/fiat';
@@ -46,6 +49,29 @@ describe('formateo de Bitcoin y fiat', () => {
     expect(formatFiat(12.5, 'USD')).toBe('$12.50');
     expect(formatFiat(1234.5, 'USD')).toBe('$1,234.50');
     expect(formatFiat(350, 'CUP')).toContain('CUP');
+  });
+
+  it('convierte entradas fiat (punto o coma) a sats y viceversa', () => {
+    const prices = { ...EMPTY_FIAT_PRICES, usd: 100_000, jpy: 15_000_000 };
+
+    expect(parseFiatInput('12.50')).toBe(12.5);
+    expect(parseFiatInput('12,50')).toBe(12.5);
+    expect(parseFiatInput(' 0.25 ')).toBe(0.25);
+    expect(parseFiatInput('')).toBeNull();
+    expect(parseFiatInput('.')).toBeNull();
+    expect(parseFiatInput('12.3.4')).toBeNull();
+    expect(parseFiatInput('-5')).toBeNull();
+
+    // $100 a $100,000/BTC = 0.001 BTC = 100,000 sats
+    expect(fromFiatAmount(100, 'USD', prices)).toBe(100_000);
+    expect(fromFiatAmount(12.5, 'USD', prices)).toBe(12_500);
+    expect(fromFiatAmount(100, 'USD', EMPTY_FIAT_PRICES)).toBe(0);
+    expect(fromFiatAmount(0, 'USD', prices)).toBe(0);
+
+    expect(formatFiatInputValue(12_500, 'USD', prices)).toBe('12.5');
+    expect(formatFiatInputValue(100_000, 'USD', prices)).toBe('100');
+    expect(formatFiatInputValue(10_000, 'JPY', prices)).toBe('1500');
+    expect(formatFiatInputValue(0, 'USD', prices)).toBe('');
   });
 });
 
