@@ -121,6 +121,8 @@ jobs:
         run: npm run typecheck
 
       - name: Compatibility tests
+        env:
+          EXPO_PUBLIC_ARKADE_NETWORK: mutinynet
         run: npm run test:compat
 
       - name: Generate native Android project
