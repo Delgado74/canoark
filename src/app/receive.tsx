@@ -547,10 +547,10 @@ export default function ReceiveScreen() {
       <Card help={`${t("Las facturas Lightning se liquidan con un Arkade Intent (developer preview): el solver paga la factura y tú recibes saldo dentro de Arkade.")} ${
           !invoice
             ? lnurlAddress
-              ? t("Puedes generar una factura para un importe concreto o compartir tu Lightning Address. Las facturas requieren que CanoArk permanezca abierta; con tu dirección, los pagos pueden llegar a tu saldo Arkade incluso si la app está cerrada.")
+              ? t("Puedes generar una factura para un importe concreto o compartir tu Lightning Address. Las facturas pueden llegar incluso si la app está cerrada; para recibir con tu Lightning Address, la billetera debe permanecer abierta y escuchando pagos.")
               : lnurlConfig
-                ? t("Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Mantén CanoArk abierta para completar la recepción. También puedes configurar una Lightning Address en Configuración.")
-                : t("Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Mantén CanoArk abierta para completar la recepción; en esta compilación no hay Lightning Address configurada.")
+                ? t("Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Las facturas pueden llegar incluso si la app está cerrada. También puedes configurar una Lightning Address en Configuración (requiere la app abierta y escuchando pagos).")
+                : t("Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Las facturas pueden llegar incluso si la app está cerrada; en esta compilación no hay Lightning Address configurada.")
             : ''
         }`}>
           {lnurlAddress ?

@@ -8,7 +8,7 @@ export default function NotificationsSettingsScreen() {
       <SectionLabel>{t("Dirección Lightning")}</SectionLabel>
       <Card>
         <Paragraph muted>
-          {t("Las recepciones Lightning requieren la app abierta hasta completar el cambio. Puedes generar una factura para un importe concreto o compartir tu Lightning Address. Las facturas requieren que CanoArk permanezca abierta; con tu dirección, los pagos pueden llegar a tu saldo Arkade incluso si la app está cerrada.")}
+          {t("Puedes generar una factura para un importe concreto o compartir tu Lightning Address. Las facturas pueden llegar incluso si la app está cerrada; para recibir con tu Lightning Address, la billetera debe permanecer abierta y escuchando pagos.")}
         </Paragraph>
       </Card>
 
