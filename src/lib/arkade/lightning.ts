@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { decode as decodeBolt11 } from 'light-bolt11-decoder';
-import { ArkAddress, isValidArkAddress } from '@arkade-os/sdk';
+import { ArkAddress, isValidArkAddress, type Identity } from '@arkade-os/sdk';
 import {
   btcOn,
   isSwapError,
@@ -16,6 +16,7 @@ import {
   createLnurlClient,
   deriveSessionTokenWithSigner,
   LnurlError,
+  type AddressListEntry,
   type LnurlAddressErrorCode,
   type LnurlSession,
   type RegisteredAddress } from
@@ -390,13 +391,6 @@ async function saveToken(domain: string, token: string): Promise<void> {
   );
 }
 
-export async function loadLightningAddress(): Promise<string | null> {
-  const config = getLnurlConfig();
-  if (!config) return null;
-  const value = await SecureStore.getItemAsync(addressStorageKey(config.domain));
-  return value || null;
-}
-
 async function saveLightningAddress(address: string): Promise<void> {
   const config = getLnurlConfig();
   if (!config) return;
@@ -408,22 +402,132 @@ async function saveLightningAddress(address: string): Promise<void> {
 }
 
 /**
- * Deriva (o reutiliza) el token de sesión. Se usa
- * deriveSessionTokenWithSigner con ECDSA: la firma Schnorr por defecto es
- * aleatoria y generaría un token nuevo en cada arranque.
+ * Deriva de forma 100 % determinista el token de sesión LNURL desde una
+ * `Identity` del SDK (reconstruida desde la seed BIP39).
+ *
+ * `deriveSessionTokenWithSigner` fuerza `signatureType = 'ecdsa'` y firma dos
+ * veces comparando ambos resultados para rechazar cualquier firmante Schnorr
+ * aleatorio que dejaría la dirección huérfana tras reinstalar.
  */
-export async function getOrCreateLnurlToken(domain: string): Promise<string> {
-  const stored = await getStoredToken(domain);
-  if (stored) return stored;
-
-  const { wallet } = getArkadeSession();
-  const token = await deriveSessionTokenWithSigner(
-    (message, signatureType) =>
-    wallet.identity.signMessage(message, signatureType),
+export async function deriveLnurlTokenForIdentity(
+identity: Pick<Identity, 'signMessage'>,
+domain: string)
+: Promise<string> {
+  return deriveSessionTokenWithSigner(
+    (message, signatureType) => identity.signMessage(message, signatureType),
     domain
   );
-  await saveToken(domain, token);
+}
+
+/**
+ * Elige la mejor dirección activa devuelta por `listAddresses(token)` para el
+ * dominio configurado: descarta revocadas, prioriza direcciones con nombre
+ * sobre sesiones sin nombre y, en empate, la más reciente.
+ */
+export function selectRecoveredAddress(
+entries: readonly AddressListEntry[],
+domain: string)
+: AddressListEntry | null {
+  const target = domain.trim().toLowerCase();
+  const matching = entries.filter(
+    (entry) =>
+      entry.status !== 'revoked' &&
+      entry.domain.trim().toLowerCase() === target
+  );
+  if (matching.length === 0) return null;
+
+  const sorted = [...matching].sort((a, b) => {
+    const aActive = a.status === 'active' ? 1 : 0;
+    const bActive = b.status === 'active' ? 1 : 0;
+    if (aActive !== bActive) return bActive - aActive;
+
+    const aNamed = !a.nameless && Boolean(a.lightningAddress) ? 1 : 0;
+    const bNamed = !b.nameless && Boolean(b.lightningAddress) ? 1 : 0;
+    if (aNamed !== bNamed) return bNamed - aNamed;
+
+    return (b.createdAt ?? 0) - (a.createdAt ?? 0);
+  });
+  return sorted[0] ?? null;
+}
+
+/**
+ * Deriva el token determinista (ECDSA) desde la identidad activa de la seed y
+ * sincroniza `SecureStore` si difiere. Nunca devuelve un token cacheado que no
+ * corresponda a la semilla actual.
+ */
+export async function getOrCreateLnurlToken(domain: string): Promise<string> {
+  const { wallet } = getArkadeSession();
+  const token = await deriveLnurlTokenForIdentity(wallet.identity, domain);
+  const stored = await getStoredToken(domain);
+  if (stored !== token) {
+    await saveToken(domain, token).catch(() => undefined);
+  }
   return token;
+}
+
+/**
+ * Consulta `lnurl-server` con el token determinista derivado de la seed para
+ * recuperar la dirección Lightning ya registrada (p. ej. tras reinstalar la
+ * app o restaurar en otro teléfono). Si existe, la guarda en `SecureStore` y
+ * re-vincula la identidad Arkade offline si aún no estaba asociada.
+ */
+export async function recoverLightningAddress(options?: {
+  arkadeAddress?: string;
+  boardingAddress?: string;
+}): Promise<string | null> {
+  const config = getLnurlConfig();
+  if (!config) return null;
+
+  const { wallet } = getArkadeSession();
+  const token = await getOrCreateLnurlToken(config.domain);
+  const client = createLnurlClient({ baseUrl: config.baseUrl });
+  const entries = await client.listAddresses(token);
+  const entry = selectRecoveredAddress(entries, config.domain);
+  if (!entry) return null;
+
+  const recovered = entry.lightningAddress ?? entry.sessionLnurl ?? entry.lnurl;
+  if (!recovered) return null;
+
+  if (!entry.nameless && !entry.arkadeAddress && options?.arkadeAddress) {
+    try {
+      const claimPublicKey = await compressedPublicKeyHex(wallet.identity);
+      await client.registerArkadeIdentity({
+        token,
+        handle: entry.handle,
+        domain: entry.domain,
+        arkadeAddress: options.arkadeAddress,
+        claimPublicKey,
+        boardingAddress: options.boardingAddress
+      });
+    } catch {
+      // Best-effort: la dirección sigue recuperada y usable por SSE.
+    }
+  }
+
+  await saveLightningAddress(recovered).catch(() => undefined);
+  return recovered;
+}
+
+export async function loadLightningAddress(options?: {
+  recover?: boolean;
+  arkadeAddress?: string;
+  boardingAddress?: string;
+}): Promise<string | null> {
+  const config = getLnurlConfig();
+  if (!config) return null;
+  const value = await SecureStore.getItemAsync(addressStorageKey(config.domain));
+  if (value) return value;
+
+  if (options?.recover === false) return null;
+  try {
+    return await recoverLightningAddress({
+      arkadeAddress: options?.arkadeAddress,
+      boardingAddress: options?.boardingAddress
+    });
+  } catch {
+    // Si la billetera está bloqueada o no hay red, no romper la pantalla.
+    return null;
+  }
 }
 
 export async function forgetLnurlSecrets(): Promise<void> {
