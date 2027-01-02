@@ -94,7 +94,11 @@ export default function LightningAddressScreen() {
     let cancelled = false;
     void (async () => {
       try {
-        const stored = await loadLightningAddress();
+        const stored = await loadLightningAddress({
+          recover: status === 'unlocked',
+          arkadeAddress: address ?? undefined,
+          boardingAddress: boardingAddress ?? undefined
+        });
         if (!cancelled) setLnurlAddress(stored);
       } catch (err) {
         if (!cancelled) {
@@ -116,7 +120,7 @@ export default function LightningAddressScreen() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [status, address, boardingAddress]);
 
   useEffect(
     () => () => {
