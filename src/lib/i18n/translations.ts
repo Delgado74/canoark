@@ -1315,7 +1315,10 @@ export const translations: {
   "Cambio aceptado. Preparando el lockup…": "Swap accepted. Preparing lockup…",
   "La ventana del cambio expiró.": "The swap window expired.",
   "El cambio falló.": "The swap failed.",
-  "LNURL": "LNURL"
+  "LNURL": "LNURL",
+  "Puedes generar una factura para un importe concreto o compartir tu Lightning Address. Las facturas pueden llegar incluso si la app está cerrada; para recibir con tu Lightning Address, la billetera debe permanecer abierta y escuchando pagos.": "You can generate an invoice for a specific amount or share your Lightning Address. Invoices can arrive even if the app is closed; to receive with your Lightning Address, the wallet must stay open and listening for payments.",
+  "Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Las facturas pueden llegar incluso si la app está cerrada. También puedes configurar una Lightning Address en Configuración (requiere la app abierta y escuchando pagos).": "Enter how much you want to receive, generate the invoice, and share the QR or code. Invoices can arrive even if the app is closed. You can also set up a Lightning Address in Settings (requires the app to stay open and listening for payments).",
+  "Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Las facturas pueden llegar incluso si la app está cerrada; en esta compilación no hay Lightning Address configurada.": "Enter how much you want to receive, generate the invoice, and share the QR or code. Invoices can arrive even if the app is closed; no Lightning Address is configured in this build."
 },
   pt: {
   ", incluidos {0} sats de polvo": ", incluindo {0} sats de poeira",
@@ -2626,6 +2629,9 @@ export const translations: {
   "Cambio aceptado. Preparando el lockup…": "Troca aceita. Preparando o lockup…",
   "La ventana del cambio expiró.": "A janela da troca expirou.",
   "El cambio falló.": "A troca falhou.",
-  "LNURL": "LNURL"
+  "LNURL": "LNURL",
+  "Puedes generar una factura para un importe concreto o compartir tu Lightning Address. Las facturas pueden llegar incluso si la app está cerrada; para recibir con tu Lightning Address, la billetera debe permanecer abierta y escuchando pagos.": "Você pode gerar uma fatura para um valor específico ou compartilhar seu Lightning Address. As faturas podem chegar mesmo se o app estiver fechado; para receber com seu Lightning Address, a carteira precisa ficar aberta e ouvindo pagamentos.",
+  "Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Las facturas pueden llegar incluso si la app está cerrada. También puedes configurar una Lightning Address en Configuración (requiere la app abierta y escuchando pagos).": "Informe quanto deseja receber, gere a fatura e compartilhe o QR ou o código. As faturas podem chegar mesmo se o app estiver fechado. Você também pode configurar um Lightning Address em Configurações (exige o app aberto e ouvindo pagamentos).",
+  "Indica cuánto quieres recibir, genera la factura y comparte el QR o el código. Las facturas pueden llegar incluso si la app está cerrada; en esta compilación no hay Lightning Address configurada.": "Informe quanto deseja receber, gere a fatura e compartilhe o QR ou o código. As faturas podem chegar mesmo se o app estiver fechado; não há Lightning Address configurado nesta compilação."
 },
 };
