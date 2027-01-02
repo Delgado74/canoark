@@ -43,7 +43,7 @@ Tus 12 palabras viven cifradas únicamente en tu teléfono (PBKDF2 + XChaCha20-P
 
 ### Pagos y liquidez
 - **Pagos Arkade instantáneos:** envía y recibe sats dentro de Arkade sin esperar confirmaciones de Bitcoin.
-- **Lightning Network vía solvers:** paga facturas BOLT11 y Lightning Address (`usuario@dominio` por LNURL-pay), recibe facturas Lightning y registra tu propia **Lightning Address** (nombre configurable en **Mutinynet** y asignado directamente por el servidor en **mainnet**, con **LNURL** copiable, sesión SSE en primer plano y fallback offline a tu dirección Arkade).
+- **Lightning Network vía solvers:** paga facturas BOLT11 y Lightning Address (`usuario@dominio` por LNURL-pay), recibe facturas Lightning y registra tu propia **Lightning Address** (nombre configurable en **Mutinynet** y asignado directamente por el servidor en **mainnet**, con **LNURL** copiable, recuperación automática desde tu seed de 12 palabras al reinstalar o cambiar de teléfono, sesión SSE en primer plano y fallback offline a tu dirección Arkade).
 - **Bitcoin onchain:**
   - **Depósito (boarding):** recibe BTC en tu dirección de boarding y el operador lo liquida a tu saldo Arkade.
   - **Salida colaborativa (`Enviar`):** envía a cualquier dirección Bitcoin con liquidación coordinada por el operador (`wallet.settle`), sin solver.

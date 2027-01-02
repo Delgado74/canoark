@@ -3,6 +3,17 @@
 Todos los cambios relevantes de CanoArk se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.3.1] - 2027-01-01
+
+### Añadido
+- **LNURL (`lnurl1…`) copiable junto a la Lightning Address:** al registrar o recuperar una Lightning Address (`usuario@dominio`), CanoArk deriva su `lnurl1…` bech32 (LUD-01 / LUD-16) y lo ofrece listo para copiar en **Configuración → Dirección Lightning** y **Recibir → Lightning**.
+
+### Corregido
+- **Recuperación automática de la Lightning Address desde la seed:** tras reinstalar la app o restaurar la billetera en otro teléfono con las 12 palabras, `getOrCreateLnurlToken()` deriva siempre el mismo token determinista (ECDSA) desde la identidad reconstruida y `loadLightningAddress()` consulta `lnurl-server` (`GET /lnurl/address`) para recuperar automáticamente la dirección existente (re-vinculando la identidad Arkade offline si hace falta) sin necesidad de registrarla de nuevo.
+
+### Documentación
+- Aclarado en `README.md` y `AGENTS.md` que **Arkade Assets** está disponible en **Mutinynet**, que la **Lightning Address** es configurable en **Mutinynet** y asignada automáticamente en **mainnet**, y que se recupera automáticamente al restaurar con la seed.
+
 ## [0.3.0] - 2027-01-01
 
 ### Añadido
